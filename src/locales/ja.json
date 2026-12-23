@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Bokuchi",
+    "title": "MD Viewer",
     "loading": "読み込み中...",
     "noTabsOpen": "タブが開かれていません。新しいタブを作成して開始してください。"
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "基本的な使い方",
       "basicUsage": "基本的な使い方",
-      "basicUsageDescription": "Bokuchiはリアルタイムプレビュー機能を持つ強力なMarkdownエディターです。エディターでMarkdownコンテンツを書き、プレビューパネルでレンダリング結果を即座に確認できます。",
+      "basicUsageDescription": "MD Viewerはリアルタイムプレビュー機能を持つ強力なMarkdownエディターです。エディターでMarkdownコンテンツを書き、プレビューパネルでレンダリング結果を即座に確認できます。",
       "fileOperations": "ファイル操作",
       "newFile": "新規ファイル",
       "newFileDescription": "新しい空のファイルを作成して書き始めます。",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "機能紹介",
-      "description": "BokuchiはMarkdown編集体験を向上させるさまざまな機能を提供しています。",
+      "description": "MD ViewerはMarkdown編集体験を向上させるさまざまな機能を提供しています。",
       "explorer": {
         "title": "エクスプローラー（フォルダツリー）",
         "description": "サイドバーのフォルダツリーからファイルを直接閲覧・オープンできます。フォルダを開くとディレクトリ構造が表示され、ファイル間を素早く移動できます。",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "キーボードショートカット",
-      "description": "Bokuchiで利用可能なすべてのキーボードショートカットです：",
+      "description": "MD Viewerで利用可能なすべてのキーボードショートカットです：",
       "categories": {
         "fileOperations": "ファイル操作",
         "navigation": "ナビゲーション",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "クイックスタートガイド",
-      "description": "数ステップでBokuchiを始めましょう：",
+      "description": "数ステップでMD Viewerを始めましょう：",
       "step1": {
         "title": "ステップ1: 最初のドキュメントを作成",
         "description": "すぐに書き始めましょう",
@@ -249,7 +249,7 @@
         "tip3": "分割表示を使用してMarkdownとプレビューを並べて表示"
       }
     },
-    "starOnGitHub": "GitHub で Bokuchi にスターする"
+    "starOnGitHub": "GitHub で MD Viewer にスターする"
   },
   "settings": {
     "title": "設定",
@@ -677,8 +677,8 @@
     }
   },
   "starPrompt": {
-    "title": "Bokuchi を気に入っていただけましたか？",
-    "body": "Bokuchi はオープンソースです。お役に立てていたら、GitHub のスターが他の方に見つけてもらう助けになります。",
+    "title": "MD Viewer を気に入っていただけましたか？",
+    "body": "MD Viewer はオープンソースです。お役に立てていたら、GitHub のスターが他の方に見つけてもらう助けになります。",
     "star": "GitHub でスターする",
     "later": "あとで",
     "never": "今後表示しない",
@@ -687,11 +687,11 @@
   "milestone": {
     "close": "ありがとう",
     "thankYou": {
-      "title": "Bokuchi 1.0.0 をリリースしました",
-      "body1": "いつもBokuchiをご利用いただきまして、誠にありがとうございます。",
-      "body2": "みなさんのダウンロード、Issue、PRのご協力により、Bokuchiはここまで進化をすることが出来ました。",
+      "title": "MD Viewer 1.0.0 をリリースしました",
+      "body1": "いつもMD Viewerをご利用いただきまして、誠にありがとうございます。",
+      "body2": "みなさんのダウンロード、Issue、PRのご協力により、MD Viewerはここまで進化をすることが出来ました。",
       "body3": "これからも改善をしていきますのでご協力をお願い致します。",
-      "body4": "周りの仲間・ご友人にもぜひBokuchiを勧めていただけると幸せです。",
+      "body4": "周りの仲間・ご友人にもぜひMD Viewerを勧めていただけると幸せです。",
       "body5": "今後ともよろしくお願い致します"
     }
   },

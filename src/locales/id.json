@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Bokuchi",
+    "title": "MD Viewer",
     "loading": "Memuat...",
     "noTabsOpen": "Tidak ada tab yang terbuka. Buat tab baru untuk memulai."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Memulai",
       "basicUsage": "Penggunaan Dasar",
-      "basicUsageDescription": "Bokuchi adalah editor Markdown yang powerful dengan pratinjau real-time. Anda dapat menulis konten Markdown di editor dan melihat hasil yang dirender secara instan di panel pratinjau.",
+      "basicUsageDescription": "MD Viewer adalah editor Markdown yang powerful dengan pratinjau real-time. Anda dapat menulis konten Markdown di editor dan melihat hasil yang dirender secara instan di panel pratinjau.",
       "fileOperations": "Operasi File",
       "newFile": "File Baru",
       "newFileDescription": "Buat file kosong baru untuk mulai menulis.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Fitur",
-      "description": "Bokuchi menyediakan beberapa fitur canggih untuk meningkatkan pengalaman pengeditan Markdown Anda.",
+      "description": "MD Viewer menyediakan beberapa fitur canggih untuk meningkatkan pengalaman pengeditan Markdown Anda.",
       "explorer": {
         "title": "Penjelajah (Pohon Folder)",
         "description": "Jelajahi dan buka file langsung dari sidebar pohon folder. Buka folder untuk menampilkan struktur direktorinya dan navigasi cepat antar file.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Pintasan Keyboard",
-      "description": "Berikut adalah semua pintasan keyboard yang tersedia di Bokuchi:",
+      "description": "Berikut adalah semua pintasan keyboard yang tersedia di MD Viewer:",
       "categories": {
         "fileOperations": "Operasi File",
         "navigation": "Navigasi",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Panduan Cepat",
-      "description": "Mulai dengan Bokuchi hanya dalam beberapa langkah:",
+      "description": "Mulai dengan MD Viewer hanya dalam beberapa langkah:",
       "step1": {
         "title": "Langkah 1: Buat Dokumen Pertama Anda",
         "description": "Mulai menulis segera",
@@ -249,7 +249,7 @@
         "tip3": "Gunakan tampilan terbagi untuk melihat Markdown dan pratinjau Anda berdampingan"
       }
     },
-    "starOnGitHub": "Beri Bokuchi bintang di GitHub"
+    "starOnGitHub": "Beri MD Viewer bintang di GitHub"
   },
   "settings": {
     "title": "Pengaturan",
@@ -654,8 +654,8 @@
     }
   },
   "starPrompt": {
-    "title": "Suka dengan Bokuchi?",
-    "body": "Bokuchi bersifat sumber terbuka. Jika bermanfaat, bintang di GitHub membantu orang lain menemukannya.",
+    "title": "Suka dengan MD Viewer?",
+    "body": "MD Viewer bersifat sumber terbuka. Jika bermanfaat, bintang di GitHub membantu orang lain menemukannya.",
     "star": "Beri Bintang di GitHub",
     "later": "Nanti",
     "never": "Jangan tampilkan lagi",
@@ -664,11 +664,11 @@
   "milestone": {
     "close": "Terima kasih",
     "thankYou": {
-      "title": "Bokuchi 1.0.0 telah hadir",
-      "body1": "Terima kasih banyak telah selalu menggunakan Bokuchi.",
-      "body2": "Berkat unduhan, isu, dan pull request dari semua orang, Bokuchi bisa tumbuh sejauh ini.",
+      "title": "MD Viewer 1.0.0 telah hadir",
+      "body1": "Terima kasih banyak telah selalu menggunakan MD Viewer.",
+      "body2": "Berkat unduhan, isu, dan pull request dari semua orang, MD Viewer bisa tumbuh sejauh ini.",
       "body3": "Kami akan terus menyempurnakannya, jadi dukungan Anda yang berkelanjutan sangat berarti bagi kami.",
-      "body4": "Kami akan sangat senang jika Anda merekomendasikan Bokuchi kepada rekan dan teman Anda.",
+      "body4": "Kami akan sangat senang jika Anda merekomendasikan MD Viewer kepada rekan dan teman Anda.",
       "body5": "Terima kasih, dan kami menantikan dukungan Anda selanjutnya."
     }
   },

@@ -114,6 +114,10 @@ export const useTabsDesktop = () => {
       } else {
         // If no file path is provided, open the file selection dialog
         result = await desktopApi.openFile();
+        // ダイアログのキャンセルは失敗ではない
+        if (result.error === 'No file selected') {
+          return null;
+        }
         if (result.error) {
           throw new Error(result.error);
         }

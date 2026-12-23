@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Bokuchi",
+    "title": "MD Viewer",
     "loading": "Chargement...",
     "noTabsOpen": "Aucun onglet ouvert. Créez un nouvel onglet pour commencer."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Premiers pas",
       "basicUsage": "Utilisation de base",
-      "basicUsageDescription": "Bokuchi est un éditeur Markdown puissant avec aperçu en temps réel. Vous pouvez écrire du contenu Markdown dans l'éditeur et voir le résultat rendu instantanément dans le panneau d'aperçu.",
+      "basicUsageDescription": "MD Viewer est un éditeur Markdown puissant avec aperçu en temps réel. Vous pouvez écrire du contenu Markdown dans l'éditeur et voir le résultat rendu instantanément dans le panneau d'aperçu.",
       "fileOperations": "Opérations sur les fichiers",
       "newFile": "Nouveau fichier",
       "newFileDescription": "Créer un nouveau fichier vide pour commencer à écrire.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Fonctionnalites",
-      "description": "Bokuchi propose plusieurs fonctionnalites puissantes pour ameliorer votre experience d'edition Markdown.",
+      "description": "MD Viewer propose plusieurs fonctionnalites puissantes pour ameliorer votre experience d'edition Markdown.",
       "explorer": {
         "title": "Explorateur (Arborescence de dossiers)",
         "description": "Parcourez et ouvrez des fichiers directement depuis la barre laterale de l'arborescence de dossiers. Ouvrez un dossier pour afficher sa structure de repertoires et naviguer rapidement entre les fichiers.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Raccourcis clavier",
-      "description": "Voici tous les raccourcis clavier disponibles dans Bokuchi :",
+      "description": "Voici tous les raccourcis clavier disponibles dans MD Viewer :",
       "categories": {
         "fileOperations": "Opérations sur les fichiers",
         "navigation": "Navigation",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Guide de démarrage rapide",
-      "description": "Commencez avec Bokuchi en quelques étapes :",
+      "description": "Commencez avec MD Viewer en quelques étapes :",
       "step1": {
         "title": "Étape 1 : Créer votre premier document",
         "description": "Commencez à écrire immédiatement",
@@ -249,7 +249,7 @@
         "tip3": "Utilisez la vue partagée pour voir votre Markdown et l'aperçu côte à côte"
       }
     },
-    "starOnGitHub": "Ajouter une étoile à Bokuchi sur GitHub"
+    "starOnGitHub": "Ajouter une étoile à MD Viewer sur GitHub"
   },
   "settings": {
     "title": "Paramètres",
@@ -654,8 +654,8 @@
     }
   },
   "starPrompt": {
-    "title": "Vous aimez Bokuchi ?",
-    "body": "Bokuchi est open source. S'il vous a été utile, une étoile sur GitHub aide d'autres personnes à le découvrir.",
+    "title": "Vous aimez MD Viewer ?",
+    "body": "MD Viewer est open source. S'il vous a été utile, une étoile sur GitHub aide d'autres personnes à le découvrir.",
     "star": "Ajouter une étoile sur GitHub",
     "later": "Plus tard",
     "never": "Ne plus afficher",
@@ -664,11 +664,11 @@
   "milestone": {
     "close": "Merci",
     "thankYou": {
-      "title": "Bokuchi 1.0.0 est arrivé",
-      "body1": "Merci infiniment d'utiliser Bokuchi au quotidien.",
-      "body2": "Grâce à vos téléchargements, à vos signalements et à vos pull requests, Bokuchi a pu grandir jusqu'ici.",
+      "title": "MD Viewer 1.0.0 est arrivé",
+      "body1": "Merci infiniment d'utiliser MD Viewer au quotidien.",
+      "body2": "Grâce à vos téléchargements, à vos signalements et à vos pull requests, MD Viewer a pu grandir jusqu'ici.",
       "body3": "Nous continuerons à l'améliorer, et votre soutien fidèle compte énormément pour nous.",
-      "body4": "Nous serions ravis que vous recommandiez Bokuchi à vos collègues et à vos amis.",
+      "body4": "Nous serions ravis que vous recommandiez MD Viewer à vos collègues et à vos amis.",
       "body5": "Merci, et au plaisir de continuer à vous accompagner."
     }
   },

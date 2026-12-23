@@ -180,17 +180,17 @@ describe('Settings', () => {
     expect(katexSwitch.checked).toBe(true);
   });
 
-  // T-SET-16: Mermaid toggle defaults to disabled
-  it('T-SET-16: Mermaid toggle is unchecked by default', () => {
+  // T-SET-16: Mermaid toggle defaults to enabled (社内版の初期設定)
+  it('T-SET-16: Mermaid toggle is checked by default', () => {
     render(<Settings {...defaultProps()} />);
     fireEvent.click(screen.getByText('settings.advanced.title'));
     const mermaidLabel = screen.getByText('settings.advanced.enableMermaid');
     const mermaidSwitch = mermaidLabel.closest('label')?.querySelector('input[type="checkbox"]') as HTMLInputElement;
-    expect(mermaidSwitch.checked).toBe(false);
+    expect(mermaidSwitch.checked).toBe(true);
   });
 
   // T-SET-17: toggling Mermaid calls onSettingsChange
-  it('T-SET-17: toggling Mermaid on calls onSettingsChange', () => {
+  it('T-SET-17: toggling Mermaid off calls onSettingsChange', () => {
     render(<Settings {...defaultProps()} />);
     fireEvent.click(screen.getByText('settings.advanced.title'));
     const mermaidLabel = screen.getByText('settings.advanced.enableMermaid');
@@ -198,7 +198,7 @@ describe('Settings', () => {
     fireEvent.click(mermaidSwitch);
     expect(onSettingsChange).toHaveBeenCalledWith(
       expect.objectContaining({
-        rendering: expect.objectContaining({ enableMermaid: true }),
+        rendering: expect.objectContaining({ enableMermaid: false }),
       })
     );
   });

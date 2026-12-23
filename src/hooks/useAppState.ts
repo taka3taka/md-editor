@@ -182,7 +182,7 @@ export const useAppState = () => {
     handleStarPromptStar,
     handleStarPromptLater,
     handleStarPromptNever,
-  } = useStarPrompt({ isInitialized, isSettingsLoaded, blocked: rinActive });
+  } = useStarPrompt({ isInitialized, isSettingsLoaded, blocked: true /* 社内版: スター依頼は出さない */ });
 
   // File operations
   const {
@@ -245,7 +245,7 @@ export const useAppState = () => {
     milestoneOpen,
     milestonePending,
     handleMilestoneClose,
-  } = useMilestone(isInitialized, isSettingsLoaded);
+  } = useMilestone(false, false) /* 社内版: 記念ダイアログと What's New の自動表示を止める */;
 
   // What's New dialog (waits behind a pending milestone greeting)
   const {

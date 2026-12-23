@@ -136,7 +136,7 @@ describe('AppHeader', () => {
   it('T-AH-07: calls onOutlineToggle when outline button clicked', () => {
     render(<AppHeader {...props} />);
     // Locate the outline button via its icon's test id (no aria-label on the button)
-    const outlineBtn = screen.getByTestId('FormatListBulletedIcon').closest('button');
+    const outlineBtn = screen.getByTestId('TocOutlinedIcon').closest('button');
     expect(outlineBtn).not.toBeNull();
     fireEvent.click(outlineBtn!);
     expect(props.onOutlineToggle).toHaveBeenCalledTimes(1);
@@ -177,7 +177,7 @@ describe('AppHeader', () => {
   // T-AH-10: folder tree button toggles the panel when display mode is not 'off'
   it("T-AH-10: calls onFolderTreeToggle when folderTreeDisplayMode is not 'off'", () => {
     render(<AppHeader {...props} />);
-    const folderBtn = screen.getByTestId('AccountTreeIcon').closest('button');
+    const folderBtn = screen.getByTestId('FolderOutlinedIcon').closest('button');
     expect(folderBtn).not.toBeNull();
     fireEvent.click(folderBtn!);
     expect(props.onFolderTreeToggle).toHaveBeenCalledTimes(1);
@@ -188,22 +188,16 @@ describe('AppHeader', () => {
   it("T-AH-11: calls onOpenFolder when folderTreeDisplayMode is 'off'", () => {
     props.folderTreeDisplayMode = 'off';
     render(<AppHeader {...props} />);
-    const folderBtn = screen.getByTestId('AccountTreeIcon').closest('button');
+    const folderBtn = screen.getByTestId('FolderOutlinedIcon').closest('button');
     expect(folderBtn).not.toBeNull();
     fireEvent.click(folderBtn!);
     expect(props.onOpenFolder).toHaveBeenCalledTimes(1);
     expect(props.onFolderTreeToggle).not.toHaveBeenCalled();
   });
 
-  // T-AH-12: Rin focus mode toggle button fires onRinToggle
-  it('T-AH-12: calls onRinToggle when the Rin button is clicked', () => {
+  // T-AH-12: 社内版: 集中モード(臨)のボタンは表示しない
+  it('T-AH-12: does not show the Rin button', () => {
     render(<AppHeader {...props} />);
-    // The Rin IconButton carries aria-label={t('rin.label')}; with the
-    // identity t stub that surfaces as the literal key 'rin.label'
-    const rinBtn = screen.getByLabelText('rin.label');
-    fireEvent.click(rinBtn);
-    expect(props.onRinToggle).toHaveBeenCalledTimes(1);
-    // Clicking Rin must not leak into the neighboring view-mode toggles
-    expect(props.onViewModeChange).not.toHaveBeenCalled();
+    expect(screen.queryByLabelText('rin.label')).toBeNull();
   });
 });

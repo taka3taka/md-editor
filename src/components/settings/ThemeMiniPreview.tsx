@@ -51,7 +51,7 @@ const ThemeMiniPreview: React.FC<ThemeMiniPreviewProps> = ({ colors, mode }) => 
           fontWeight: 600,
         }}
       >
-        <span>Bokuchi — sample.md</span>
+        <span>MD Viewer — sample.md</span>
         <Box
           component="span"
           sx={{

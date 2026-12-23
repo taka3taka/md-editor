@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Bokuchi",
+    "title": "MD Viewer",
     "loading": "Laden...",
     "noTabsOpen": "Keine Tabs geöffnet. Erstellen Sie einen neuen Tab, um zu beginnen."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Erste Schritte",
       "basicUsage": "Grundlegende Verwendung",
-      "basicUsageDescription": "Bokuchi ist ein leistungsstarker Markdown-Editor mit Echtzeit-Vorschau. Sie können Markdown-Inhalte im Editor schreiben und das gerenderte Ergebnis sofort im Vorschau-Bereich sehen.",
+      "basicUsageDescription": "MD Viewer ist ein leistungsstarker Markdown-Editor mit Echtzeit-Vorschau. Sie können Markdown-Inhalte im Editor schreiben und das gerenderte Ergebnis sofort im Vorschau-Bereich sehen.",
       "fileOperations": "Dateioperationen",
       "newFile": "Neue Datei",
       "newFileDescription": "Erstellen Sie eine neue leere Datei, um mit dem Schreiben zu beginnen.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Funktionen",
-      "description": "Bokuchi bietet mehrere leistungsstarke Funktionen, um Ihre Markdown-Bearbeitungserfahrung zu verbessern.",
+      "description": "MD Viewer bietet mehrere leistungsstarke Funktionen, um Ihre Markdown-Bearbeitungserfahrung zu verbessern.",
       "explorer": {
         "title": "Explorer (Ordnerbaum)",
         "description": "Durchsuchen und öffnen Sie Dateien direkt über die Ordnerbaum-Seitenleiste. Öffnen Sie einen Ordner, um seine Verzeichnisstruktur anzuzeigen und schnell zwischen Dateien zu navigieren.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Tastenkürzel",
-      "description": "Hier sind alle in Bokuchi verfügbaren Tastenkürzel:",
+      "description": "Hier sind alle in MD Viewer verfügbaren Tastenkürzel:",
       "categories": {
         "fileOperations": "Dateioperationen",
         "navigation": "Navigation",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Schnellstart-Anleitung",
-      "description": "Beginnen Sie mit Bokuchi in nur wenigen Schritten:",
+      "description": "Beginnen Sie mit MD Viewer in nur wenigen Schritten:",
       "step1": {
         "title": "Schritt 1: Erstellen Sie Ihr erstes Dokument",
         "description": "Beginnen Sie sofort mit dem Schreiben",
@@ -249,7 +249,7 @@
         "tip3": "Verwenden Sie die geteilte Ansicht, um Ihr Markdown und die Vorschau nebeneinander zu sehen"
       }
     },
-    "starOnGitHub": "Bokuchi auf GitHub einen Stern geben"
+    "starOnGitHub": "MD Viewer auf GitHub einen Stern geben"
   },
   "settings": {
     "title": "Einstellungen",
@@ -654,8 +654,8 @@
     }
   },
   "starPrompt": {
-    "title": "Gefällt Ihnen Bokuchi?",
-    "body": "Bokuchi ist Open Source. Wenn es Ihnen geholfen hat, hilft ein GitHub-Stern anderen, es zu finden.",
+    "title": "Gefällt Ihnen MD Viewer?",
+    "body": "MD Viewer ist Open Source. Wenn es Ihnen geholfen hat, hilft ein GitHub-Stern anderen, es zu finden.",
     "star": "Stern auf GitHub vergeben",
     "later": "Später",
     "never": "Nicht mehr anzeigen",
@@ -664,11 +664,11 @@
   "milestone": {
     "close": "Danke",
     "thankYou": {
-      "title": "Bokuchi 1.0.0 ist da",
-      "body1": "Vielen herzlichen Dank, dass Sie Bokuchi immer wieder verwenden.",
-      "body2": "Dank der vielen Downloads, gemeldeten Probleme und Pull Requests von allen ist Bokuchi bis hierher gewachsen.",
-      "body3": "Wir werden Bokuchi weiter verbessern, und Ihre anhaltende Unterstützung bedeutet uns sehr viel.",
-      "body4": "Wir würden uns sehr freuen, wenn Sie Bokuchi Ihren Kolleginnen, Kollegen und Freunden weiterempfehlen.",
+      "title": "MD Viewer 1.0.0 ist da",
+      "body1": "Vielen herzlichen Dank, dass Sie MD Viewer immer wieder verwenden.",
+      "body2": "Dank der vielen Downloads, gemeldeten Probleme und Pull Requests von allen ist MD Viewer bis hierher gewachsen.",
+      "body3": "Wir werden MD Viewer weiter verbessern, und Ihre anhaltende Unterstützung bedeutet uns sehr viel.",
+      "body4": "Wir würden uns sehr freuen, wenn Sie MD Viewer Ihren Kolleginnen, Kollegen und Freunden weiterempfehlen.",
       "body5": "Vielen Dank, und wir freuen uns auf Ihre weitere Unterstützung."
     }
   },

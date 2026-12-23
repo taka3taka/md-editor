@@ -92,3 +92,15 @@ describe('decodeImageSrc', () => {
     expect(decodeImageSrc('images/50%off.png')).toBe('images/50%off.png');
   });
 });
+
+describe('Windows paths', () => {
+  it('resolves relative images next to a backslash path', () => {
+    const dir = dirnameOf('C:\\docs\\a.md');
+    expect(dir).toBe('C:\\docs');
+    expect(resolveRelativePath(dir, './img/x.svg')).toBe('C:/docs/img/x.svg');
+  });
+
+  it('keeps the UNC prefix', () => {
+    expect(resolveRelativePath('\\\\server\\share', 'x.png')).toBe('//server/share/x.png');
+  });
+});

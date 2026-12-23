@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Bokuchi",
+    "title": "MD Viewer",
     "loading": "加载中...",
     "noTabsOpen": "没有打开的标签页。创建新标签页开始使用。"
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "入门指南",
       "basicUsage": "基本用法",
-      "basicUsageDescription": "Bokuchi 是一个功能强大的 Markdown 编辑器，具有实时预览功能。您可以在编辑器中编写 Markdown 内容，并在预览面板中即时查看渲染结果。",
+      "basicUsageDescription": "MD Viewer 是一个功能强大的 Markdown 编辑器，具有实时预览功能。您可以在编辑器中编写 Markdown 内容，并在预览面板中即时查看渲染结果。",
       "fileOperations": "文件操作",
       "newFile": "新建文件",
       "newFileDescription": "创建一个新的空文件开始编写。",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "功能",
-      "description": "Bokuchi 提供了多种强大的功能来增强您的 Markdown 编辑体验。",
+      "description": "MD Viewer 提供了多种强大的功能来增强您的 Markdown 编辑体验。",
       "explorer": {
         "title": "资源管理器（文件夹树）",
         "description": "通过文件夹树侧边栏直接浏览和打开文件。打开文件夹以显示其目录结构，快速在文件之间导航。",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "键盘快捷键",
-      "description": "以下是 Bokuchi 中可用的所有键盘快捷键：",
+      "description": "以下是 MD Viewer 中可用的所有键盘快捷键：",
       "categories": {
         "fileOperations": "文件操作",
         "navigation": "导航",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "快速入门指南",
-      "description": "只需几个步骤即可开始使用 Bokuchi：",
+      "description": "只需几个步骤即可开始使用 MD Viewer：",
       "step1": {
         "title": "步骤1：创建您的第一个文档",
         "description": "立即开始写作",
@@ -249,7 +249,7 @@
         "tip3": "使用分屏视图并排查看您的 Markdown 和预览"
       }
     },
-    "starOnGitHub": "在 GitHub 上为 Bokuchi 点星"
+    "starOnGitHub": "在 GitHub 上为 MD Viewer 点星"
   },
   "settings": {
     "title": "设置",
@@ -677,8 +677,8 @@
     }
   },
   "starPrompt": {
-    "title": "喜欢 Bokuchi 吗？",
-    "body": "Bokuchi 是开源软件。如果它对您有帮助，在 GitHub 上点一颗星可以让更多人发现它。",
+    "title": "喜欢 MD Viewer 吗？",
+    "body": "MD Viewer 是开源软件。如果它对您有帮助，在 GitHub 上点一颗星可以让更多人发现它。",
     "star": "在 GitHub 上点星",
     "later": "稍后",
     "never": "不再显示",
@@ -687,11 +687,11 @@
   "milestone": {
     "close": "谢谢",
     "thankYou": {
-      "title": "Bokuchi 1.0.0 正式发布",
-      "body1": "非常感谢您一直以来使用 Bokuchi。",
-      "body2": "多亏了大家的下载、提交的问题和 Pull Request，Bokuchi 才能成长至今。",
+      "title": "MD Viewer 1.0.0 正式发布",
+      "body1": "非常感谢您一直以来使用 MD Viewer。",
+      "body2": "多亏了大家的下载、提交的问题和 Pull Request，MD Viewer 才能成长至今。",
       "body3": "今后我们也会持续改进，恳请您一如既往地给予支持。",
-      "body4": "如果您能将 Bokuchi 推荐给您的同事和朋友，我们将不胜荣幸。",
+      "body4": "如果您能将 MD Viewer 推荐给您的同事和朋友，我们将不胜荣幸。",
       "body5": "衷心感谢，期待今后能继续得到您的支持与厚爱。"
     }
   },

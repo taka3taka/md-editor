@@ -183,7 +183,7 @@ const SortableTab: React.FC<{
             onDoubleClick={() => onDoubleClick?.(tab.id)}
             onContextMenu={(e) => onContextMenu?.(e, tab.id)}
             sx={{
-              py: 1,
+              py: 0.25,
               px: 2,
               '&.Mui-selected': {
                 bgcolor: 'primary.main',
@@ -240,7 +240,7 @@ const SortableTab: React.FC<{
       component="span"
       sx={{
         [isLeft ? 'mr' : 'ml']: 0.5,
-        p: 0.5,
+        p: 0.125,
         display: 'flex',
         alignItems: 'center',
         flexShrink: 0,
@@ -254,12 +254,13 @@ const SortableTab: React.FC<{
       onClick={(e) => onClose(e, tab.id)}
       sx={{
         [isLeft ? 'mr' : 'ml']: 0.5,
-        p: 0.5,
+        p: 0.125,
         cursor: 'pointer',
         borderRadius: 1,
         display: 'flex',
         alignItems: 'center',
         flexShrink: 0,
+        '& .MuiSvgIcon-root': { fontSize: 16 },
         '&:hover': {
           bgcolor: 'action.hover',
         },
@@ -319,7 +320,7 @@ const SortableTab: React.FC<{
           '& .MuiTab-iconWrapper': {
             display: 'none',
           },
-          borderTop: '3px solid',
+          borderTop: '2px solid',
           borderTopColor: tab.isPinned && !isActive ? 'primary.main' : 'transparent',
           ...(isActive && {
             bgcolor: 'primary.main',
@@ -626,11 +627,14 @@ const TabBar: React.FC<TabBarProps> = ({
               scrollButtons="auto"
               sx={{
                 flex: 1,
+                // 社内版: タブの高さを約半分にする
+                minHeight: 28,
                 '& .MuiTabs-indicator': {
                   display: 'none', // Hidden to use custom styling
                 },
                 '& .MuiTab-root': {
-                  minHeight: 48,
+                  minHeight: 28,
+                  padding: '0 8px',
                   textTransform: 'none',
                   fontSize: '0.875rem',
                   minWidth: 120,
@@ -661,9 +665,11 @@ const TabBar: React.FC<TabBarProps> = ({
         </DndContext>
         <Tooltip title="New Tab">
           <IconButton
+            size="small"
             onClick={onNewTab}
             sx={{
               mx: 1,
+              p: 0.25,
               '&:hover': {
                 bgcolor: 'action.hover',
               },

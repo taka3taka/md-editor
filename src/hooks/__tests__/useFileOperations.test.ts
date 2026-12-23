@@ -79,6 +79,18 @@ describe('useFileOperations', () => {
     expect(requestEditorFocus).toHaveBeenCalled();
   });
 
+  it('T-FO-01b: cancelling the dialog shows nothing', async () => {
+    openFile.mockResolvedValueOnce(null as never);
+    const { result } = renderHook(() => useFileOperations(defaultParams()));
+
+    await act(async () => {
+      await result.current.handleOpenFile();
+    });
+
+    expect(setSnackbar).not.toHaveBeenCalled();
+    expect(requestEditorFocus).not.toHaveBeenCalled();
+  });
+
   // T-FO-02: handleSaveFile calls saveTab
   it('T-FO-02: handleSaveFile calls saveTab', async () => {
     const { result } = renderHook(() => useFileOperations(defaultParams()));

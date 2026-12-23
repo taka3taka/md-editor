@@ -246,7 +246,7 @@ describe('useTabsDesktop – file lifecycle', () => {
       error: undefined,
     });
 
-    let firstId: string | undefined;
+    let firstId: string | null | undefined;
     await act(async () => {
       firstId = await result.current.openFile('/path/dup.md');
     });
@@ -258,7 +258,7 @@ describe('useTabsDesktop – file lifecycle', () => {
     });
     expect(result.current.activeTabId).not.toBe(firstId);
 
-    let secondId: string | undefined;
+    let secondId: string | null | undefined;
     await act(async () => {
       secondId = await result.current.openFile('/path/dup.md');
     });

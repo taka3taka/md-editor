@@ -53,7 +53,10 @@ export function decodeImageSrc(src: string): string {
 
 /** Resolve a relative path against a base directory path, collapsing . and .. segments. */
 export function resolveRelativePath(baseDirPath: string, relativePath: string): string {
-  const parts = (baseDirPath + '/' + relativePath).split('/').filter(Boolean);
+  // Windows の `\` 区切り、ドライブ文字、UNC パスにも対応する
+  const joined = (baseDirPath + '/' + relativePath).replace(/\\/g, '/');
+  const prefix = joined.startsWith('//') ? '//' : /^[A-Za-z]:/.test(joined) ? '' : '/';
+  const parts = joined.split('/').filter(Boolean);
   const resolved: string[] = [];
   for (const part of parts) {
     if (part === '.') continue;
@@ -63,10 +66,10 @@ export function resolveRelativePath(baseDirPath: string, relativePath: string): 
       resolved.push(part);
     }
   }
-  return '/' + resolved.join('/');
+  return prefix + resolved.join('/');
 }
 
 /** Extract the directory portion of a file path (no trailing slash). */
 export function dirnameOf(filePath: string): string {
-  return filePath.substring(0, filePath.lastIndexOf('/'));
+  return filePath.substring(0, Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\')));
 }

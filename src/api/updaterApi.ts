@@ -1,5 +1,5 @@
-import { check, Update } from '@tauri-apps/plugin-updater';
-import { relaunch } from '@tauri-apps/plugin-process';
+// 社内版: 自動更新は無効（本家のリリースで上書きされないようにする）
+import type { Update } from '@tauri-apps/plugin-updater';
 
 export interface UpdateInfo {
   available: boolean;
@@ -15,65 +15,10 @@ export interface DownloadProgress {
 
 export const updaterApi = {
   async checkForUpdate(): Promise<{ info: UpdateInfo; update: Update | null }> {
-    try {
-      const update = await check();
-
-      if (update) {
-        return {
-          info: {
-            available: true,
-            version: update.version,
-            body: update.body ?? undefined,
-            date: update.date ?? undefined,
-          },
-          update,
-        };
-      }
-
-      return {
-        info: { available: false },
-        update: null,
-      };
-    } catch (error: unknown) {
-      console.error('Error checking for update:', error);
-      throw error;
-    }
+    return { info: { available: false }, update: null };
   },
 
-  async downloadAndInstall(
-    update: Update,
-    onProgress?: (progress: DownloadProgress) => void,
-  ): Promise<void> {
-    try {
-      let downloaded = 0;
-
-      await update.downloadAndInstall((event) => {
-        switch (event.event) {
-          case 'Started':
-            if (onProgress) {
-              onProgress({
-                contentLength: event.data.contentLength ?? undefined,
-                downloaded: 0,
-              });
-            }
-            break;
-          case 'Progress':
-            downloaded += event.data.chunkLength;
-            if (onProgress) {
-              onProgress({
-                downloaded,
-              });
-            }
-            break;
-          case 'Finished':
-            break;
-        }
-      });
-
-      await relaunch();
-    } catch (error: unknown) {
-      console.error('Error downloading/installing update:', error);
-      throw error;
-    }
+  async downloadAndInstall(_update: Update, _onProgress?: (progress: DownloadProgress) => void): Promise<void> {
+    throw new Error('Auto update is disabled in this build');
   },
 };

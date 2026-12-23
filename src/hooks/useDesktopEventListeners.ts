@@ -11,7 +11,7 @@ export interface DesktopEventHandlers {
   handleSaveFileAs: () => void;
   handleSaveWithVariables: () => void;
   handleHelpOpen: () => void;
-  openFile: (filePath?: string) => Promise<string>;
+  openFile: (filePath?: string) => Promise<string | null>;
   requestEditorFocus: () => void;
   setIsDragOver: (value: boolean) => void;
   setSnackbar: (snackbar: SnackbarState) => void;

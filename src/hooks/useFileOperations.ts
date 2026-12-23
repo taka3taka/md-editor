@@ -7,7 +7,7 @@ export interface UseFileOperationsParams {
   activeTab: Tab | null;
   tabs: Tab[];
   globalVariables: Record<string, string>;
-  openFile: (filePath?: string) => Promise<string>;
+  openFile: (filePath?: string) => Promise<string | null>;
   saveTab: (tabId: string) => Promise<boolean>;
   saveTabAs: (tabId: string) => Promise<boolean>;
   removeTab: (tabId: string) => void;
@@ -48,7 +48,8 @@ export const useFileOperations = ({
 
   const handleOpenFile = async () => {
     try {
-      await openFile();
+      const opened = await openFile();
+      if (opened === null) return; // キャンセル
       setSnackbar({ open: true, message: t('fileOperations.fileLoaded'), severity: 'success' });
       requestEditorFocus();
     } catch {

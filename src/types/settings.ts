@@ -138,7 +138,7 @@ export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
 };
 
 export const DEFAULT_INTERFACE_SETTINGS: InterfaceSettings = {
-  language: 'en',
+  language: 'ja',
   tabLayout: 'horizontal',
   tabCloseButtonPosition: 'right',
   tabNewButtonPosition: 'top',
@@ -160,7 +160,7 @@ export const DEFAULT_ADVANCED_SETTINGS: AdvancedSettings = {
 
 export const DEFAULT_RENDERING_SETTINGS: RenderingSettings = {
   enableKatex: true,
-  enableMermaid: false,
+  enableMermaid: true,
   enablePlantUml: false,
   enableMarp: false,
   enableEmoji: true,

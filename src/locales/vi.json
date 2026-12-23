@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "Bokuchi",
+    "title": "MD Viewer",
     "loading": "Đang tải...",
     "noTabsOpen": "Không có tab nào mở. Tạo tab mới để bắt đầu."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Bắt đầu",
       "basicUsage": "Sử dụng cơ bản",
-      "basicUsageDescription": "Bokuchi là một trình soạn thảo Markdown mạnh mẽ với chế độ xem trước thời gian thực. Bạn có thể viết nội dung Markdown trong trình soạn thảo và xem kết quả được hiển thị ngay lập tức trong bảng xem trước.",
+      "basicUsageDescription": "MD Viewer là một trình soạn thảo Markdown mạnh mẽ với chế độ xem trước thời gian thực. Bạn có thể viết nội dung Markdown trong trình soạn thảo và xem kết quả được hiển thị ngay lập tức trong bảng xem trước.",
       "fileOperations": "Thao tác tệp",
       "newFile": "Tệp mới",
       "newFileDescription": "Tạo một tệp trống mới để bắt đầu viết.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Tính năng",
-      "description": "Bokuchi cung cấp nhiều tính năng mạnh mẽ để nâng cao trải nghiệm chỉnh sửa Markdown của bạn.",
+      "description": "MD Viewer cung cấp nhiều tính năng mạnh mẽ để nâng cao trải nghiệm chỉnh sửa Markdown của bạn.",
       "explorer": {
         "title": "Trình khám phá (Cây thư mục)",
         "description": "Duyệt và mở tệp trực tiếp từ thanh bên cây thư mục. Mở một thư mục để hiển thị cấu trúc thư mục và điều hướng nhanh giữa các tệp.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Phím tắt",
-      "description": "Đây là tất cả các phím tắt có sẵn trong Bokuchi:",
+      "description": "Đây là tất cả các phím tắt có sẵn trong MD Viewer:",
       "categories": {
         "fileOperations": "Thao tác tệp",
         "navigation": "Điều hướng",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Hướng dẫn nhanh",
-      "description": "Bắt đầu với Bokuchi chỉ trong vài bước:",
+      "description": "Bắt đầu với MD Viewer chỉ trong vài bước:",
       "step1": {
         "title": "Bước 1: Tạo tài liệu đầu tiên của bạn",
         "description": "Bắt đầu viết ngay lập tức",
@@ -249,7 +249,7 @@
         "tip3": "Sử dụng chế độ chia đôi để xem Markdown và bản xem trước của bạn cạnh nhau"
       }
     },
-    "starOnGitHub": "Gắn sao cho Bokuchi trên GitHub"
+    "starOnGitHub": "Gắn sao cho MD Viewer trên GitHub"
   },
   "settings": {
     "title": "Cài đặt",
@@ -654,8 +654,8 @@
     }
   },
   "starPrompt": {
-    "title": "Bạn thích Bokuchi chứ?",
-    "body": "Bokuchi là mã nguồn mở. Nếu nó hữu ích với bạn, một ngôi sao trên GitHub sẽ giúp người khác tìm thấy nó.",
+    "title": "Bạn thích MD Viewer chứ?",
+    "body": "MD Viewer là mã nguồn mở. Nếu nó hữu ích với bạn, một ngôi sao trên GitHub sẽ giúp người khác tìm thấy nó.",
     "star": "Gắn sao trên GitHub",
     "later": "Để sau",
     "never": "Không hiển thị lại",
@@ -664,11 +664,11 @@
   "milestone": {
     "close": "Cảm ơn bạn",
     "thankYou": {
-      "title": "Bokuchi 1.0.0 đã ra mắt",
-      "body1": "Cảm ơn bạn rất nhiều vì đã luôn sử dụng Bokuchi.",
-      "body2": "Nhờ những lượt tải xuống, các báo cáo lỗi và pull request của mọi người, Bokuchi đã phát triển được đến ngày hôm nay.",
+      "title": "MD Viewer 1.0.0 đã ra mắt",
+      "body1": "Cảm ơn bạn rất nhiều vì đã luôn sử dụng MD Viewer.",
+      "body2": "Nhờ những lượt tải xuống, các báo cáo lỗi và pull request của mọi người, MD Viewer đã phát triển được đến ngày hôm nay.",
       "body3": "Chúng tôi sẽ tiếp tục cải thiện, và sự ủng hộ bền bỉ của bạn có ý nghĩa vô cùng lớn đối với chúng tôi.",
-      "body4": "Chúng tôi sẽ rất vui nếu bạn giới thiệu Bokuchi đến đồng nghiệp và bạn bè của mình.",
+      "body4": "Chúng tôi sẽ rất vui nếu bạn giới thiệu MD Viewer đến đồng nghiệp và bạn bè của mình.",
       "body5": "Xin chân thành cảm ơn và rất mong tiếp tục nhận được sự ủng hộ của bạn."
     }
   },
