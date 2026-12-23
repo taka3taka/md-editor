@@ -13,6 +13,13 @@ Windows向けのMarkdownエディタです。[Bokuchi](https://github.com/Bokuch
 
 PlantUMLとMarpは、設定で有効にすると使えます。
 
+## 文書
+
+- [使い方](docs/USER_GUIDE.md)
+- [開発](docs/DEVELOPMENT.md)
+- [GitHubでのビルド（Windows、macOS、Linux）](docs/BUILD.md)
+- [変更履歴](CHANGELOG.md)
+
 ## インストール
 
 ビルドでできる `MD Viewer_1.0.0_x64-setup.exe` を実行します。現在のユーザーにインストールされ、`.md` と `.markdown` が関連付けられます。署名がないため、SmartScreenの警告が出る場合は「詳細情報」から「実行」を選びます。
@@ -63,4 +70,4 @@ npx vitest run -c vitest.win.config.ts --testTimeout=30000
 
 ## ライセンス
 
-[MIT License](LICENSE)。Bokuchiの著作権表示と条文を含みます。`docs/`、`CHANGELOG.md`はBokuchiの文書です。
+[MIT License](LICENSE)。Bokuchiの著作権表示と条文を含みます。
