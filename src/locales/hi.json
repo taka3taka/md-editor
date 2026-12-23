@@ -1,0 +1,698 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "लोड हो रहा है...",
+    "noTabsOpen": "कोई टैब खुला नहीं है। शुरू करने के लिए एक नया टैब बनाएं।"
+  },
+  "emptyState": {
+    "recentFiles": "हाल की फ़ाइलें",
+    "newFile": "नई फ़ाइल",
+    "openFile": "फ़ाइल खोलें"
+  },
+  "game": {
+    "tagline": "गिरते हुए Markdown शब्दों को फर्श पर पहुंचने से पहले टाइप करके मार गिराओ।"
+  },
+  "buttons": {
+    "open": "खोलें",
+    "save": "सहेजें",
+    "saveAs": "इस रूप में सहेजें",
+    "saveWithVariables": "वेरिएबल लागू करके सहेजें",
+    "settings": "सेटिंग्स",
+    "newFile": "नई फ़ाइल",
+    "openFile": "फ़ाइल खोलें",
+    "add": "जोड़ें",
+    "delete": "हटाएं",
+    "close": "बंद करें",
+    "cancel": "रद्द करें",
+    "dontSave": "सहेजें नहीं",
+    "reset": "रीसेट करें",
+    "splitView": "विभाजित दृश्य",
+    "editorOnly": "केवल संपादक",
+    "previewOnly": "केवल पूर्वावलोकन",
+    "import": "आयात करें",
+    "export": "निर्यात करें"
+  },
+  "recentFiles": {
+    "title": "हाल की फ़ाइलें",
+    "dialogTitle": "हाल की फ़ाइलें",
+    "searchPlaceholder": "फ़ाइल नाम या पथ से खोजें...",
+    "noResults": "कोई खोज परिणाम नहीं मिला",
+    "noFiles": "कोई हाल की फ़ाइलें नहीं",
+    "copyPath": "पथ कॉपी करें",
+    "removeFromRecent": "हाल की फ़ाइलों से हटाएं",
+    "pathCopied": "पथ क्लिपबोर्ड में कॉपी हो गया",
+    "removedFromRecent": "हाल की फ़ाइलों से हटा दिया गया",
+    "fileNotFound": "फ़ाइल नहीं मिली",
+    "loadFailed": "फ़ाइल लोड करने में विफल",
+    "removeFailed": "हटाने में विफल",
+    "copyFailed": "पथ कॉपी करने में विफल"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "सहायता",
+    "gettingStarted": {
+      "title": "शुरुआत करना",
+      "basicUsage": "मूल उपयोग",
+      "basicUsageDescription": "Bokuchi एक शक्तिशाली Markdown संपादक है जिसमें रियल-टाइम पूर्वावलोकन है। आप संपादक में Markdown सामग्री लिख सकते हैं और पूर्वावलोकन पैनल में तुरंत रेंडर किया गया परिणाम देख सकते हैं।",
+      "fileOperations": "फ़ाइल संचालन",
+      "newFile": "नई फ़ाइल",
+      "newFileDescription": "लिखना शुरू करने के लिए एक नई खाली फ़ाइल बनाएं।",
+      "openFile": "फ़ाइल खोलें",
+      "openFileDescription": "अपने कंप्यूटर से एक मौजूदा Markdown फ़ाइल खोलें।",
+      "saveFile": "फ़ाइल सहेजें",
+      "saveFileDescription": "वर्तमान फ़ाइल को डिस्क पर सहेजें।",
+      "viewModes": "दृश्य मोड",
+      "splitView": "विभाजित दृश्य",
+      "splitViewDescription": "आसान संपादन और समीक्षा के लिए संपादक और पूर्वावलोकन को साथ-साथ दिखाएं।",
+      "editorOnly": "केवल संपादक",
+      "editorOnlyDescription": "केवल संपादक दिखाकर लिखने पर ध्यान केंद्रित करें।",
+      "previewOnly": "केवल पूर्वावलोकन",
+      "previewOnlyDescription": "पूर्ण स्क्रीन में रेंडर किया गया परिणाम देखें।"
+    },
+    "variables": {
+      "title": "वेरिएबल",
+      "description": "वेरिएबल आपको अपनी Markdown फ़ाइलों में गतिशील सामग्री का उपयोग करने की अनुमति देते हैं। आप सेटिंग्स में वेरिएबल परिभाषित कर सकते हैं और {{variableName}} सिंटैक्स का उपयोग करके अपने दस्तावेज़ों में उनका संदर्भ ले सकते हैं।",
+      "howToUse": "वेरिएबल का उपयोग कैसे करें",
+      "howToUseDescription": "अपनी Markdown फ़ाइलों में वेरिएबल का उपयोग करने के लिए, बस वेरिएबल नाम को दोहरे घुंघराले ब्रेसिज़ में लपेटें। जब दस्तावेज़ रेंडर होगा तो वेरिएबल को उसके मान से बदल दिया जाएगा।",
+      "settingUp": "वेरिएबल सेट करना",
+      "settingUpDescription": "वेरिएबल सेट करने और उपयोग करने के लिए इन चरणों का पालन करें:",
+      "step1": "1. सेटिंग्स खोलें",
+      "step1Description": "सेटिंग्स डायलॉग खोलने के लिए मेनू बटन पर क्लिक करें और 'सेटिंग्स' चुनें।",
+      "step2": "2. वेरिएबल जोड़ें",
+      "step2Description": "'ग्लोबल वेरिएबल' अनुभाग में, वेरिएबल नाम और उनके संबंधित मान जोड़ें।",
+      "step3": "3. दस्तावेज़ों में उपयोग करें",
+      "step3Description": "{{variableName}} सिंटैक्स का उपयोग करके अपनी Markdown फ़ाइलों में वेरिएबल का संदर्भ लें।",
+      "examples": "उदाहरण",
+      "example1": {
+        "title": "दस्तावेज़ टेम्प्लेट",
+        "description": "शीर्षक, तिथि और लेखक जैसे दस्तावेज़ मेटाडेटा के लिए वेरिएबल का उपयोग करें।"
+      },
+      "example2": {
+        "title": "कंपनी टेम्प्लेट",
+        "description": "नाम, विभाग और संस्करण जैसी कंपनी जानकारी के लिए वेरिएबल का उपयोग करें।"
+      },
+      "tips": "सुझाव",
+      "tip1": "वेरिएबल नाम",
+      "tip1Description": "वेरिएबल नामों में रिक्त स्थान नहीं हो सकते। बहु-शब्द वेरिएबल के लिए camelCase या snake_case का उपयोग करें।",
+      "tip2": "केस संवेदनशीलता",
+      "tip2Description": "वेरिएबल नाम केस-संवेदनशील हैं। अपने दस्तावेज़ों में बिल्कुल समान केस का उपयोग करना सुनिश्चित करें।",
+      "tip3": "ग्लोबल स्कोप",
+      "tip3Description": "वेरिएबल ग्लोबल हैं और आपके सभी दस्तावेज़ों में उपयोग किए जा सकते हैं। वेरिएबल में परिवर्तन सभी खुली फ़ाइलों को प्रभावित करते हैं।",
+      "codeExample": "# उदाहरण: वेरिएबल के साथ Markdown\n\n## {{title}}\n\nबनाया गया: {{date}}\nलेखक: {{author}}\n\n### सामग्री\n{{content}}\n\n---\n*यह दस्तावेज़ {{company}} द्वारा बनाया गया था।*",
+      "localVariables": "स्थानीय वेरिएबल",
+      "localVariablesDescription": "आप HTML टिप्पणियों का उपयोग करके व्यक्तिगत फ़ाइलों के भीतर वेरिएबल भी परिभाषित कर सकते हैं। ये स्थानीय वेरिएबल ग्लोबल वेरिएबल पर प्राथमिकता लेते हैं।",
+      "localVariablesSyntax": "स्थानीय वेरिएबल सिंटैक्स",
+      "localVariablesSyntaxDescription": "निम्नलिखित सिंटैक्स का उपयोग करके अपनी Markdown फ़ाइल की शुरुआत में स्थानीय वेरिएबल परिभाषित करें:",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: मेरा दस्तावेज़ शीर्षक -->\n<!-- @var author: राम शर्मा -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\nलेखक: {{author}}\nतिथि: {{date}}",
+      "priorityOrder": "वेरिएबल प्राथमिकता क्रम",
+      "priorityOrderDescription": "जब एक ही वेरिएबल नाम स्थानीय और ग्लोबल दोनों स्कोप में मौजूद होता है, तो निम्नलिखित प्राथमिकता क्रम लागू होता है:",
+      "priority1": "1. स्थानीय वेरिएबल (फ़ाइल में परिभाषित)",
+      "priority2": "2. ग्लोबल वेरिएबल (सेटिंग्स में परिभाषित)",
+      "priority3": "3. मूल पाठ (यदि वेरिएबल नहीं मिला)",
+      "localVsGlobal": "स्थानीय बनाम ग्लोबल वेरिएबल",
+      "localVsGlobalDescription": "फ़ाइल-विशिष्ट सामग्री के लिए स्थानीय वेरिएबल और कई फ़ाइलों में सामान्य सामग्री के लिए ग्लोबल वेरिएबल का उपयोग करें।"
+    },
+    "features": {
+      "title": "सुविधाएँ",
+      "description": "Bokuchi आपके Markdown संपादन अनुभव को बेहतर बनाने के लिए कई शक्तिशाली सुविधाएँ प्रदान करता है।",
+      "explorer": {
+        "title": "एक्सप्लोरर (फ़ोल्डर ट्री)",
+        "description": "फ़ोल्डर ट्री साइडबार से सीधे फ़ाइलें ब्राउज़ करें और खोलें। अपनी डायरेक्टरी संरचना प्रदर्शित करने और फ़ाइलों के बीच तेज़ी से नेविगेट करने के लिए एक फ़ोल्डर खोलें।",
+        "displayModes": "प्रदर्शन मोड",
+        "persistent": "हमेशा दिखाएं",
+        "persistentDescription": "एक्सप्लोरर पैनल लेआउट के हिस्से के रूप में हमेशा दिखाया जाता है। जब ऊर्ध्वाधर टैब सक्षम होते हैं, तो यह एक आकार बदलने योग्य विभाजक के साथ एकल साइडबार में विलीन हो जाता है।",
+        "overlay": "ओवरले",
+        "overlayDescription": "एक्सप्लोरर पैनल बाईं ओर से अस्थायी दराज के रूप में स्लाइड करता है।",
+        "off": "बंद",
+        "offDescription": "एक्सप्लोरर पैनल छिपा हुआ है। फ़ोल्डर खोलने और इसे सक्षम करने के लिए हेडर में एक्सप्लोरर बटन पर क्लिक करें।",
+        "highlights": "प्रमुख सुविधाएँ",
+        "highlight1": "आलसी लोडिंग: उप-डायरेक्टरियाँ विस्तार करने पर माँग पर लोड होती हैं",
+        "highlight2": "फ़ाइल फ़िल्टर: केवल Markdown फ़ाइलें या सभी फ़ाइलें दिखाएं",
+        "highlight3": "सक्रिय फ़ाइल हाइलाइटिंग: वर्तमान में खुली फ़ाइल ट्री में हाइलाइट होती है",
+        "highlight4": "मर्ज किया गया साइडबार: ऊर्ध्वाधर टैब के साथ एकल आकार बदलने योग्य पैनल में मिलता है",
+        "shortcutDescription": "एक्सप्लोरर पैनल टॉगल करें"
+      },
+      "outline": {
+        "title": "रूपरेखा (विषय-सूची)",
+        "description": "सभी शीर्षकों को प्रदर्शित करने वाले रूपरेखा पैनल के साथ अपने दस्तावेज़ की संरचना में नेविगेट करें। संपादक में उस अनुभाग पर जाने के लिए किसी भी शीर्षक पर क्लिक करें।",
+        "displayModes": "प्रदर्शन मोड",
+        "persistent": "हमेशा दिखाएं",
+        "persistentDescription": "रूपरेखा पैनल संपादक के दाईं ओर हमेशा दिखाया जाता है।",
+        "overlay": "ओवरले",
+        "overlayDescription": "रूपरेखा पैनल दाईं ओर से अस्थायी दराज के रूप में स्लाइड करता है।",
+        "highlights": "प्रमुख सुविधाएँ",
+        "highlight1": "स्वचालित शीर्षक पहचान: शीर्षक (H1-H6) टाइप करते समय वास्तविक समय में निकाले जाते हैं",
+        "highlight2": "नेविगेट करने के लिए क्लिक करें: संपादक को उस स्थिति पर स्क्रॉल करने के लिए किसी भी शीर्षक पर क्लिक करें",
+        "highlight3": "इंडेंटेड पदानुक्रम: शीर्षक उनके स्तर को दर्शाते हुए इंडेंटेशन के साथ प्रदर्शित होते हैं",
+        "shortcutDescription": "रूपरेखा पैनल टॉगल करें"
+      },
+      "tableConversion": {
+        "title": "टेबल कन्वर्ज़न पेस्ट",
+        "description": "स्प्रेडशीट, वेब पेज या अन्य स्रोतों से पेस्ट करते समय HTML टेबल को स्वचालित रूप से Markdown प्रारूप में कन्वर्ट करें।",
+        "modes": "कन्वर्ज़न मोड",
+        "auto": "ऑटो कन्वर्ट",
+        "autoDescription": "पेस्ट करते समय टेबल स्वचालित रूप से Markdown में कन्वर्ट हो जाती हैं।",
+        "confirm": "कन्वर्ट करने से पहले पूछें",
+        "confirmDescription": "टेबल कन्वर्ट करने से पहले पूर्वावलोकन के साथ एक पुष्टिकरण संवाद दिखाया जाता है।",
+        "off": "कन्वर्ट न करें",
+        "offDescription": "टेबल बिना कन्वर्ज़न के प्लेन टेक्स्ट के रूप में पेस्ट की जाती हैं।",
+        "highlights": "प्रमुख सुविधाएँ",
+        "highlight1": "क्लिपबोर्ड में HTML टेबल डेटा को स्वचालित रूप से पहचानता है",
+        "highlight2": "लागू करने से पहले कन्वर्ट की गई Markdown टेबल का पूर्वावलोकन करें",
+        "highlight3": "कन्वर्ज़न के बिना प्लेन टेक्स्ट के रूप में पेस्ट करने के लिए Shift+Cmd/Ctrl+V का उपयोग करें"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "कीबोर्ड शॉर्टकट",
+      "description": "यहाँ Bokuchi में उपलब्ध सभी कीबोर्ड शॉर्टकट हैं:",
+      "categories": {
+        "fileOperations": "फ़ाइल संचालन",
+        "navigation": "नेविगेशन",
+        "editing": "संपादन",
+        "view": "दृश्य"
+      },
+      "shortcuts": {
+        "newFile": "नई फ़ाइल",
+        "openFile": "फ़ाइल खोलें",
+        "saveFile": "फ़ाइल सहेजें",
+        "saveAs": "इस रूप में सहेजें",
+        "recentFiles": "हाल की फ़ाइलें खोलें",
+        "nextTab": "अगला टैब",
+        "previousTab": "पिछला टैब",
+        "settings": "सेटिंग्स खोलें",
+        "help": "सहायता खोलें",
+        "rotateViewMode": "दृश्य मोड घुमाएं",
+        "splitView": "विभाजित दृश्य (2-कॉलम)",
+        "editorOnly": "केवल संपादक",
+        "previewOnly": "केवल पूर्वावलोकन",
+        "zoomIn": "ज़ूम इन",
+        "zoomOut": "ज़ूम आउट",
+        "resetZoom": "ज़ूम रीसेट करें",
+        "toggleExplorer": "एक्सप्लोरर टॉगल करें",
+        "toggleOutline": "रूपरेखा टॉगल करें",
+        "search": "खोजें",
+        "searchAllTabs": "सभी टैब में खोजें",
+        "replace": "खोजें और बदलें"
+      }
+    },
+    "tutorials": {
+      "title": "त्वरित प्रारंभ गाइड",
+      "description": "कुछ ही चरणों में Bokuchi के साथ शुरुआत करें:",
+      "step1": {
+        "title": "चरण 1: अपना पहला दस्तावेज़ बनाएं",
+        "description": "तुरंत लिखना शुरू करें",
+        "instructions": [
+          "नई फ़ाइल बनाने के लिए ⌘N (Mac) या Ctrl+N (Windows) दबाएं",
+          "अपना पहला शीर्षक टाइप करें: # मेरा पहला दस्तावेज़",
+          "शीर्षक के नीचे कुछ सामग्री जोड़ें",
+          "दाईं ओर रियल-टाइम में पूर्वावलोकन अपडेट होते देखें"
+        ]
+      },
+      "step2": {
+        "title": "चरण 2: अपना काम सहेजें",
+        "description": "अपने दस्तावेज़ों को सुरक्षित रखें",
+        "instructions": [
+          "सहेजने के लिए ⌘S (Mac) या Ctrl+S (Windows) दबाएं",
+          "अपने दस्तावेज़ के लिए एक स्थान और फ़ाइल नाम चुनें",
+          "त्वरित पहुंच के लिए आपकी फ़ाइल हाल की फ़ाइलों में दिखाई देगी"
+        ]
+      },
+      "step3": {
+        "title": "चरण 3: गतिशील सामग्री के लिए वेरिएबल का उपयोग करें",
+        "description": "अपने दस्तावेज़ों को पुन: उपयोग योग्य बनाएं",
+        "instructions": [
+          "सेटिंग्स खोलें (⌘, या Ctrl+,)",
+          "ग्लोबल वेरिएबल टैब पर जाएं",
+          "अपने नाम के साथ 'author' जैसा वेरिएबल जोड़ें",
+          "अपने दस्तावेज़ में, जहाँ आप अपना नाम दिखाना चाहते हैं वहाँ {{author}} का उपयोग करें"
+        ]
+      },
+      "step4": {
+        "title": "चरण 4: कुशलता से नेविगेट करें",
+        "description": "कई फ़ाइलों के साथ काम करें",
+        "instructions": [
+          "हाल की फ़ाइलें खोलने के लिए ⌘R (Mac) या Ctrl+R (Windows) दबाएं",
+          "खुले टैब के बीच स्विच करने के लिए Ctrl+Tab का उपयोग करें",
+          "पिछले टैब पर जाने के लिए Ctrl+Shift+Tab का उपयोग करें"
+        ]
+      },
+      "tips": {
+        "title": "व्यावसायिक सुझाव",
+        "tip1": "इस सहायता प्रणाली को खोलने के लिए कभी भी F1 का उपयोग करें",
+        "tip2": "सेटिंग्स > उपस्थिति में विभिन्न थीम आज़माएं",
+        "tip3": "अपने Markdown और पूर्वावलोकन को साथ-साथ देखने के लिए विभाजित दृश्य का उपयोग करें"
+      }
+    },
+    "starOnGitHub": "GitHub पर Bokuchi को स्टार दें"
+  },
+  "settings": {
+    "title": "सेटिंग्स",
+    "appearance": {
+      "title": "उपस्थिति",
+      "theme": "थीम",
+      "themeDescription": "थीम लागू करने के लिए कार्ड पर क्लिक करें। अपने रंग कस्टमाइज़ करने के लिए किसी भी थीम की प्रतिलिपि बनाएँ।",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "प्रीसेट",
+      "customSection": "कस्टम थीम",
+      "customEmptyGuide": "अपना रंग सेट बनाने के लिए किसी भी थीम की प्रतिलिपि बनाएँ।",
+      "newTheme": "नई थीम",
+      "basePickerTitle": "आधार थीम चुनें",
+      "duplicate": "प्रतिलिपि बनाएँ",
+      "editTheme": "संपादित करें",
+      "deleteTheme": "हटाएँ",
+      "deleteConfirmTitle": "कस्टम थीम हटाएँ",
+      "deleteConfirmMessage": "\"{{name}}\" को हटाएँ? इसे पूर्ववत नहीं किया जा सकता।",
+      "deleteConfirmActiveNote": "यह थीम वर्तमान में लागू है। हटाने के बाद Default थीम लागू हो जाएगी।",
+      "copyName": "{{name}} की प्रतिलिपि",
+      "themeName": "थीम का नाम",
+      "editorModeLight": "लाइट",
+      "editorModeDark": "डार्क",
+      "editorModeDescription": "एडिटर पैन Monaco की अंतर्निहित लाइट/डार्क स्किन का उपयोग करता है — ऊपर के रंग इस पर लागू नहीं होते।",
+      "resetToBase": "रंगों को आधार ({{name}}) पर रीसेट करें",
+      "backToDefault": "Default थीम पर रीसेट करें",
+      "doneEditing": "पूर्ण",
+      "contrastWarning": "टेक्स्ट और पृष्ठभूमि के बीच कंट्रास्ट कम है — टेक्स्ट पढ़ने में कठिनाई हो सकती है।",
+      "applied": "लागू",
+      "colors": {
+        "backgroundDefault": "पृष्ठभूमि",
+        "backgroundPaper": "सतह",
+        "textPrimary": "टेक्स्ट",
+        "textSecondary": "द्वितीयक टेक्स्ट",
+        "primaryMain": "प्राथमिक",
+        "secondaryMain": "द्वितीयक",
+        "divider": "विभाजक"
+      }
+    },
+    "globalVariables": {
+      "title": "ग्लोबल वेरिएबल",
+      "description": "ग्लोबल वेरिएबल का उपयोग सभी फ़ाइलों में किया जा सकता है। Markdown फ़ाइलों में {{variableName}} के रूप में उनका संदर्भ लें।",
+      "addNewVariable": "नया वेरिएबल जोड़ें",
+      "variableName": "वेरिएबल नाम",
+      "variableNamePlaceholder": "उदा., शीर्षक",
+      "value": "मान",
+      "valuePlaceholder": "उदा., दस्तावेज़ शीर्षक",
+      "existingVariables": "मौजूदा वेरिएबल",
+      "noVariables": "कोई ग्लोबल वेरिएबल सेट नहीं हैं।",
+      "usageExample": "उपयोग: {{variableName}}",
+      "exportSuccess": "चर सफलतापूर्वक निर्यात किए गए",
+      "exportError": "चर निर्यात करने में विफल",
+      "importSuccess": "चर सफलतापूर्वक आयात किए गए",
+      "importError": "चर आयात करने में विफल",
+      "errors": {
+        "nameRequired": "कृपया एक वेरिएबल नाम दर्ज करें।",
+        "noSpaces": "वेरिएबल नामों में रिक्त स्थान नहीं हो सकते।",
+        "alreadyExists": "यह वेरिएबल नाम पहले से मौजूद है।"
+      }
+    },
+    "language": {
+      "title": "भाषा",
+      "description": "एप्लिकेशन इंटरफेस के लिए भाषा चुनें।",
+      "selectLanguage": "भाषा चुनें",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "टैब लेआउट",
+      "description": "चुनें कि संपादक में टैब कैसे प्रदर्शित हों।",
+      "horizontal": "क्षैतिज टैब",
+      "vertical": "ऊर्ध्वाधर टैब",
+      "horizontalDescription": "टैब संपादक के ऊपर क्षैतिज रूप से प्रदर्शित होते हैं।",
+      "verticalDescription": "टैब संपादक के बाईं ओर ऊर्ध्वाधर रूप से प्रदर्शित होते हैं।",
+      "closeButtonPosition": "बंद करें बटन की स्थिति",
+      "closeButtonPositionDescription": "टैब पर बंद करें बटन और पिन आइकन की प्रदर्शन स्थिति चुनें।",
+      "closeButtonLeft": "बाएं",
+      "closeButtonRight": "दाएं",
+      "closeButtonLeftDescription": "टैब के बाईं ओर बंद करें बटन और पिन आइकन प्रदर्शित करें।",
+      "closeButtonRightDescription": "टैब के दाईं ओर बंद करें बटन और पिन आइकन प्रदर्शित करें।",
+      "newButtonPosition": "नया टैब बटन स्थिति",
+      "newButtonPositionDescription": "चुनें कि वर्टिकल टैब साइडबार में नया टैब (+) बटन कहाँ दिखाई दे।",
+      "newButtonTop": "ऊपर",
+      "newButtonTopDescription": "बटन को साइडबार के शीर्ष पर स्थिर रखें।",
+      "newButtonBottom": "नीचे",
+      "newButtonBottomDescription": "बटन को अंतिम टैब के नीचे रखें; टैब अधिक होने पर यह नीचे चिपका रहता है।"
+    },
+    "viewMode": {
+      "title": "दृश्य मोड",
+      "description": "चुनें कि संपादक और पूर्वावलोकन कैसे प्रदर्शित हों।",
+      "split": "विभाजित दृश्य",
+      "editor": "केवल संपादक",
+      "preview": "केवल पूर्वावलोकन",
+      "splitDescription": "संपादक और पूर्वावलोकन को साथ-साथ दिखाएं।",
+      "editorDescription": "केंद्रित लेखन के लिए केवल संपादक दिखाएं।",
+      "previewDescription": "पढ़ने के लिए केवल पूर्वावलोकन दिखाएं।"
+    },
+    "editor": {
+      "title": "संपादक",
+      "fontSize": "फ़ॉन्ट आकार",
+      "fontSizeDescription": "संपादक के लिए फ़ॉन्ट आकार समायोजित करें।",
+      "fontFamily": "संपादक फ़ॉन्ट",
+      "fontFamilyDescription": "संपादक के लिए इंस्टॉल किया हुआ फ़ॉन्ट चुनें। \"डिफ़ॉल्ट\" मानक मोनोस्पेस फ़ॉन्ट का उपयोग करता है।",
+      "previewFontFamily": "पूर्वावलोकन फ़ॉन्ट",
+      "previewFontFamilyDescription": "पूर्वावलोकन पाठ और HTML/PDF निर्यात के लिए फ़ॉन्ट चुनें। कोड ब्लॉक हमेशा मोनोस्पेस फ़ॉन्ट में दिखते हैं।",
+      "previewDirection": "पूर्वावलोकन पाठ दिशा",
+      "previewDirectionDescription": "पूर्वावलोकन और HTML/PDF निर्यात के लिए पाठ की दिशा। \"स्वचालित\" सामग्री से दिशा पहचानता है। कोड ब्लॉक हमेशा बाएँ से दाएँ ही रहते हैं; तालिकाएँ दस्तावेज़ की दिशा का अनुसरण करती हैं।",
+      "fontFamilyDefault": "डिफ़ॉल्ट",
+      "fontFamilyMonospaceOnly": "केवल मोनोस्पेस फ़ॉन्ट",
+      "showLineNumbers": "लाइन नंबर दिखाएं",
+      "showLineNumbersDescription": "संपादक में लाइन नंबर प्रदर्शित करें।",
+      "tabSize": "टैब आकार",
+      "tabSizeDescription": "टैब इंडेंटेशन के लिए रिक्त स्थान की संख्या।",
+      "wordWrap": "शब्द लपेटना",
+      "wordWrapDescription": "संपादक में लंबी लाइनों को लपेटें।",
+      "minimap": "मिनीमैप",
+      "minimapDescription": "दस्तावेज़ का मिनीमैप दिखाएं।",
+      "showFormattingBar": "फ़ॉर्मेटिंग बार",
+      "showFormattingBarDescription": "एडिटर के ऊपर फ़ॉर्मेटिंग टूलबार दिखाएं।"
+    },
+    "interface": {
+      "title": "इंटरफेस",
+      "zoomLevel": "ज़ूम स्तर",
+      "zoomLevelDescription": "इंटरफेस के लिए ज़ूम स्तर समायोजित करें।",
+      "outlineDisplayMode": "रूपरेखा पैनल",
+      "outlineDisplayModeDescription": "रूपरेखा पैनल कैसे प्रदर्शित हो, चुनें।",
+      "outlineDisplayModePersistent": "हमेशा दिखाएं",
+      "outlineDisplayModePersistentDescription": "रूपरेखा पैनल लेआउट के हिस्से के रूप में हमेशा दिखाई जाती है।",
+      "outlineDisplayModeOverlay": "ओवरले",
+      "outlineDisplayModeOverlayDescription": "रूपरेखा पैनल दाईं ओर से ओवरले के रूप में स्लाइड करती है।",
+      "outlineDisplayModeOff": "बंद",
+      "outlineDisplayModeOffDescription": "जब तक आप इसे फिर से चालू नहीं करते, रूपरेखा पैनल छिपी रहती है।",
+      "folderTreeDisplayMode": "एक्सप्लोरर पैनल",
+      "folderTreeDisplayModeDescription": "एक्सप्लोरर (फ़ोल्डर ट्री) पैनल कैसे प्रदर्शित हो, चुनें।",
+      "folderTreeDisplayModePersistent": "हमेशा दिखाएं",
+      "folderTreeDisplayModePersistentDescription": "एक्सप्लोरर पैनल लेआउट के हिस्से के रूप में हमेशा दिखाया जाता है।",
+      "folderTreeDisplayModeOverlay": "ओवरले",
+      "folderTreeDisplayModeOverlayDescription": "एक्सप्लोरर पैनल बाईं ओर से ओवरले के रूप में स्लाइड करता है।",
+      "folderTreeDisplayModeOff": "बंद",
+      "folderTreeDisplayModeOffDescription": "एक्सप्लोरर पैनल छिपा हुआ है।",
+      "folderTreeFileFilter": "एक्सप्लोरर फ़ाइल फ़िल्टर",
+      "folderTreeFileFilterDescription": "एक्सप्लोरर में कौन सी फ़ाइलें प्रदर्शित करनी हैं, चुनें।",
+      "folderTreeFileFilterMarkdown": "केवल Markdown फ़ाइलें (.md, .txt)",
+      "folderTreeFileFilterAll": "सभी फ़ाइलें",
+      "scrollSyncMode": "स्क्रॉल सिंक (विभाजित दृश्य)",
+      "scrollSyncModeDescription": "विभाजित दृश्य में एडिटर और प्रीव्यू पैनल कैसे एक साथ स्क्रॉल करें यह चुनें।",
+      "scrollSyncModeEditorToPreview": "एडिटर → प्रीव्यू",
+      "scrollSyncModeEditorToPreviewDescription": "एडिटर को स्क्रॉल करने पर प्रीव्यू भी स्क्रॉल होती है। प्रीव्यू को स्क्रॉल करने से एडिटर नहीं हिलता।",
+      "scrollSyncModeBidirectional": "द्विदिशीय",
+      "scrollSyncModeBidirectionalDescription": "किसी भी पैनल को स्क्रॉल करने पर दूसरा पैनल भी सिंक में स्क्रॉल होता है।",
+      "scrollSyncModeOff": "बंद",
+      "scrollSyncModeOffDescription": "प्रत्येक पैनल स्वतंत्र रूप से स्क्रॉल होता है।"
+    },
+    "advanced": {
+      "title": "उन्नत",
+      "autoSave": "ऑटो सेव",
+      "autoSaveDescription": "स्वचालित रूप से परिवर्तन सहेजें।",
+      "showWhitespace": "व्हाइटस्पेस दिखाएं",
+      "showWhitespaceDescription": "संपादक में व्हाइटस्पेस वर्ण प्रदर्शित करें।",
+      "tableConversion": "टेबल कन्वर्ज़न",
+      "tableConversionDescription": "पेस्ट करते समय HTML टेबल को Markdown में कन्वर्ट करें।",
+      "tableConversionAuto": "ऑटो कन्वर्ट",
+      "tableConversionConfirm": "कन्वर्ट करने से पहले पूछें",
+      "tableConversionOff": "कन्वर्ट न करें",
+      "tableLayout": "टेबल लेआउट (प्रीव्यू)",
+      "tableLayoutDescription": "चुनें कि Markdown प्रीव्यू और निर्यात किए गए HTML में कॉलम की चौड़ाई कैसे तय की जाए।",
+      "tableLayoutEqual": "समान कॉलम चौड़ाई",
+      "tableLayoutEqualDescription": "हर कॉलम को समान चौड़ाई मिलती है और लंबा टेक्स्ट सेल के अंदर लपेटा जाता है।",
+      "tableLayoutAutoWrap": "सामग्री के अनुसार (सेल में लपेटें)",
+      "tableLayoutAutoWrapDescription": "कॉलम की चौड़ाई सामग्री के अनुसार होती है। लंबा टेक्स्ट लपेटकर तालिका पैनल में फ़िट होती है।",
+      "tableLayoutAutoScroll": "सामग्री के अनुसार (क्षैतिज स्क्रॉल)",
+      "tableLayoutAutoScrollDescription": "कॉलम की चौड़ाई सामग्री के अनुसार होती है। तालिका पैनल से चौड़ी हो सकती है और क्षैतिज रूप से स्क्रॉल होती है।",
+      "rendering": "रेंडरिंग एक्सटेंशन",
+      "renderingDescription": "वैकल्पिक रेंडरिंग सुविधाओं को सक्षम या अक्षम करें। अक्षम सुविधाएँ अपनी लाइब्रेरी लोड नहीं करतीं, जिससे एडिटर हल्का रहता है।",
+      "enableKatex": "KaTeX (गणितीय अभिव्यक्तियाँ)",
+      "enableKatexDescription": "$...$ (इनलाइन) और $$...$$ (ब्लॉक) सिंटैक्स का उपयोग करके गणितीय अभिव्यक्तियाँ रेंडर करें।",
+      "enableMermaid": "Mermaid (आरेख)",
+      "enableMermaidDescription": "```mermaid कोड ब्लॉक से आरेख रेंडर करें (फ्लोचार्ट, अनुक्रम आरेख, आदि)।",
+      "enablePlantUml": "PlantUML (आरेख)",
+      "enablePlantUmlDescription": "```plantuml, ```puml और ```uml कोड ब्लॉक से आरेख रेंडर करें। ऑफ़लाइन चलता है, Java की आवश्यकता नहीं।",
+      "importExport": "आयात/निर्यात सेटिंग्स",
+      "exportSettings": "सेटिंग्स निर्यात करें",
+      "importSettings": "सेटिंग्स आयात करें",
+      "resetSettings": "सेटिंग्स रीसेट करें",
+      "resetConfirm": "क्या आप वाकई सभी सेटिंग्स को डिफ़ॉल्ट पर रीसेट करना चाहते हैं? यह क्रिया पूर्ववत नहीं की जा सकती।",
+      "exportSuccess": "सेटिंग्स सफलतापूर्वक निर्यात की गईं",
+      "exportError": "सेटिंग्स निर्यात करने में विफल",
+      "importSuccess": "सेटिंग्स सफलतापूर्वक आयात की गईं",
+      "importError": "सेटिंग्स आयात करने में विफल",
+      "resetSuccess": "सेटिंग्स सफलतापूर्वक रीसेट की गईं",
+      "resetError": "सेटिंग्स रीसेट करने में विफल",
+      "enableMarp": "Marp (प्रस्तुतियाँ)",
+      "enableMarpDescription": "marp: true फ्रंट-मैटर वाली Markdown स्लाइड्स को प्रस्तुति के रूप में पूर्वावलोकन करें।",
+      "enableEmoji": "इमोजी शॉर्टकोड",
+      "enableEmojiDescription": ":rocket: जैसे GitHub इमोजी शॉर्टकोड को इमोजी (🚀) में बदलता है।",
+      "marpThemeFolder": "Marp थीम फ़ोल्डर",
+      "marpThemeFolderDescription": "CSS फ़ाइलों के फ़ोल्डर से कस्टम Marp थीम पंजीकृत करें। /* @theme name */ हेडर वाली प्रत्येक फ़ाइल theme: डायरेक्टिव के माध्यम से स्लाइड में चयन योग्य हो जाती है।",
+      "marpThemeFolderBrowse": "फ़ोल्डर चुनें…",
+      "marpThemeFolderReload": "पुनः लोड करें",
+      "marpThemeFolderClear": "साफ़ करें",
+      "marpThemeFolderNone": "कोई फ़ोल्डर चयनित नहीं।",
+      "marpThemeFolderScanning": "स्कैन हो रहा है…",
+      "marpThemeFolderDetected": "पहचानी गई थीम",
+      "marpThemeFolderEmpty": "@theme हेडर वाली कोई थीम नहीं मिली।",
+      "marpThemeFolderIgnored": "अनदेखा किया गया (@theme हेडर नहीं)"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "फ़ाइल सफलतापूर्वक लोड की गई",
+    "fileLoadFailed": "फ़ाइल लोड करने में विफल",
+    "fileSaved": "फ़ाइल सफलतापूर्वक सहेजी गई",
+    "fileSaveFailed": "फ़ाइल सहेजने में विफल",
+    "fileNotFound": "फ़ाइल नहीं मिली।",
+    "closeTab": "टैब बंद करें",
+    "noMarkdownFiles": "कृपया एक Markdown फ़ाइल (.md या .markdown) ड्रॉप करें",
+    "dropMarkdownFile": "Markdown फ़ाइल यहाँ ड्रॉप करें",
+    "noActiveTab": "सहेजने के लिए कोई सक्रिय टैब नहीं। कृपया पहले एक फ़ाइल खोलें।"
+  },
+  "imageInsert": {
+    "saveFirst": "सापेक्ष पथ के साथ छवियाँ सम्मिलित करने के लिए पहले दस्तावेज़ सहेजें",
+    "inserted": "छवि सम्मिलित की गई",
+    "insertedMultiple": "{{count}} छवियाँ सम्मिलित की गईं",
+    "failed": "छवि सम्मिलित करने में विफल",
+    "dropHere": "छवि यहाँ छोड़ें"
+  },
+  "dialogs": {
+    "saveChanges": "बंद करने से पहले परिवर्तन सहेजें?",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> में सहेजे न गए बदलाव हैं। क्या आप उन्हें सहेजना चाहते हैं?",
+    "confirmClose": "क्या आप वाकई इस टैब को बंद करना चाहते हैं?",
+    "fileChanged": {
+      "title": "फ़ाइल बदल गई है",
+      "message": "फ़ाइल \"{{fileName}}\" बाहरी रूप से संशोधित की गई है।",
+      "question": "क्या आप इस फ़ाइल को पुनः लोड करना चाहते हैं?",
+      "reloadDescription": "• हाँ: नवीनतम फ़ाइल सामग्री लोड करें (वर्तमान संपादन खो जाएंगे)",
+      "keepDescription": "• नहीं: वर्तमान संपादन रखें",
+      "yes": "हाँ",
+      "no": "नहीं"
+    },
+    "update": {
+      "title": "अपडेट उपलब्ध",
+      "newVersion": "संस्करण {{version}} उपलब्ध है",
+      "releaseNotes": "रिलीज़ नोट्स",
+      "downloading": "अपडेट डाउनलोड हो रहा है...",
+      "installing": "अपडेट इंस्टॉल हो रहा है...",
+      "updateNow": "अभी अपडेट करें",
+      "later": "बाद में",
+      "upToDate": "आप नवीनतम संस्करण का उपयोग कर रहे हैं",
+      "checkFailed": "अपडेट की जाँच करने में विफल"
+    }
+  },
+  "statusBar": {
+    "line": "लाइन",
+    "column": "कॉलम",
+    "characters": "वर्ण",
+    "selected": "चयनित",
+    "saved": "सहेजा गया",
+    "words": "शब्द",
+    "wordWrap": "वर्ड रैप",
+    "autoSave": "स्वतः सहेजें",
+    "on": "चालू",
+    "off": "बंद"
+  },
+  "zoom": {
+    "maxLimitReached": "अधिकतम ज़ूम स्तर ({{maxZoom}}%) पहुँच गया",
+    "minLimitReached": "न्यूनतम ज़ूम स्तर ({{minZoom}}%) पहुँच गया"
+  },
+  "tooltips": {
+    "zoomOut": "ज़ूम आउट (Cmd + -)",
+    "zoomIn": "ज़ूम इन (Cmd + Shift + +)",
+    "resetZoom": "ज़ूम रीसेट करें (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "बोल्ड",
+    "italic": "इटैलिक",
+    "heading": "शीर्षक",
+    "heading1": "शीर्षक 1",
+    "heading2": "शीर्षक 2",
+    "heading3": "शीर्षक 3",
+    "unorderedList": "अक्रमित सूची",
+    "orderedList": "क्रमित सूची",
+    "checkList": "चेकलिस्ट",
+    "link": "लिंक",
+    "image": "छवि",
+    "codeBlock": "कोड ब्लॉक",
+    "quote": "उद्धरण",
+    "horizontalRule": "क्षैतिज रेखा",
+    "table": "तालिका",
+    "formatTable": "तालिका प्रारूपित करें",
+    "strikethrough": "स्ट्राइकथ्रू"
+  },
+  "outline": {
+    "title": "रूपरेखा",
+    "noHeadings": "कोई शीर्षक नहीं मिला",
+    "toggleOutline": "रूपरेखा टॉगल करें (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "एक्सप्लोरर",
+    "openFolder": "फ़ोल्डर खोलें",
+    "closeFolder": "फ़ोल्डर बंद करें",
+    "refresh": "रीफ़्रेश",
+    "noFolderOpen": "कोई फ़ोल्डर नहीं खोला गया",
+    "emptyFolder": "यह फ़ोल्डर खाली है",
+    "toggleExplorer": "एक्सप्लोरर टॉगल करें (Ctrl+Shift+E)",
+    "rename": "नाम बदलें",
+    "renameTitle": "फ़ाइल का नाम बदलें",
+    "renameConfirm": "नाम बदलें",
+    "renameSuccess": "फ़ाइल का नाम सफलतापूर्वक बदला गया",
+    "renameFailed": "फ़ाइल का नाम बदलने में विफल",
+    "renameErrorEmpty": "फ़ाइल नाम खाली नहीं हो सकता",
+    "renameErrorInvalidChar": "फ़ाइल नाम में / या \\ नहीं हो सकता"
+  },
+  "easterEgg": {
+    "lateNightMessage": "देर रात? बीच-बीच में थोड़ा आराम कर लें।"
+  },
+  "tableConversion": {
+    "dialogTitle": "टेबल को Markdown में कन्वर्ट करें",
+    "dialogMessage": "क्लिपबोर्ड में एक टेबल का पता चला है। क्या आप इसे Markdown प्रारूप में कन्वर्ट करना चाहते हैं?",
+    "previewTitle": "पूर्वावलोकन:",
+    "dialogNote": "आप कन्वर्ज़न के बिना प्लेन टेक्स्ट के रूप में पेस्ट करने के लिए Shift + Cmd/Ctrl + V का उपयोग कर सकते हैं।",
+    "cancel": "रद्द करें",
+    "convert": "कन्वर्ट करें",
+    "convertWithoutAsking": "भविष्य में पूछे बिना कन्वर्ट करें",
+    "conversionSuccess": "टेबल सफलतापूर्वक Markdown में कन्वर्ट हो गई",
+    "noTableDetected": "क्लिपबोर्ड डेटा में कोई टेबल नहीं मिली"
+  },
+  "search": {
+    "searchAllTabs": "सभी टैब में खोजें"
+  },
+  "tabs": {
+    "copyFilePath": "फ़ाइल पथ कॉपी करें",
+    "copyFileName": "फ़ाइल नाम कॉपी करें",
+    "revealInFinder": "Finder में दिखाएँ",
+    "revealInFileExplorer": "फ़ाइल एक्सप्लोरर में दिखाएँ",
+    "openContainingFolder": "युक्त फ़ोल्डर खोलें",
+    "revealFailed": "फ़ाइल स्थान खोलने में विफल",
+    "pinTab": "टैब पिन करें",
+    "unpinTab": "टैब अनपिन करें",
+    "closeTab": "टैब बंद करें",
+    "closeOtherTabs": "अन्य टैब बंद करें",
+    "closeTabsToRight": "दाईं ओर के टैब बंद करें",
+    "closeTabsBelow": "नीचे के टैब बंद करें",
+    "closeAllTabs": "सभी टैब बंद करें",
+    "pathCopied": "पथ क्लिपबोर्ड पर कॉपी किया गया",
+    "fileNameCopied": "फ़ाइल नाम क्लिपबोर्ड पर कॉपी किया गया",
+    "copyFailed": "क्लिपबोर्ड पर कॉपी करने में विफल"
+  },
+  "whatsNew": {
+    "title": "नया क्या है",
+    "gotIt": "समझ गया",
+    "type": {
+      "feature": "सुविधा",
+      "fix": "सुधार",
+      "improvement": "सुधार"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "PlantUML आरेख",
+        "description": "```plantuml, ```puml और ```uml कोड ब्लॉक अब पूर्वावलोकन, Marp स्लाइड और HTML/PDF निर्यात में आरेख के रूप में दिखते हैं, पूरी तरह ऑफ़लाइन। डिफ़ॉल्ट रूप से बंद है; इसे सेटिंग्स > उन्नत > रेंडरिंग एक्सटेंशन में चालू करें।"
+      },
+      "tableColumnWrapping": {
+        "title": "तालिका कॉलम का बेहतर रैपिंग",
+        "description": "लंबे पाठ वाले कॉलम की तालिकाओं में, इश्यू नंबर या प्राथमिकता जैसे छोटे कॉलम अब प्रति पंक्ति एक अक्षर में नहीं टूटते। पूर्वावलोकन और HTML/PDF निर्यात में वे अपनी एक-पंक्ति चौड़ाई बनाए रखते हैं।"
+      },
+      "nestedTaskLists": {
+        "title": "नेस्टेड कार्य सूचियाँ",
+        "description": "उप-आइटम वाले चेकबॉक्स धुंधले दिखते थे और क्लिक नहीं होते थे, और नेस्टेड आइटम पर क्लिक करने से गलत पंक्ति बदल सकती थी। अब हर स्तर एक क्लिक करने योग्य चेकबॉक्स है जो ठीक अपनी ही पंक्ति बदलता है।"
+      },
+      "pdfDiagramTheme": {
+        "title": "PDF निर्यात में Mermaid आरेख डार्क दिखने की समस्या ठीक की गई",
+        "description": "एक बग ठीक किया गया जिसमें ऐप डार्क मोड में होने पर Mermaid आरेख PDF में डार्क थीम के साथ निर्यात होते थे, जबकि PDF की पृष्ठभूमि सफ़ेद होती है। अब PDF में आरेख हमेशा हल्की थीम में रेंडर होते हैं।"
+      },
+      "searchShortcutFocus": {
+        "title": "खोज शॉर्टकट पैनल पर फ़ोकस वापस लाता है",
+        "description": "खोज पैनल पहले से खुला होने पर Ctrl/Cmd+F दबाने से अब फ़ोकस खोज फ़ील्ड पर वापस आता है और वर्तमान खोज शब्द चुन लिया जाता है। Ctrl/Cmd+H बदलने की पंक्ति खोलता है।"
+      },
+      "libraryUpdates": {
+        "title": "लाइब्रेरी अपडेट",
+        "description": "स्थिरता और सुरक्षा के लिए KaTeX, React, Tauri और DOMPurify सहित आंतरिक लाइब्रेरियाँ अपडेट की गईं।"
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "क्या आपको Bokuchi पसंद आ रहा है?",
+    "body": "Bokuchi ओपन सोर्स है। अगर यह आपके काम आया है, तो GitHub पर एक स्टार दूसरों को इसे खोजने में मदद करता है।",
+    "star": "GitHub पर स्टार दें",
+    "later": "बाद में",
+    "never": "फिर न दिखाएँ",
+    "close": "बंद करें"
+  },
+  "milestone": {
+    "close": "धन्यवाद",
+    "thankYou": {
+      "title": "Bokuchi 1.0.0 आ गया है",
+      "body1": "Bokuchi का हमेशा उपयोग करने के लिए आपका हार्दिक धन्यवाद।",
+      "body2": "सभी के डाउनलोड, इश्यू और पुल रिक्वेस्ट की बदौलत Bokuchi यहाँ तक पहुँच पाया है।",
+      "body3": "हम इसे और बेहतर बनाते रहेंगे, इसलिए आपका निरंतर सहयोग हमारे लिए बहुत मायने रखता है।",
+      "body4": "अगर आप अपने सहकर्मियों और मित्रों को Bokuchi की सिफारिश करें तो हमें बेहद खुशी होगी।",
+      "body5": "धन्यवाद, और हम आपके निरंतर सहयोग की प्रतीक्षा करते हैं।"
+    }
+  },
+  "preview": {
+    "presentation": "प्रस्तुति",
+    "previousSlide": "पिछली स्लाइड",
+    "nextSlide": "अगली स्लाइड",
+    "reloadThemes": "थीम पुनः लोड करें",
+    "copyCode": "कोड कॉपी करें",
+    "codeCopied": "कॉपी हो गया!",
+    "textDirection": "पाठ की दिशा",
+    "directionAuto": "स्वचालित",
+    "directionLtr": "बाएँ से दाएँ",
+    "directionRtl": "दाएँ से बाएँ",
+    "slideCounter": "स्लाइड {{current}} / {{total}}"
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "Rin फ़ोकस मोड",
+    "exit": "Rin से बाहर निकलें (Esc)",
+    "toggleWidth": "एडिटर चौड़ाई टॉगल करें"
+  },
+  "tabSidebar": {
+    "pin": "साइडबार पिन करें",
+    "unpin": "साइडबार अनपिन करें"
+  }
+}

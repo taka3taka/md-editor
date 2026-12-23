@@ -1,0 +1,739 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "読み込み中...",
+    "noTabsOpen": "タブが開かれていません。新しいタブを作成して開始してください。"
+  },
+  "emptyState": {
+    "recentFiles": "最近のファイル",
+    "newFile": "新規ファイル",
+    "openFile": "ファイルを開く"
+  },
+  "game": {
+    "tagline": "落ちてくる Markdown 関連の単語を、\n床に着く前にタイプして撃ち落とせ。"
+  },
+  "buttons": {
+    "open": "開く",
+    "save": "保存",
+    "saveAs": "名前を付けて保存",
+    "saveWithVariables": "変数を適用して保存",
+    "settings": "設定",
+    "newFile": "新規ファイル",
+    "openFile": "ファイルを開く",
+    "add": "追加",
+    "delete": "削除",
+    "close": "閉じる",
+    "cancel": "キャンセル",
+    "dontSave": "保存しない",
+    "reset": "リセット",
+    "splitView": "分割表示",
+    "editorOnly": "エディターのみ",
+    "previewOnly": "プレビューのみ",
+    "import": "インポート",
+    "export": "エクスポート"
+  },
+  "recentFiles": {
+    "title": "最近のファイル",
+    "dialogTitle": "最近のファイル",
+    "searchPlaceholder": "ファイル名またはパスで検索...",
+    "noResults": "検索結果が見つかりません",
+    "noFiles": "最近のファイルがありません",
+    "copyPath": "パスをコピー",
+    "removeFromRecent": "最近のファイルから削除",
+    "pathCopied": "パスをクリップボードにコピーしました",
+    "removedFromRecent": "最近のファイルから削除しました",
+    "fileNotFound": "ファイルが見つかりません",
+    "loadFailed": "ファイルの読み込みに失敗しました",
+    "removeFailed": "削除に失敗しました",
+    "copyFailed": "パスのコピーに失敗しました"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "ヘルプ",
+    "gettingStarted": {
+      "title": "基本的な使い方",
+      "basicUsage": "基本的な使い方",
+      "basicUsageDescription": "Bokuchiはリアルタイムプレビュー機能を持つ強力なMarkdownエディターです。エディターでMarkdownコンテンツを書き、プレビューパネルでレンダリング結果を即座に確認できます。",
+      "fileOperations": "ファイル操作",
+      "newFile": "新規ファイル",
+      "newFileDescription": "新しい空のファイルを作成して書き始めます。",
+      "openFile": "ファイルを開く",
+      "openFileDescription": "コンピューターから既存のMarkdownファイルを開きます。",
+      "saveFile": "ファイルを保存",
+      "saveFileDescription": "現在のファイルをディスクに保存します。",
+      "viewModes": "ビューモード",
+      "splitView": "分割表示",
+      "splitViewDescription": "エディターとプレビューを横並びで表示し、編集と確認を簡単に行えます。",
+      "editorOnly": "エディターのみ",
+      "editorOnlyDescription": "エディターのみを表示して執筆に集中します。",
+      "previewOnly": "プレビューのみ",
+      "previewOnlyDescription": "レンダリング結果をフルスクリーンで表示します。"
+    },
+    "variables": {
+      "title": "変数機能",
+      "description": "変数を使用すると、Markdownファイルで動的なコンテンツを使用できます。設定で変数を定義し、{{変数名}}の構文でドキュメント内で参照できます。",
+      "howToUse": "変数の使用方法",
+      "howToUseDescription": "Markdownファイルで変数を使用するには、変数名を二重の波括弧で囲みます。ドキュメントがレンダリングされるときに、変数はその値に置き換えられます。",
+      "settingUp": "変数の設定",
+      "settingUpDescription": "変数を設定して使用するには、以下の手順に従ってください：",
+      "step1": "1. 設定を開く",
+      "step1Description": "メニューボタンをクリックして「設定」を選択し、設定ダイアログを開きます。",
+      "step2": "2. 変数を追加",
+      "step2Description": "「グローバル変数」セクションで、変数名とその対応する値を追加します。",
+      "step3": "3. ドキュメントで使用",
+      "step3Description": "{{変数名}}の構文を使用してMarkdownファイル内で変数を参照します。",
+      "examples": "例",
+      "example1": {
+        "title": "ドキュメントテンプレート",
+        "description": "タイトル、日付、作成者などのドキュメントメタデータに変数を使用します。"
+      },
+      "example2": {
+        "title": "会社テンプレート",
+        "description": "会社名、部署、バージョンなどの会社情報に変数を使用します。"
+      },
+      "tips": "ヒント",
+      "tip1": "変数名",
+      "tip1Description": "変数名にスペースは使用できません。複数の単語の変数にはcamelCaseまたはsnake_caseを使用してください。",
+      "tip2": "大文字小文字の区別",
+      "tip2Description": "変数名は大文字小文字を区別します。ドキュメント内で正確に同じ大文字小文字を使用してください。",
+      "tip3": "グローバルスコープ",
+      "tip3Description": "変数はグローバルで、すべてのドキュメントで使用できます。変数の変更は、開いているすべてのファイルに影響します。",
+      "codeExample": "# 例: 変数を使用したMarkdown\n\n## {{title}}\n\n作成日: {{date}}\n作成者: {{author}}\n\n### 内容\n{{content}}\n\n---\n*このドキュメントは {{company}} によって作成されました。*",
+      "localVariables": "ローカル変数",
+      "localVariablesDescription": "HTMLコメントを使用して、個別のファイル内で変数を定義することもできます。これらのローカル変数は、グローバル変数よりも優先されます。",
+      "localVariablesSyntax": "ローカル変数の構文",
+      "localVariablesSyntaxDescription": "Markdownファイルの先頭で、以下の構文を使用してローカル変数を定義します：",
+      "localVariablesExample": "<!-- @var 変数名: 値 -->",
+      "localVariablesCodeExample": "<!-- @var title: 私のドキュメントタイトル -->\n<!-- @var author: 田中太郎 -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\n作成者: {{author}}\n日付: {{date}}",
+      "priorityOrder": "変数の優先順位",
+      "priorityOrderDescription": "同じ変数名がローカルスコープとグローバルスコープの両方に存在する場合、以下の優先順位が適用されます：",
+      "priority1": "1. ローカル変数（ファイル内で定義）",
+      "priority2": "2. グローバル変数（設定で定義）",
+      "priority3": "3. 元のテキスト（変数が見つからない場合）",
+      "localVsGlobal": "ローカル変数とグローバル変数",
+      "localVsGlobalDescription": "ファイル固有のコンテンツにはローカル変数を使用し、複数のファイルで共通のコンテンツにはグローバル変数を使用します。"
+    },
+    "features": {
+      "title": "機能紹介",
+      "description": "BokuchiはMarkdown編集体験を向上させるさまざまな機能を提供しています。",
+      "explorer": {
+        "title": "エクスプローラー（フォルダツリー）",
+        "description": "サイドバーのフォルダツリーからファイルを直接閲覧・オープンできます。フォルダを開くとディレクトリ構造が表示され、ファイル間を素早く移動できます。",
+        "displayModes": "表示モード",
+        "persistent": "常時表示",
+        "persistentDescription": "エクスプローラーパネルがレイアウトの一部として常に表示されます。垂直タブが有効な場合、リサイズ可能な仕切りで1つのサイドバーに統合されます。",
+        "overlay": "オーバーレイ",
+        "overlayDescription": "エクスプローラーパネルが左側から一時的なドロワーとしてスライドインします。",
+        "off": "オフ",
+        "offDescription": "エクスプローラーパネルが非表示になります。ヘッダーのエクスプローラーボタンをクリックしてフォルダを開くと有効になります。",
+        "highlights": "主な機能",
+        "highlight1": "遅延読み込み：サブディレクトリは展開時にオンデマンドで読み込まれます",
+        "highlight2": "ファイルフィルター：Markdownファイルのみまたはすべてのファイルを表示",
+        "highlight3": "アクティブファイルのハイライト：現在開いているファイルがツリー内でハイライトされます",
+        "highlight4": "統合サイドバー：垂直タブとリサイズ可能な1つのパネルに統合",
+        "shortcutDescription": "エクスプローラーパネルの切り替え"
+      },
+      "outline": {
+        "title": "アウトライン（目次）",
+        "description": "すべての見出しを表示するアウトラインパネルでドキュメント構造をナビゲートします。見出しをクリックすると、エディター内のそのセクションにジャンプします。",
+        "displayModes": "表示モード",
+        "persistent": "常時表示",
+        "persistentDescription": "アウトラインパネルがエディターの右側に常に表示されます。",
+        "overlay": "オーバーレイ",
+        "overlayDescription": "アウトラインパネルが右側から一時的なドロワーとしてスライドインします。",
+        "highlights": "主な機能",
+        "highlight1": "自動見出し検出：見出し（H1〜H6）が入力中にリアルタイムで抽出されます",
+        "highlight2": "クリックでナビゲート：見出しをクリックするとエディターがその位置にスクロールします",
+        "highlight3": "インデント階層：見出しがレベルに応じたインデントで表示されます",
+        "shortcutDescription": "アウトラインパネルの切り替え"
+      },
+      "tableConversion": {
+        "title": "テーブル変換貼り付け",
+        "description": "スプレッドシートやWebページなどからペースト時に、HTMLテーブルを自動的にMarkdown形式に変換します。",
+        "modes": "変換モード",
+        "auto": "自動変換",
+        "autoDescription": "ペースト時にテーブルが自動的にMarkdownに変換されます。",
+        "confirm": "変換前に確認",
+        "confirmDescription": "テーブルを変換する前にプレビュー付きの確認ダイアログが表示されます。",
+        "off": "変換しない",
+        "offDescription": "テーブルは変換されずプレーンテキストとして貼り付けられます。",
+        "highlights": "主な機能",
+        "highlight1": "クリップボードのHTMLテーブルデータを自動検出",
+        "highlight2": "適用前に変換後のMarkdownテーブルをプレビュー",
+        "highlight3": "Shift+Cmd/Ctrl+V で変換せずにプレーンテキストとして貼り付け可能"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "キーボードショートカット",
+      "description": "Bokuchiで利用可能なすべてのキーボードショートカットです：",
+      "categories": {
+        "fileOperations": "ファイル操作",
+        "navigation": "ナビゲーション",
+        "editing": "編集",
+        "view": "表示"
+      },
+      "shortcuts": {
+        "newFile": "新規ファイル",
+        "openFile": "ファイルを開く",
+        "saveFile": "ファイルを保存",
+        "saveAs": "名前を付けて保存",
+        "recentFiles": "最近のファイルを開く",
+        "nextTab": "次のタブ",
+        "previousTab": "前のタブ",
+        "settings": "設定を開く",
+        "help": "ヘルプを開く",
+        "rotateViewMode": "ビューモードを順番に切り替え",
+        "splitView": "分割表示（2カラム）",
+        "editorOnly": "エディターのみ",
+        "previewOnly": "プレビューのみ",
+        "zoomIn": "ズームイン",
+        "zoomOut": "ズームアウト",
+        "resetZoom": "ズームリセット",
+        "toggleExplorer": "エクスプローラーの切り替え",
+        "toggleOutline": "アウトラインの切り替え",
+        "search": "検索",
+        "searchAllTabs": "全タブを検索",
+        "replace": "検索と置換"
+      }
+    },
+    "tutorials": {
+      "title": "クイックスタートガイド",
+      "description": "数ステップでBokuchiを始めましょう：",
+      "step1": {
+        "title": "ステップ1: 最初のドキュメントを作成",
+        "description": "すぐに書き始めましょう",
+        "instructions": [
+          "⌘N（Mac）またはCtrl+N（Windows）を押して新しいファイルを作成",
+          "最初の見出しを入力: # 私の最初のドキュメント",
+          "見出しの下にコンテンツを追加",
+          "右側のプレビューがリアルタイムで更新されるのを確認"
+        ]
+      },
+      "step2": {
+        "title": "ステップ2: 作業を保存",
+        "description": "ドキュメントを安全に保管",
+        "instructions": [
+          "⌘S（Mac）またはCtrl+S（Windows）を押して保存",
+          "ドキュメントの保存場所とファイル名を選択",
+          "ファイルがRecent Filesに表示され、素早くアクセス可能"
+        ]
+      },
+      "step3": {
+        "title": "ステップ3: 動的コンテンツに変数を使用",
+        "description": "ドキュメントを再利用可能に",
+        "instructions": [
+          "設定を開く（⌘, またはCtrl+,）",
+          "グローバル変数タブに移動",
+          "'author'のような変数を自分の名前で追加",
+          "ドキュメント内で名前を表示したい場所に{{author}}を使用"
+        ]
+      },
+      "step4": {
+        "title": "ステップ4: 効率的にナビゲート",
+        "description": "複数のファイルで作業",
+        "instructions": [
+          "⌘R（Mac）またはCtrl+R（Windows）を押してRecent Filesを開く",
+          "Ctrl+Tabで開いているタブ間を切り替え",
+          "Ctrl+Shift+Tabで前のタブに移動"
+        ]
+      },
+      "tips": {
+        "title": "使いこなすために",
+        "tip1": "いつでもF1を押してこのヘルプシステムを開く",
+        "tip2": "設定 > 外観で異なるテーマを試す",
+        "tip3": "分割表示を使用してMarkdownとプレビューを並べて表示"
+      }
+    },
+    "starOnGitHub": "GitHub で Bokuchi にスターする"
+  },
+  "settings": {
+    "title": "設定",
+    "appearance": {
+      "title": "外観",
+      "theme": "テーマ",
+      "themeDescription": "カードをクリックするとテーマが適用されます。テーマを複製して自分好みの配色にカスタマイズできます。",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "暁",
+        "twilight": "黄昏",
+        "silk": "絹",
+        "ink": "墨",
+        "darcula": "Darcula"
+      },
+      "presetSection": "プリセット",
+      "customSection": "カスタムテーマ",
+      "customEmptyGuide": "テーマを複製して、自分だけの配色を作成できます。",
+      "newTheme": "新しいテーマ",
+      "basePickerTitle": "ベースにするテーマを選択",
+      "duplicate": "複製",
+      "editTheme": "編集",
+      "deleteTheme": "削除",
+      "deleteConfirmTitle": "カスタムテーマの削除",
+      "deleteConfirmMessage": "「{{name}}」を削除しますか？この操作は取り消せません。",
+      "deleteConfirmActiveNote": "このテーマは現在適用中です。削除後は Default テーマが適用されます。",
+      "copyName": "{{name}} のコピー",
+      "themeName": "テーマ名",
+      "editorModeLight": "ライト",
+      "editorModeDark": "ダーク",
+      "editorModeDescription": "エディタ本体は Monaco 内蔵のライト/ダークスキンを使用します（上記の色設定はエディタ本体には影響しません）。",
+      "resetToBase": "ベース（{{name}}）の色に戻す",
+      "backToDefault": "Default テーマに戻す",
+      "doneEditing": "完了",
+      "contrastWarning": "テキストと背景のコントラストが低く、文字が読みにくくなる可能性があります。",
+      "applied": "適用中",
+      "colors": {
+        "backgroundDefault": "背景",
+        "backgroundPaper": "サーフェス",
+        "textPrimary": "テキスト",
+        "textSecondary": "サブテキスト",
+        "primaryMain": "プライマリ",
+        "secondaryMain": "セカンダリ",
+        "divider": "境界線"
+      }
+    },
+    "globalVariables": {
+      "title": "グローバル変数",
+      "description": "グローバル変数は全てのファイルで使用できます。Markdownファイル内で {{変数名}} として参照できます。",
+      "addNewVariable": "新しい変数を追加",
+      "variableName": "変数名",
+      "variableNamePlaceholder": "例: title",
+      "value": "値",
+      "valuePlaceholder": "例: ドキュメントタイトル",
+      "existingVariables": "既存の変数",
+      "noVariables": "グローバル変数が設定されていません。",
+      "usageExample": "使用例: {{変数名}}",
+      "exportSuccess": "変数のエクスポートが完了しました",
+      "exportError": "変数のエクスポートに失敗しました",
+      "importSuccess": "変数のインポートが完了しました",
+      "importError": "変数のインポートに失敗しました",
+      "errors": {
+        "nameRequired": "変数名を入力してください",
+        "noSpaces": "変数名にスペースは使用できません",
+        "alreadyExists": "この変数名は既に存在します"
+      }
+    },
+    "language": {
+      "title": "言語",
+      "description": "アプリケーションのインターフェース言語を選択してください。",
+      "selectLanguage": "言語を選択",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "タブレイアウト",
+      "description": "エディターでのタブの表示方法を選択してください。",
+      "horizontal": "水平タブ",
+      "vertical": "垂直タブ",
+      "horizontalDescription": "タブはエディターの上に水平に表示されます。",
+      "verticalDescription": "タブはエディターの左側に垂直に表示されます。",
+      "closeButtonPosition": "閉じるボタンの位置",
+      "closeButtonPositionDescription": "タブの閉じるボタンとピンアイコンの表示位置を選択します。",
+      "closeButtonLeft": "左",
+      "closeButtonRight": "右",
+      "closeButtonLeftDescription": "タブの左側に閉じるボタンとピンアイコンを表示します。",
+      "closeButtonRightDescription": "タブの右側に閉じるボタンとピンアイコンを表示します。",
+      "newButtonPosition": "新規タブボタンの位置",
+      "newButtonPositionDescription": "垂直タブサイドバーで新規タブ（＋）ボタンを表示する位置を選択します。",
+      "newButtonTop": "上",
+      "newButtonTopDescription": "ボタンをサイドバーの一番上に固定します。",
+      "newButtonBottom": "下",
+      "newButtonBottomDescription": "ボタンを最後のタブの下に配置します。タブが多くなると下端に固定されます。"
+    },
+    "viewMode": {
+      "title": "ビューモード",
+      "description": "エディターとプレビューの表示方法を選択してください。",
+      "split": "分割表示",
+      "editor": "エディターのみ",
+      "preview": "プレビューのみ",
+      "splitDescription": "エディターとプレビューを横並びで表示します。",
+      "editorDescription": "集中して執筆するためにエディターのみを表示します。",
+      "previewDescription": "読み取り専用でプレビューのみを表示します。"
+    },
+    "editor": {
+      "title": "エディター",
+      "fontSize": "フォントサイズ",
+      "fontSizeDescription": "エディターのフォントサイズを調整します。",
+      "fontFamily": "エディターのフォント",
+      "fontFamilyDescription": "エディターで使うフォントを、インストール済みフォントから選択します。「デフォルト」は標準の等幅フォントを使用します。",
+      "previewFontFamily": "プレビューのフォント",
+      "previewFontFamilyDescription": "プレビュー本文と HTML/PDF エクスポートで使うフォントを選択します。コードブロックは常に等幅フォントで表示されます。",
+      "previewDirection": "プレビューの文字方向",
+      "previewDirectionDescription": "プレビューと HTML/PDF エクスポートの文字方向です。「自動」は内容から判定します。コードブロックは常に左から右で表示され、テーブルは文書の方向に従います。",
+      "fontFamilyDefault": "デフォルト",
+      "fontFamilyMonospaceOnly": "等幅フォントのみ表示",
+      "showLineNumbers": "行番号を表示",
+      "showLineNumbersDescription": "エディターに行番号を表示します。",
+      "tabSize": "タブサイズ",
+      "tabSizeDescription": "タブインデントのスペース数。",
+      "wordWrap": "ワードラップ",
+      "wordWrapDescription": "エディターで長い行を折り返します。",
+      "minimap": "ミニマップ",
+      "minimapDescription": "ドキュメントのミニマップを表示します。",
+      "showFormattingBar": "書式バー",
+      "showFormattingBarDescription": "エディター上部に書式設定ツールバーを表示します。"
+    },
+    "interface": {
+      "title": "インターフェース",
+      "zoomLevel": "ズームレベル",
+      "zoomLevelDescription": "インターフェースのズームレベルを調整します。",
+      "outlineDisplayMode": "アウトラインパネル",
+      "outlineDisplayModeDescription": "アウトラインパネルの表示方法を選択してください。",
+      "outlineDisplayModePersistent": "常時表示",
+      "outlineDisplayModePersistentDescription": "アウトラインパネルをレイアウトの一部として常に表示します。",
+      "outlineDisplayModeOverlay": "オーバーレイ",
+      "outlineDisplayModeOverlayDescription": "アウトラインパネルを右側からスライドインするオーバーレイとして表示します。",
+      "outlineDisplayModeOff": "オフ",
+      "outlineDisplayModeOffDescription": "再びオンにするまでアウトラインパネルを非表示にします。",
+      "folderTreeDisplayMode": "エクスプローラーパネル",
+      "folderTreeDisplayModeDescription": "エクスプローラー（フォルダツリー）パネルの表示方法を選択してください。",
+      "folderTreeDisplayModePersistent": "常時表示",
+      "folderTreeDisplayModePersistentDescription": "エクスプローラーパネルをレイアウトの一部として常に表示します。",
+      "folderTreeDisplayModeOverlay": "オーバーレイ",
+      "folderTreeDisplayModeOverlayDescription": "エクスプローラーパネルを左側からスライドインするオーバーレイとして表示します。",
+      "folderTreeDisplayModeOff": "オフ",
+      "folderTreeDisplayModeOffDescription": "エクスプローラーパネルを非表示にします。",
+      "folderTreeFileFilter": "エクスプローラーファイルフィルター",
+      "folderTreeFileFilterDescription": "エクスプローラーに表示するファイルの種類を選択してください。",
+      "folderTreeFileFilterMarkdown": "Markdownファイルのみ (.md, .txt)",
+      "folderTreeFileFilterAll": "すべてのファイル",
+      "scrollSyncMode": "スクロール同期 (分割モード)",
+      "scrollSyncModeDescription": "分割モードでエディターとプレビューのスクロールを同期する方法を選択します。",
+      "scrollSyncModeEditorToPreview": "エディター → プレビュー",
+      "scrollSyncModeEditorToPreviewDescription": "エディターをスクロールするとプレビューも同期します。プレビューをスクロールしてもエディターは動きません。",
+      "scrollSyncModeBidirectional": "双方向",
+      "scrollSyncModeBidirectionalDescription": "どちらをスクロールしても、もう片方も同期してスクロールします。",
+      "scrollSyncModeOff": "オフ",
+      "scrollSyncModeOffDescription": "エディターとプレビューはそれぞれ独立してスクロールします。"
+    },
+    "advanced": {
+      "title": "高度な設定",
+      "autoSave": "自動保存",
+      "autoSaveDescription": "変更を自動的に保存します。",
+      "showWhitespace": "空白文字を表示",
+      "showWhitespaceDescription": "エディターで空白文字を表示します。",
+      "tableConversion": "テーブル変換",
+      "tableConversionDescription": "貼り付け時にHTMLテーブルをMarkdownに変換します。",
+      "tableConversionAuto": "自動変換",
+      "tableConversionConfirm": "変換前に確認",
+      "tableConversionOff": "変換しない",
+      "tableLayout": "テーブルのレイアウト (プレビュー)",
+      "tableLayoutDescription": "Markdown プレビューおよび HTML エクスポートでのテーブル幅の決め方を選びます。",
+      "tableLayoutEqual": "カラム幅を均等にする",
+      "tableLayoutEqualDescription": "すべての列を同じ幅にし、長い文字列はセル内で折り返します。",
+      "tableLayoutAutoWrap": "内容に合わせる (セル内で折り返し)",
+      "tableLayoutAutoWrapDescription": "列幅は内容に合わせて変化します。長い文字列もセル内で折り返してペインに収めます。",
+      "tableLayoutAutoScroll": "内容に合わせる (横スクロール)",
+      "tableLayoutAutoScrollDescription": "列幅は内容に合わせて変化します。幅がペインを超える場合は横スクロールで表示します。",
+      "rendering": "レンダリング拡張",
+      "renderingDescription": "オプションのレンダリング機能を有効/無効にします。無効にした機能はライブラリを読み込まないため、エディターの軽量性を維持できます。",
+      "enableKatex": "KaTeX（数式）",
+      "enableKatexDescription": "$...$（インライン）および $$...$$（ディスプレイ）構文で数式をレンダリングします。",
+      "enableMermaid": "Mermaid（図表）",
+      "enableMermaidDescription": "```mermaid フェンスドコードブロックから図表（フローチャート、シーケンス図など）をレンダリングします。",
+      "enablePlantUml": "PlantUML（図表）",
+      "enablePlantUmlDescription": "```plantuml・```puml・```uml フェンスドコードブロックから図表をレンダリングします。Java 不要でオフライン動作します。",
+      "importExport": "設定のインポート/エクスポート",
+      "exportSettings": "設定をエクスポート",
+      "importSettings": "設定をインポート",
+      "resetSettings": "設定をリセット",
+      "resetConfirm": "すべての設定をデフォルトにリセットしてもよろしいですか？この操作は元に戻せません。",
+      "exportSuccess": "設定が正常にエクスポートされました",
+      "exportError": "設定のエクスポートに失敗しました",
+      "importSuccess": "設定が正常にインポートされました",
+      "importError": "設定のインポートに失敗しました",
+      "resetSuccess": "設定が正常にリセットされました",
+      "resetError": "設定のリセットに失敗しました",
+      "enableMarp": "Marp（プレゼンテーション）",
+      "enableMarpDescription": "marp: true フロントマターを持つMarkdownスライドをプレゼンテーションとしてプレビューします。",
+      "enableEmoji": "絵文字ショートコード",
+      "enableEmojiDescription": ":rocket: のような GitHub 絵文字ショートコードを絵文字（🚀）に変換します。",
+      "marpThemeFolder": "Marp テーマフォルダ",
+      "marpThemeFolderDescription": "CSSファイルを集めたフォルダからカスタムMarpテーマを登録します。/* @theme 名前 */ ヘッダーを持つファイルが、スライドの theme: ディレクティブで選択できるようになります。",
+      "marpThemeFolderBrowse": "フォルダを選択…",
+      "marpThemeFolderReload": "再読み込み",
+      "marpThemeFolderClear": "クリア",
+      "marpThemeFolderNone": "フォルダが未選択です。",
+      "marpThemeFolderScanning": "スキャン中…",
+      "marpThemeFolderDetected": "検出されたテーマ",
+      "marpThemeFolderEmpty": "@theme ヘッダーを持つテーマが見つかりませんでした。",
+      "marpThemeFolderIgnored": "無視（@theme ヘッダーなし）"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "ファイルが正常に読み込まれました",
+    "fileLoadFailed": "ファイルの読み込みに失敗しました",
+    "fileSaved": "ファイルが正常に保存されました",
+    "fileSaveFailed": "ファイルの保存に失敗しました",
+    "fileNotFound": "ファイルが見つかりません。",
+    "closeTab": "タブを閉じる",
+    "noMarkdownFiles": "Markdownファイル（.md または .markdown）をドロップしてください",
+    "dropMarkdownFile": "Markdownファイルをここにドロップ",
+    "noActiveTab": "保存するアクティブなタブがありません。まずファイルを開いてください。"
+  },
+  "imageInsert": {
+    "saveFirst": "画像を相対パスで挿入するには、先にドキュメントを保存してください",
+    "inserted": "画像を挿入しました",
+    "insertedMultiple": "{{count}} 個の画像を挿入しました",
+    "failed": "画像の挿入に失敗しました",
+    "dropHere": "画像をここにドロップ"
+  },
+  "dialogs": {
+    "saveChanges": "閉じる前に変更を保存しますか？",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> に未保存の変更があります。保存しますか？",
+    "confirmClose": "このタブを閉じてもよろしいですか？",
+    "fileChanged": {
+      "title": "ファイルが変更されています",
+      "message": "ファイル「{{fileName}}」が外部で変更されました。",
+      "question": "このファイルを再読み込みしますか？",
+      "reloadDescription": "• はい: ファイルの最新内容を読み込みます（現在の編集内容は失われます）",
+      "keepDescription": "• いいえ: 現在の編集内容を保持します",
+      "yes": "はい",
+      "no": "いいえ"
+    },
+    "update": {
+      "title": "アップデートがあります",
+      "newVersion": "バージョン {{version}} が利用可能です",
+      "releaseNotes": "リリースノート",
+      "downloading": "アップデートをダウンロード中...",
+      "installing": "アップデートをインストール中...",
+      "updateNow": "今すぐ更新",
+      "later": "後で",
+      "upToDate": "最新バージョンを使用しています",
+      "checkFailed": "アップデートの確認に失敗しました"
+    }
+  },
+  "statusBar": {
+    "line": "行",
+    "column": "列",
+    "characters": "文字",
+    "selected": "選択中",
+    "saved": "保存完了",
+    "words": "単語",
+    "wordWrap": "ワードラップ",
+    "autoSave": "オートセーブ",
+    "on": "オン",
+    "off": "オフ"
+  },
+  "zoom": {
+    "maxLimitReached": "最大ズームレベル ({{maxZoom}}%) に達しました",
+    "minLimitReached": "最小ズームレベル ({{minZoom}}%) に達しました"
+  },
+  "tooltips": {
+    "zoomOut": "縮小 (Cmd + -)",
+    "zoomIn": "拡大 (Cmd + Shift + +)",
+    "resetZoom": "リセット (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "太字",
+    "italic": "斜体",
+    "heading": "見出し",
+    "heading1": "見出し 1",
+    "heading2": "見出し 2",
+    "heading3": "見出し 3",
+    "unorderedList": "箇条書き",
+    "orderedList": "番号付きリスト",
+    "checkList": "チェックリスト",
+    "link": "リンク",
+    "image": "画像",
+    "codeBlock": "コードブロック",
+    "quote": "引用",
+    "horizontalRule": "水平線",
+    "table": "テーブル",
+    "formatTable": "テーブルを整形",
+    "strikethrough": "取り消し線"
+  },
+  "tableEditor": {
+    "title": "テーブルを編集",
+    "apply": "適用",
+    "cancel": "キャンセル",
+    "addRow": "行を追加",
+    "addColumn": "列を追加",
+    "rowActions": "行の操作",
+    "columnActions": "列の操作",
+    "insertRowAbove": "上に行を挿入",
+    "insertRowBelow": "下に行を挿入",
+    "deleteRow": "行を削除",
+    "moveRowUp": "行を上へ移動",
+    "moveRowDown": "行を下へ移動",
+    "insertColumnLeft": "左に列を挿入",
+    "insertColumnRight": "右に列を挿入",
+    "deleteColumn": "列を削除",
+    "moveColumnLeft": "列を左へ移動",
+    "moveColumnRight": "列を右へ移動",
+    "alignLeft": "左揃え",
+    "alignCenter": "中央揃え",
+    "alignRight": "右揃え",
+    "editTableTooltip": "テーブルを編集"
+  },
+  "outline": {
+    "title": "アウトライン",
+    "noHeadings": "見出しが見つかりません",
+    "toggleOutline": "アウトラインの切り替え (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "エクスプローラー",
+    "openFolder": "フォルダを開く",
+    "closeFolder": "フォルダを閉じる",
+    "refresh": "更新",
+    "noFolderOpen": "フォルダが開かれていません",
+    "emptyFolder": "このフォルダは空です",
+    "toggleExplorer": "エクスプローラーの切り替え (Ctrl+Shift+E)",
+    "rename": "名前の変更",
+    "renameTitle": "ファイル名の変更",
+    "renameConfirm": "変更",
+    "renameSuccess": "ファイル名を変更しました",
+    "renameFailed": "ファイル名の変更に失敗しました",
+    "renameErrorEmpty": "ファイル名を入力してください",
+    "renameErrorInvalidChar": "ファイル名に / や \\ は使用できません"
+  },
+  "easterEgg": {
+    "lateNightMessage": "夜ふかしは禁物。適度に休憩を。"
+  },
+  "tableConversion": {
+    "dialogTitle": "テーブルをMarkdownに変換",
+    "dialogMessage": "クリップボードにテーブルが検出されました。Markdown形式に変換しますか？",
+    "previewTitle": "プレビュー：",
+    "dialogNote": "Shift + Cmd/Ctrl + V を使用すると、変換せずにプレーンテキストとして貼り付けることができます。",
+    "cancel": "キャンセル",
+    "convert": "変換",
+    "convertWithoutAsking": "これ以降確認せず変換する",
+    "conversionSuccess": "テーブルがMarkdownに正常に変換されました",
+    "noTableDetected": "クリップボードデータにテーブルが検出されませんでした"
+  },
+  "search": {
+    "searchAllTabs": "すべてのタブを検索"
+  },
+  "tabs": {
+    "copyFilePath": "ファイルパスをコピー",
+    "copyFileName": "ファイル名をコピー",
+    "revealInFinder": "Finderで表示",
+    "revealInFileExplorer": "エクスプローラーで表示",
+    "openContainingFolder": "ファイルの場所を開く",
+    "revealFailed": "ファイルの場所を開けませんでした",
+    "pinTab": "タブをピン留め",
+    "unpinTab": "タブのピン留めを解除",
+    "closeTab": "タブを閉じる",
+    "closeOtherTabs": "他のタブを閉じる",
+    "closeTabsToRight": "右側のタブをすべて閉じる",
+    "closeTabsBelow": "下側のタブをすべて閉じる",
+    "closeAllTabs": "すべてのタブを閉じる",
+    "pathCopied": "パスをクリップボードにコピーしました",
+    "fileNameCopied": "ファイル名をクリップボードにコピーしました",
+    "copyFailed": "クリップボードへのコピーに失敗しました"
+  },
+  "whatsNew": {
+    "title": "新機能のご紹介",
+    "gotIt": "OK",
+    "type": {
+      "feature": "新機能",
+      "fix": "修正",
+      "improvement": "改善"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "PlantUML 図の表示",
+        "description": "```plantuml・```puml・```uml のコードブロックを、プレビュー、Marp スライド、HTML/PDF エクスポートで図として表示します。完全にオフラインで動作します。初期状態ではオフなので、「設定 > 高度な設定 > レンダリング拡張」で有効にしてください。"
+      },
+      "tableColumnWrapping": {
+        "title": "テーブルの列の折り返しを改善",
+        "description": "長い文章の列があるテーブルで、Issue 番号や優先度のような短い列が 1 文字ずつ折り返されなくなりました。プレビューと HTML/PDF エクスポートで、短い列は 1 行の幅を保ちます。"
+      },
+      "nestedTaskLists": {
+        "title": "入れ子のタスクリスト",
+        "description": "子項目を持つチェックボックスがグレーアウトしてクリックできず、入れ子の項目をクリックすると別の行が切り替わることがありました。すべての階層がクリック可能なチェックボックスになり、対応する行だけを切り替えます。"
+      },
+      "pdfDiagramTheme": {
+        "title": "PDF エクスポートで Mermaid 図がダーク表示になる不具合を修正",
+        "description": "ダークモード時に PDF エクスポートすると、背景が白いにもかかわらず Mermaid 図がダークテーマで出力される不具合を修正しました。PDF 内の図は常にライトテーマで描かれます。"
+      },
+      "searchShortcutFocus": {
+        "title": "検索ショートカットでパネルに再フォーカス",
+        "description": "検索パネルが開いた状態で Ctrl/Cmd+F を押すと、検索欄にフォーカスが戻り、現在の検索語が選択されます。Ctrl/Cmd+H では置換の行が開きます。"
+      },
+      "libraryUpdates": {
+        "title": "ライブラリの更新",
+        "description": "KaTeX、React、Tauri、DOMPurify を含む内部ライブラリを更新し、安定性とセキュリティを向上させました。"
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "Bokuchi を気に入っていただけましたか？",
+    "body": "Bokuchi はオープンソースです。お役に立てていたら、GitHub のスターが他の方に見つけてもらう助けになります。",
+    "star": "GitHub でスターする",
+    "later": "あとで",
+    "never": "今後表示しない",
+    "close": "閉じる"
+  },
+  "milestone": {
+    "close": "ありがとう",
+    "thankYou": {
+      "title": "Bokuchi 1.0.0 をリリースしました",
+      "body1": "いつもBokuchiをご利用いただきまして、誠にありがとうございます。",
+      "body2": "みなさんのダウンロード、Issue、PRのご協力により、Bokuchiはここまで進化をすることが出来ました。",
+      "body3": "これからも改善をしていきますのでご協力をお願い致します。",
+      "body4": "周りの仲間・ご友人にもぜひBokuchiを勧めていただけると幸せです。",
+      "body5": "今後ともよろしくお願い致します"
+    }
+  },
+  "preview": {
+    "presentation": "プレゼンテーション",
+    "export": "エクスポート",
+    "exportAsHtml": "HTMLでエクスポート",
+    "exportAsPdf": "PDFでエクスポート",
+    "exportingPdf": "PDFを生成中…",
+    "pdfExported": "PDFをエクスポートしました",
+    "pdfExportFailed": "PDFのエクスポートに失敗しました",
+    "previousSlide": "前のスライド",
+    "nextSlide": "次のスライド",
+    "reloadThemes": "テーマを再読み込み",
+    "slideCounter": "スライド {{current}} / {{total}}",
+    "copyCode": "コードをコピー",
+    "codeCopied": "コピーしました",
+    "textDirection": "文字方向",
+    "directionAuto": "自動",
+    "directionLtr": "左から右",
+    "directionRtl": "右から左",
+    "featureNotice": {
+      "message": "このファイルでは {{features}} の記法が使われています。設定でONにするとプレビューに反映されます。",
+      "openSettings": "設定を開く",
+      "dismiss": "閉じる",
+      "separator": "、",
+      "feature": {
+        "mermaid": "Mermaid",
+        "plantuml": "PlantUML",
+        "marp": "Marp",
+        "katex": "KaTeX"
+      }
+    }
+  },
+  "rin": {
+    "label": "臨",
+    "tooltip": "臨モード",
+    "exit": "臨モードを終了 (Esc)",
+    "toggleWidth": "エディタ幅を切り替え"
+  },
+  "tabSidebar": {
+    "pin": "サイドバーを固定",
+    "unpin": "サイドバーの固定を解除"
+  }
+}

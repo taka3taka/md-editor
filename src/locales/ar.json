@@ -1,0 +1,698 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "جاري التحميل...",
+    "noTabsOpen": "لا توجد علامات تبويب مفتوحة. أنشئ علامة تبويب جديدة للبدء."
+  },
+  "emptyState": {
+    "recentFiles": "الملفات الأخيرة",
+    "newFile": "ملف جديد",
+    "openFile": "فتح ملف"
+  },
+  "game": {
+    "tagline": "اكتب كلمات Markdown المتساقطة لإسقاطها قبل أن تلامس الأرض."
+  },
+  "buttons": {
+    "open": "فتح",
+    "save": "حفظ",
+    "saveAs": "حفظ باسم",
+    "saveWithVariables": "حفظ مع تطبيق المتغيرات",
+    "settings": "الإعدادات",
+    "newFile": "ملف جديد",
+    "openFile": "فتح ملف",
+    "add": "إضافة",
+    "delete": "حذف",
+    "close": "إغلاق",
+    "cancel": "إلغاء",
+    "dontSave": "عدم الحفظ",
+    "reset": "إعادة تعيين",
+    "splitView": "عرض مقسم",
+    "editorOnly": "المحرر فقط",
+    "previewOnly": "المعاينة فقط",
+    "import": "استيراد",
+    "export": "تصدير"
+  },
+  "recentFiles": {
+    "title": "الملفات الأخيرة",
+    "dialogTitle": "الملفات الأخيرة",
+    "searchPlaceholder": "البحث باسم الملف أو المسار...",
+    "noResults": "لم يتم العثور على نتائج بحث",
+    "noFiles": "لا توجد ملفات حديثة",
+    "copyPath": "نسخ المسار",
+    "removeFromRecent": "إزالة من الملفات الأخيرة",
+    "pathCopied": "تم نسخ المسار إلى الحافظة",
+    "removedFromRecent": "تم إزالته من الملفات الأخيرة",
+    "fileNotFound": "الملف غير موجود",
+    "loadFailed": "فشل في تحميل الملف",
+    "removeFailed": "فشل في الإزالة",
+    "copyFailed": "فشل في نسخ المسار"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "المساعدة",
+    "gettingStarted": {
+      "title": "البدء",
+      "basicUsage": "الاستخدام الأساسي",
+      "basicUsageDescription": "Bokuchi هو محرر Markdown قوي مع معاينة فورية. يمكنك كتابة محتوى Markdown في المحرر ورؤية النتيجة المعروضة فوراً في لوحة المعاينة.",
+      "fileOperations": "عمليات الملفات",
+      "newFile": "ملف جديد",
+      "newFileDescription": "أنشئ ملف فارغ جديد لبدء الكتابة.",
+      "openFile": "فتح ملف",
+      "openFileDescription": "افتح ملف Markdown موجود من جهاز الكمبيوتر الخاص بك.",
+      "saveFile": "حفظ ملف",
+      "saveFileDescription": "احفظ الملف الحالي على القرص.",
+      "viewModes": "أوضاع العرض",
+      "splitView": "عرض مقسم",
+      "splitViewDescription": "اعرض المحرر والمعاينة جنباً إلى جنب للتحرير والمراجعة السهلة.",
+      "editorOnly": "المحرر فقط",
+      "editorOnlyDescription": "ركز على الكتابة مع إظهار المحرر فقط.",
+      "previewOnly": "المعاينة فقط",
+      "previewOnlyDescription": "اعرض النتيجة المعروضة في ملء الشاشة."
+    },
+    "variables": {
+      "title": "المتغيرات",
+      "description": "تسمح لك المتغيرات باستخدام محتوى ديناميكي في ملفات Markdown الخاصة بك. يمكنك تعريف المتغيرات في الإعدادات والرجوع إليها في مستنداتك باستخدام صيغة {{variableName}}.",
+      "howToUse": "كيفية استخدام المتغيرات",
+      "howToUseDescription": "لاستخدام المتغيرات في ملفات Markdown الخاصة بك، ما عليك سوى لف اسم المتغير بأقواس مجعدة مزدوجة. سيتم استبدال المتغير بقيمته عند عرض المستند.",
+      "settingUp": "إعداد المتغيرات",
+      "settingUpDescription": "اتبع هذه الخطوات لإعداد واستخدام المتغيرات:",
+      "step1": "1. فتح الإعدادات",
+      "step1Description": "انقر على زر القائمة واختر 'الإعدادات' لفتح مربع حوار الإعدادات.",
+      "step2": "2. إضافة المتغيرات",
+      "step2Description": "في قسم 'المتغيرات العامة'، أضف أسماء المتغيرات وقيمها المقابلة.",
+      "step3": "3. الاستخدام في المستندات",
+      "step3Description": "ارجع إلى المتغيرات في ملفات Markdown الخاصة بك باستخدام صيغة {{variableName}}.",
+      "examples": "أمثلة",
+      "example1": {
+        "title": "قالب المستند",
+        "description": "استخدم المتغيرات لبيانات المستند الوصفية مثل العنوان والتاريخ والمؤلف."
+      },
+      "example2": {
+        "title": "قالب الشركة",
+        "description": "استخدم المتغيرات لمعلومات الشركة مثل الاسم والقسم والإصدار."
+      },
+      "tips": "نصائح",
+      "tip1": "أسماء المتغيرات",
+      "tip1Description": "لا يمكن أن تحتوي أسماء المتغيرات على مسافات. استخدم camelCase أو snake_case للمتغيرات متعددة الكلمات.",
+      "tip2": "حساسية الأحرف",
+      "tip2Description": "أسماء المتغيرات حساسة للأحرف. تأكد من استخدام نفس الحالة بالضبط في مستنداتك.",
+      "tip3": "النطاق العام",
+      "tip3Description": "المتغيرات عامة ويمكن استخدامها في جميع مستنداتك. تؤثر تغييرات المتغيرات على جميع الملفات المفتوحة.",
+      "codeExample": "# مثال: Markdown مع المتغيرات\n\n## {{title}}\n\nتم الإنشاء: {{date}}\nالمؤلف: {{author}}\n\n### المحتوى\n{{content}}\n\n---\n*تم إنشاء هذا المستند بواسطة {{company}}.*",
+      "localVariables": "المتغيرات المحلية",
+      "localVariablesDescription": "يمكنك أيضاً تعريف المتغيرات داخل الملفات الفردية باستخدام تعليقات HTML. هذه المتغيرات المحلية لها الأولوية على المتغيرات العامة.",
+      "localVariablesSyntax": "صيغة المتغيرات المحلية",
+      "localVariablesSyntaxDescription": "عرف المتغيرات المحلية في بداية ملف Markdown الخاص بك باستخدام الصيغة التالية:",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: عنوان مستندي -->\n<!-- @var author: أحمد محمد -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\nالمؤلف: {{author}}\nالتاريخ: {{date}}",
+      "priorityOrder": "ترتيب أولوية المتغيرات",
+      "priorityOrderDescription": "عندما يوجد نفس اسم المتغير في كل من النطاق المحلي والعام، يطبق ترتيب الأولوية التالي:",
+      "priority1": "1. المتغيرات المحلية (المعرفة في الملف)",
+      "priority2": "2. المتغيرات العامة (المعرفة في الإعدادات)",
+      "priority3": "3. النص الأصلي (إذا لم يتم العثور على المتغير)",
+      "localVsGlobal": "المتغيرات المحلية مقابل العامة",
+      "localVsGlobalDescription": "استخدم المتغيرات المحلية للمحتوى المحدد للملف والمتغيرات العامة للمحتوى المشترك عبر ملفات متعددة."
+    },
+    "features": {
+      "title": "الميزات",
+      "description": "يوفر Bokuchi العديد من الميزات القوية لتحسين تجربة تحرير Markdown الخاصة بك.",
+      "explorer": {
+        "title": "المستكشف (شجرة المجلدات)",
+        "description": "تصفح وافتح الملفات مباشرة من الشريط الجانبي لشجرة المجلدات. افتح مجلدًا لعرض هيكل الدليل الخاص به والتنقل بسرعة بين الملفات.",
+        "displayModes": "أوضاع العرض",
+        "persistent": "مرئي دائمًا",
+        "persistentDescription": "لوحة المستكشف تظهر دائمًا كجزء من التخطيط. عند تفعيل التبويبات العمودية، تندمج في شريط جانبي واحد مع فاصل قابل لتغيير الحجم.",
+        "overlay": "تراكب",
+        "overlayDescription": "لوحة المستكشف تنزلق من اليسار كدرج مؤقت.",
+        "off": "إيقاف",
+        "offDescription": "لوحة المستكشف مخفية. انقر على زر المستكشف في الرأس لفتح مجلد وتفعيلها.",
+        "highlights": "الميزات الرئيسية",
+        "highlight1": "التحميل الكسول: يتم تحميل الأدلة الفرعية عند الطلب عند التوسيع",
+        "highlight2": "مرشح الملفات: عرض ملفات Markdown فقط أو جميع الملفات",
+        "highlight3": "تمييز الملف النشط: يتم تمييز الملف المفتوح حاليًا في الشجرة",
+        "highlight4": "شريط جانبي مدمج: يجمع مع التبويبات العمودية في لوحة واحدة قابلة لتغيير الحجم",
+        "shortcutDescription": "تبديل لوحة المستكشف"
+      },
+      "outline": {
+        "title": "المخطط (جدول المحتويات)",
+        "description": "تنقل في هيكل مستندك باستخدام لوحة المخطط التي تعرض جميع العناوين. انقر على أي عنوان للانتقال إلى ذلك القسم في المحرر.",
+        "displayModes": "أوضاع العرض",
+        "persistent": "مرئي دائمًا",
+        "persistentDescription": "لوحة المخطط تظهر دائمًا على الجانب الأيمن من المحرر.",
+        "overlay": "تراكب",
+        "overlayDescription": "لوحة المخطط تنزلق من اليمين كدرج مؤقت.",
+        "highlights": "الميزات الرئيسية",
+        "highlight1": "اكتشاف العناوين تلقائيًا: يتم استخراج العناوين (H1-H6) في الوقت الفعلي أثناء الكتابة",
+        "highlight2": "انقر للتنقل: انقر على أي عنوان لتمرير المحرر إلى ذلك الموضع",
+        "highlight3": "تسلسل هرمي بمسافة بادئة: تُعرض العناوين بمسافة بادئة تعكس مستواها",
+        "shortcutDescription": "تبديل لوحة المخطط"
+      },
+      "tableConversion": {
+        "title": "لصق مع تحويل الجدول",
+        "description": "تحويل جداول HTML تلقائيًا إلى تنسيق Markdown عند اللصق من جداول البيانات أو صفحات الويب أو مصادر أخرى.",
+        "modes": "أوضاع التحويل",
+        "auto": "تحويل تلقائي",
+        "autoDescription": "يتم تحويل الجداول تلقائيًا إلى Markdown عند اللصق.",
+        "confirm": "السؤال قبل التحويل",
+        "confirmDescription": "يتم عرض مربع حوار تأكيد مع معاينة قبل تحويل الجدول.",
+        "off": "عدم التحويل",
+        "offDescription": "يتم لصق الجداول كنص عادي دون تحويل.",
+        "highlights": "الميزات الرئيسية",
+        "highlight1": "يكتشف بيانات جدول HTML في الحافظة تلقائيًا",
+        "highlight2": "معاينة جدول Markdown المحول قبل التطبيق",
+        "highlight3": "استخدم Shift+Cmd/Ctrl+V للصق كنص عادي دون تحويل"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "اختصارات لوحة المفاتيح",
+      "description": "إليك جميع اختصارات لوحة المفاتيح المتاحة في Bokuchi:",
+      "categories": {
+        "fileOperations": "عمليات الملفات",
+        "navigation": "التنقل",
+        "editing": "التحرير",
+        "view": "العرض"
+      },
+      "shortcuts": {
+        "newFile": "ملف جديد",
+        "openFile": "فتح ملف",
+        "saveFile": "حفظ ملف",
+        "saveAs": "حفظ باسم",
+        "recentFiles": "فتح الملفات الأخيرة",
+        "nextTab": "التبويب التالي",
+        "previousTab": "التبويب السابق",
+        "settings": "فتح الإعدادات",
+        "help": "فتح المساعدة",
+        "rotateViewMode": "تغيير وضع العرض",
+        "splitView": "عرض مقسم (عمودين)",
+        "editorOnly": "المحرر فقط",
+        "previewOnly": "المعاينة فقط",
+        "zoomIn": "تكبير",
+        "zoomOut": "تصغير",
+        "resetZoom": "إعادة تعيين التكبير",
+        "toggleExplorer": "تبديل المستكشف",
+        "toggleOutline": "تبديل المخطط",
+        "search": "بحث",
+        "searchAllTabs": "البحث في جميع علامات التبويب",
+        "replace": "بحث واستبدال"
+      }
+    },
+    "tutorials": {
+      "title": "دليل البدء السريع",
+      "description": "ابدأ مع Bokuchi في خطوات قليلة فقط:",
+      "step1": {
+        "title": "الخطوة 1: أنشئ مستندك الأول",
+        "description": "ابدأ الكتابة فوراً",
+        "instructions": [
+          "اضغط ⌘N (Mac) أو Ctrl+N (Windows) لإنشاء ملف جديد",
+          "اكتب عنوانك الأول: # مستندي الأول",
+          "أضف بعض المحتوى تحت العنوان",
+          "راقب المعاينة تتحدث في الوقت الفعلي على اليمين"
+        ]
+      },
+      "step2": {
+        "title": "الخطوة 2: احفظ عملك",
+        "description": "احتفظ بمستنداتك آمنة",
+        "instructions": [
+          "اضغط ⌘S (Mac) أو Ctrl+S (Windows) للحفظ",
+          "اختر موقعاً واسم ملف لمستندك",
+          "سيظهر ملفك في الملفات الأخيرة للوصول السريع"
+        ]
+      },
+      "step3": {
+        "title": "الخطوة 3: استخدم المتغيرات للمحتوى الديناميكي",
+        "description": "اجعل مستنداتك قابلة لإعادة الاستخدام",
+        "instructions": [
+          "افتح الإعدادات (⌘، أو Ctrl+,)",
+          "انتقل إلى تبويب المتغيرات العامة",
+          "أضف متغيراً مثل 'author' مع اسمك",
+          "في مستندك، استخدم {{author}} حيث تريد أن يظهر اسمك"
+        ]
+      },
+      "step4": {
+        "title": "الخطوة 4: تنقل بكفاءة",
+        "description": "اعمل مع ملفات متعددة",
+        "instructions": [
+          "اضغط ⌘R (Mac) أو Ctrl+R (Windows) لفتح الملفات الأخيرة",
+          "استخدم Ctrl+Tab للتبديل بين التبويبات المفتوحة",
+          "استخدم Ctrl+Shift+Tab للذهاب إلى التبويب السابق"
+        ]
+      },
+      "tips": {
+        "title": "نصائح احترافية",
+        "tip1": "استخدم F1 في أي وقت لفتح نظام المساعدة هذا",
+        "tip2": "جرب سمات مختلفة في الإعدادات > المظهر",
+        "tip3": "استخدم العرض المقسم لرؤية Markdown والمعاينة جنباً إلى جنب"
+      }
+    },
+    "starOnGitHub": "أضف نجمة لـ Bokuchi على GitHub"
+  },
+  "settings": {
+    "title": "الإعدادات",
+    "appearance": {
+      "title": "المظهر",
+      "theme": "السمة",
+      "themeDescription": "انقر على بطاقة لتطبيق سمة. كرِّر أي سمة لتخصيص ألوانك الخاصة.",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "السمات الجاهزة",
+      "customSection": "السمات المخصصة",
+      "customEmptyGuide": "كرِّر أي سمة لإنشاء مجموعة ألوانك الخاصة.",
+      "newTheme": "سمة جديدة",
+      "basePickerTitle": "اختر سمة أساسية",
+      "duplicate": "تكرار",
+      "editTheme": "تعديل",
+      "deleteTheme": "حذف",
+      "deleteConfirmTitle": "حذف السمة المخصصة",
+      "deleteConfirmMessage": "هل تريد حذف \"{{name}}\"؟ لا يمكن التراجع عن هذا الإجراء.",
+      "deleteConfirmActiveNote": "هذه السمة مطبقة حاليًا. بعد الحذف سيتم تطبيق سمة Default.",
+      "copyName": "نسخة {{name}}",
+      "themeName": "اسم السمة",
+      "editorModeLight": "فاتح",
+      "editorModeDark": "داكن",
+      "editorModeDescription": "يستخدم جزء المحرر مظهر Monaco المدمج (فاتح/داكن) — الألوان أعلاه لا تؤثر عليه.",
+      "resetToBase": "إعادة تعيين الألوان إلى الأساس ({{name}})",
+      "backToDefault": "إعادة التعيين إلى سمة Default",
+      "doneEditing": "تم",
+      "contrastWarning": "التباين بين النص والخلفية منخفض — قد يصعب قراءة النص.",
+      "applied": "مطبَّقة",
+      "colors": {
+        "backgroundDefault": "الخلفية",
+        "backgroundPaper": "السطح",
+        "textPrimary": "النص",
+        "textSecondary": "النص الثانوي",
+        "primaryMain": "الأساسي",
+        "secondaryMain": "الثانوي",
+        "divider": "الفاصل"
+      }
+    },
+    "globalVariables": {
+      "title": "المتغيرات العامة",
+      "description": "يمكن استخدام المتغيرات العامة في جميع الملفات. أشر إليها في ملفات Markdown كـ {{variableName}}.",
+      "addNewVariable": "إضافة متغير جديد",
+      "variableName": "اسم المتغير",
+      "variableNamePlaceholder": "مثال: title",
+      "value": "القيمة",
+      "valuePlaceholder": "مثال: عنوان المستند",
+      "existingVariables": "المتغيرات الموجودة",
+      "noVariables": "لم يتم تعيين متغيرات عامة.",
+      "usageExample": "الاستخدام: {{variableName}}",
+      "exportSuccess": "تم تصدير المتغيرات بنجاح",
+      "exportError": "فشل في تصدير المتغيرات",
+      "importSuccess": "تم استيراد المتغيرات بنجاح",
+      "importError": "فشل في استيراد المتغيرات",
+      "errors": {
+        "nameRequired": "يرجى إدخال اسم المتغير.",
+        "noSpaces": "لا يمكن أن تحتوي أسماء المتغيرات على مسافات.",
+        "alreadyExists": "اسم المتغير هذا موجود بالفعل."
+      }
+    },
+    "language": {
+      "title": "اللغة",
+      "description": "اختر لغة واجهة التطبيق.",
+      "selectLanguage": "اختر اللغة",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "تخطيط التبويبات",
+      "description": "اختر كيفية عرض التبويبات في المحرر.",
+      "horizontal": "تبويبات أفقية",
+      "vertical": "تبويبات عمودية",
+      "horizontalDescription": "تظهر التبويبات أفقياً فوق المحرر.",
+      "verticalDescription": "تظهر التبويبات عمودياً على الجانب الأيسر من المحرر.",
+      "closeButtonPosition": "موضع زر الإغلاق",
+      "closeButtonPositionDescription": "اختر مكان عرض زر الإغلاق وأيقونة التثبيت في علامات التبويب.",
+      "closeButtonLeft": "يسار",
+      "closeButtonRight": "يمين",
+      "closeButtonLeftDescription": "عرض زر الإغلاق وأيقونة التثبيت على الجانب الأيسر من علامة التبويب.",
+      "closeButtonRightDescription": "عرض زر الإغلاق وأيقونة التثبيت على الجانب الأيمن من علامة التبويب.",
+      "newButtonPosition": "موضع زر علامة التبويب الجديدة",
+      "newButtonPositionDescription": "اختر مكان ظهور زر علامة التبويب الجديدة (+) في الشريط الجانبي العمودي لعلامات التبويب.",
+      "newButtonTop": "أعلى",
+      "newButtonTopDescription": "تثبيت الزر في أعلى الشريط الجانبي.",
+      "newButtonBottom": "أسفل",
+      "newButtonBottomDescription": "ضع الزر أسفل آخر علامة تبويب؛ يبقى في الأسفل عند تجاوز عدد علامات التبويب."
+    },
+    "viewMode": {
+      "title": "وضع العرض",
+      "description": "اختر كيفية عرض المحرر والمعاينة.",
+      "split": "عرض مقسم",
+      "editor": "المحرر فقط",
+      "preview": "المعاينة فقط",
+      "splitDescription": "إظهار المحرر والمعاينة جنباً إلى جنب.",
+      "editorDescription": "إظهار المحرر فقط للكتابة المركزة.",
+      "previewDescription": "إظهار المعاينة فقط للقراءة."
+    },
+    "editor": {
+      "title": "المحرر",
+      "fontSize": "حجم الخط",
+      "fontSizeDescription": "تعديل حجم الخط للمحرر.",
+      "fontFamily": "خط المحرر",
+      "fontFamilyDescription": "اختر خطًا مثبتًا للمحرر. \"الافتراضي\" يستخدم الخط أحادي المسافة القياسي.",
+      "previewFontFamily": "خط المعاينة",
+      "previewFontFamilyDescription": "اختر خطًا لنص المعاينة وتصدير HTML/PDF. كتل التعليمات البرمجية تستخدم دائمًا خطًا أحادي المسافة.",
+      "previewDirection": "اتجاه نص المعاينة",
+      "previewDirectionDescription": "اتجاه النص في المعاينة وعند التصدير إلى HTML/PDF. «تلقائي» يحدد الاتجاه من المحتوى. تبقى كتل الشيفرة دائمًا من اليسار إلى اليمين، بينما تتبع الجداول اتجاه المستند.",
+      "fontFamilyDefault": "الافتراضي",
+      "fontFamilyMonospaceOnly": "الخطوط أحادية المسافة فقط",
+      "showLineNumbers": "إظهار أرقام الأسطر",
+      "showLineNumbersDescription": "عرض أرقام الأسطر في المحرر.",
+      "tabSize": "حجم المسافة البادئة",
+      "tabSizeDescription": "عدد المسافات لمسافة بادئة للتبويب.",
+      "wordWrap": "التفاف النص",
+      "wordWrapDescription": "التفاف الأسطر الطويلة في المحرر.",
+      "minimap": "الخريطة المصغرة",
+      "minimapDescription": "عرض خريطة مصغرة للمستند.",
+      "showFormattingBar": "شريط التنسيق",
+      "showFormattingBarDescription": "إظهار شريط أدوات التنسيق أعلى المحرر."
+    },
+    "interface": {
+      "title": "الواجهة",
+      "zoomLevel": "مستوى التكبير",
+      "zoomLevelDescription": "تعديل مستوى التكبير للواجهة.",
+      "outlineDisplayMode": "لوحة المخطط",
+      "outlineDisplayModeDescription": "اختر كيفية عرض لوحة المخطط.",
+      "outlineDisplayModePersistent": "مرئي دائمًا",
+      "outlineDisplayModePersistentDescription": "يتم عرض لوحة المخطط دائمًا كجزء من التخطيط.",
+      "outlineDisplayModeOverlay": "تراكب",
+      "outlineDisplayModeOverlayDescription": "تنزلق لوحة المخطط من اليمين كتراكب.",
+      "outlineDisplayModeOff": "إيقاف",
+      "outlineDisplayModeOffDescription": "تظل لوحة المخطط مخفية حتى تقوم بتشغيلها مرة أخرى.",
+      "folderTreeDisplayMode": "لوحة المستكشف",
+      "folderTreeDisplayModeDescription": "اختر كيفية عرض لوحة المستكشف (شجرة المجلدات).",
+      "folderTreeDisplayModePersistent": "مرئي دائمًا",
+      "folderTreeDisplayModePersistentDescription": "تُعرض لوحة المستكشف دائمًا كجزء من التخطيط.",
+      "folderTreeDisplayModeOverlay": "تراكب",
+      "folderTreeDisplayModeOverlayDescription": "تنزلق لوحة المستكشف من اليسار كتراكب.",
+      "folderTreeDisplayModeOff": "إيقاف",
+      "folderTreeDisplayModeOffDescription": "لوحة المستكشف مخفية.",
+      "folderTreeFileFilter": "فلتر ملفات المستكشف",
+      "folderTreeFileFilterDescription": "اختر الملفات المراد عرضها في المستكشف.",
+      "folderTreeFileFilterMarkdown": "ملفات Markdown فقط (.md, .txt)",
+      "folderTreeFileFilterAll": "جميع الملفات",
+      "scrollSyncMode": "مزامنة التمرير (العرض المنقسم)",
+      "scrollSyncModeDescription": "اختر كيفية تمرير لوحتي المحرر والمعاينة معًا في العرض المنقسم.",
+      "scrollSyncModeEditorToPreview": "المحرر ← المعاينة",
+      "scrollSyncModeEditorToPreviewDescription": "تمرير المحرر يمرر المعاينة. تمرير المعاينة لا يحرك المحرر.",
+      "scrollSyncModeBidirectional": "ثنائي الاتجاه",
+      "scrollSyncModeBidirectionalDescription": "تمرير أي من اللوحتين يمرر الأخرى بشكل متزامن.",
+      "scrollSyncModeOff": "معطل",
+      "scrollSyncModeOffDescription": "كل لوحة تتمرر بشكل مستقل."
+    },
+    "advanced": {
+      "title": "متقدم",
+      "autoSave": "حفظ تلقائي",
+      "autoSaveDescription": "حفظ التغييرات تلقائياً.",
+      "showWhitespace": "إظهار المسافات البيضاء",
+      "showWhitespaceDescription": "عرض أحرف المسافات البيضاء في المحرر.",
+      "tableConversion": "تحويل الجدول",
+      "tableConversionDescription": "تحويل جداول HTML إلى Markdown عند اللصق.",
+      "tableConversionAuto": "تحويل تلقائي",
+      "tableConversionConfirm": "السؤال قبل التحويل",
+      "tableConversionOff": "عدم التحويل",
+      "tableLayout": "تخطيط الجدول (المعاينة)",
+      "tableLayoutDescription": "اختر كيفية تحديد عرض أعمدة الجدول في معاينة Markdown وتصدير HTML.",
+      "tableLayoutEqual": "عرض أعمدة متساوٍ",
+      "tableLayoutEqualDescription": "تأخذ جميع الأعمدة العرض نفسه ويُلَفّ النص الطويل داخل الخلايا.",
+      "tableLayoutAutoWrap": "ملاءمة المحتوى (لف داخل الخلايا)",
+      "tableLayoutAutoWrapDescription": "تعتمد عروض الأعمدة على المحتوى. يُلَفّ النص الطويل ليناسب الجدول حجم اللوح.",
+      "tableLayoutAutoScroll": "ملاءمة المحتوى (تمرير أفقي)",
+      "tableLayoutAutoScrollDescription": "تعتمد عروض الأعمدة على المحتوى. يمكن أن يتجاوز الجدول حجم اللوح ويظهر مع تمرير أفقي.",
+      "rendering": "إضافات العرض",
+      "renderingDescription": "تمكين أو تعطيل ميزات العرض الاختيارية. الميزات المعطلة لا تحمّل مكتباتها، مما يحافظ على خفة المحرر.",
+      "enableKatex": "KaTeX (التعبيرات الرياضية)",
+      "enableKatexDescription": "عرض التعبيرات الرياضية باستخدام صيغة $...$ (سطري) و $$...$$ (كتلة).",
+      "enableMermaid": "Mermaid (المخططات)",
+      "enableMermaidDescription": "عرض المخططات من كتل التعليمات البرمجية ```mermaid (مخططات انسيابية، مخططات تسلسلية، إلخ).",
+      "enablePlantUml": "PlantUML (المخططات)",
+      "enablePlantUmlDescription": "عرض المخططات من كتل التعليمات البرمجية ```plantuml و ```puml و ```uml. يعمل دون اتصال ولا يحتاج إلى Java.",
+      "importExport": "استيراد/تصدير الإعدادات",
+      "exportSettings": "تصدير الإعدادات",
+      "importSettings": "استيراد الإعدادات",
+      "resetSettings": "إعادة تعيين الإعدادات",
+      "resetConfirm": "هل أنت متأكد من أنك تريد إعادة تعيين جميع الإعدادات إلى الافتراضية؟ لا يمكن التراجع عن هذا الإجراء.",
+      "exportSuccess": "تم تصدير الإعدادات بنجاح",
+      "exportError": "فشل في تصدير الإعدادات",
+      "importSuccess": "تم استيراد الإعدادات بنجاح",
+      "importError": "فشل في استيراد الإعدادات",
+      "resetSuccess": "تم إعادة تعيين الإعدادات بنجاح",
+      "resetError": "فشل في إعادة تعيين الإعدادات",
+      "enableMarp": "Marp (عروض تقديمية)",
+      "enableMarpDescription": "معاينة شرائح Markdown مع marp: true كعرض تقديمي.",
+      "enableEmoji": "رموز الإيموجي المختصرة",
+      "enableEmojiDescription": "تحويل رموز الإيموجي المختصرة في GitHub مثل :rocket: إلى إيموجي (🚀).",
+      "marpThemeFolder": "مجلد سمات Marp",
+      "marpThemeFolderDescription": "سجّل سمات Marp مخصصة من مجلد يحتوي على ملفات CSS. كل ملف يحتوي على ترويسة /* @theme name */ يصبح قابلاً للاختيار في الشريحة عبر توجيه theme:.",
+      "marpThemeFolderBrowse": "اختر مجلدًا…",
+      "marpThemeFolderReload": "إعادة التحميل",
+      "marpThemeFolderClear": "مسح",
+      "marpThemeFolderNone": "لم يتم اختيار مجلد.",
+      "marpThemeFolderScanning": "جارٍ الفحص…",
+      "marpThemeFolderDetected": "السمات المكتشفة",
+      "marpThemeFolderEmpty": "لم يتم العثور على سمات تحتوي على ترويسة @theme.",
+      "marpThemeFolderIgnored": "تم التجاهل (ترويسة @theme مفقودة)"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "تم تحميل الملف بنجاح",
+    "fileLoadFailed": "فشل في تحميل الملف",
+    "fileSaved": "تم حفظ الملف بنجاح",
+    "fileSaveFailed": "فشل في حفظ الملف",
+    "fileNotFound": "الملف غير موجود.",
+    "closeTab": "إغلاق التبويب",
+    "noMarkdownFiles": "يرجى إسقاط ملف Markdown (.md أو .markdown)",
+    "dropMarkdownFile": "أفلت ملف Markdown هنا",
+    "noActiveTab": "لا يوجد تبويب نشط للحفظ. يرجى فتح ملف أولاً."
+  },
+  "imageInsert": {
+    "saveFirst": "احفظ المستند أولاً لإدراج الصور بمسارات نسبية",
+    "inserted": "تم إدراج الصورة",
+    "insertedMultiple": "تم إدراج {{count}} صورة",
+    "failed": "فشل إدراج الصورة",
+    "dropHere": "أفلت الصورة هنا"
+  },
+  "dialogs": {
+    "saveChanges": "حفظ التغييرات قبل الإغلاق؟",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> يحتوي على تغييرات غير محفوظة. هل تريد حفظها؟",
+    "confirmClose": "هل أنت متأكد من أنك تريد إغلاق هذا التبويب؟",
+    "fileChanged": {
+      "title": "تم تغيير الملف",
+      "message": "تم تعديل الملف \"{{fileName}}\" خارجياً.",
+      "question": "هل تريد إعادة تحميل هذا الملف؟",
+      "reloadDescription": "• نعم: تحميل أحدث محتوى الملف (ستفقد التعديلات الحالية)",
+      "keepDescription": "• لا: الاحتفاظ بالتعديلات الحالية",
+      "yes": "نعم",
+      "no": "لا"
+    },
+    "update": {
+      "title": "تحديث متاح",
+      "newVersion": "الإصدار {{version}} متاح",
+      "releaseNotes": "ملاحظات الإصدار",
+      "downloading": "جارٍ تنزيل التحديث...",
+      "installing": "جارٍ تثبيت التحديث...",
+      "updateNow": "التحديث الآن",
+      "later": "لاحقاً",
+      "upToDate": "أنت تستخدم أحدث إصدار",
+      "checkFailed": "فشل التحقق من التحديثات"
+    }
+  },
+  "statusBar": {
+    "line": "السطر",
+    "column": "العمود",
+    "characters": "أحرف",
+    "selected": "محدد",
+    "saved": "تم الحفظ",
+    "words": "كلمات",
+    "wordWrap": "التفاف النص",
+    "autoSave": "الحفظ التلقائي",
+    "on": "تشغيل",
+    "off": "إيقاف"
+  },
+  "zoom": {
+    "maxLimitReached": "تم الوصول إلى الحد الأقصى لمستوى التكبير ({{maxZoom}}%)",
+    "minLimitReached": "تم الوصول إلى الحد الأدنى لمستوى التكبير ({{minZoom}}%)"
+  },
+  "tooltips": {
+    "zoomOut": "تصغير (Cmd + -)",
+    "zoomIn": "تكبير (Cmd + Shift + +)",
+    "resetZoom": "إعادة تعيين التكبير (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "غامق",
+    "italic": "مائل",
+    "heading": "عنوان",
+    "heading1": "عنوان 1",
+    "heading2": "عنوان 2",
+    "heading3": "عنوان 3",
+    "unorderedList": "قائمة غير مرتبة",
+    "orderedList": "قائمة مرتبة",
+    "checkList": "قائمة تحقق",
+    "link": "رابط",
+    "image": "صورة",
+    "codeBlock": "كتلة برمجية",
+    "quote": "اقتباس",
+    "horizontalRule": "خط أفقي",
+    "table": "جدول",
+    "formatTable": "تنسيق الجدول",
+    "strikethrough": "يتوسطه خط"
+  },
+  "outline": {
+    "title": "المخطط",
+    "noHeadings": "لم يتم العثور على عناوين",
+    "toggleOutline": "تبديل المخطط (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "المستكشف",
+    "openFolder": "فتح مجلد",
+    "closeFolder": "إغلاق المجلد",
+    "refresh": "تحديث",
+    "noFolderOpen": "لم يتم فتح أي مجلد",
+    "emptyFolder": "هذا المجلد فارغ",
+    "toggleExplorer": "تبديل المستكشف (Ctrl+Shift+E)",
+    "rename": "إعادة تسمية",
+    "renameTitle": "إعادة تسمية الملف",
+    "renameConfirm": "إعادة تسمية",
+    "renameSuccess": "تم إعادة تسمية الملف بنجاح",
+    "renameFailed": "فشل في إعادة تسمية الملف",
+    "renameErrorEmpty": "لا يمكن أن يكون اسم الملف فارغاً",
+    "renameErrorInvalidChar": "لا يمكن أن يحتوي اسم الملف على / أو \\"
+  },
+  "easterEgg": {
+    "lateNightMessage": "سهرة متأخرة؟ خذ استراحة بين الحين والآخر."
+  },
+  "tableConversion": {
+    "dialogTitle": "تحويل الجدول إلى Markdown",
+    "dialogMessage": "تم اكتشاف جدول في الحافظة. هل تريد تحويله إلى تنسيق Markdown؟",
+    "previewTitle": "معاينة:",
+    "dialogNote": "يمكنك استخدام Shift + Cmd/Ctrl + V للصق كنص عادي دون تحويل.",
+    "cancel": "إلغاء",
+    "convert": "تحويل",
+    "convertWithoutAsking": "تحويل دون سؤال في المستقبل",
+    "conversionSuccess": "تم تحويل الجدول إلى Markdown بنجاح",
+    "noTableDetected": "لم يتم اكتشاف جدول في بيانات الحافظة"
+  },
+  "search": {
+    "searchAllTabs": "البحث في جميع علامات التبويب"
+  },
+  "tabs": {
+    "copyFilePath": "نسخ مسار الملف",
+    "copyFileName": "نسخ اسم الملف",
+    "revealInFinder": "إظهار في Finder",
+    "revealInFileExplorer": "إظهار في مستكشف الملفات",
+    "openContainingFolder": "فتح المجلد الحاوي",
+    "revealFailed": "تعذّر فتح موقع الملف",
+    "pinTab": "تثبيت علامة التبويب",
+    "unpinTab": "إلغاء تثبيت علامة التبويب",
+    "closeTab": "إغلاق علامة التبويب",
+    "closeOtherTabs": "إغلاق علامات التبويب الأخرى",
+    "closeTabsToRight": "إغلاق علامات التبويب على اليمين",
+    "closeTabsBelow": "إغلاق علامات التبويب أدناه",
+    "closeAllTabs": "إغلاق جميع علامات التبويب",
+    "pathCopied": "تم نسخ المسار إلى الحافظة",
+    "fileNameCopied": "تم نسخ اسم الملف إلى الحافظة",
+    "copyFailed": "فشل النسخ إلى الحافظة"
+  },
+  "whatsNew": {
+    "title": "ما الجديد",
+    "gotIt": "فهمت",
+    "type": {
+      "feature": "ميزة",
+      "fix": "إصلاح",
+      "improvement": "تحسين"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "مخططات PlantUML",
+        "description": "تُعرض كتل الشيفرة ```plantuml و```puml و```uml الآن كمخططات في المعاينة وشرائح Marp وعند التصدير إلى HTML/PDF، دون اتصال بالإنترنت تمامًا. معطّلة افتراضيًا؛ فعّلها من الإعدادات > متقدم > إضافات العرض."
+      },
+      "tableColumnWrapping": {
+        "title": "التفاف أفضل لأعمدة الجداول",
+        "description": "في الجداول التي تحوي عمودًا بنص طويل، لم تعد الأعمدة القصيرة مثل أرقام المسائل أو الأولويات تنقسم إلى حرف واحد في كل سطر. تحتفظ بعرضها على سطر واحد في المعاينة وعند التصدير إلى HTML/PDF."
+      },
+      "nestedTaskLists": {
+        "title": "قوائم المهام المتداخلة",
+        "description": "كانت خانات الاختيار التي تحوي عناصر فرعية تظهر باهتة وغير قابلة للنقر، وكان النقر على عنصر متداخل قد يبدّل السطر الخطأ. أصبح كل مستوى الآن خانة اختيار قابلة للنقر تبدّل سطرها هي بالضبط."
+      },
+      "pdfDiagramTheme": {
+        "title": "إصلاح مخططات Mermaid الداكنة عند التصدير إلى PDF",
+        "description": "تم إصلاح خلل كان يؤدي، عندما يكون التطبيق في الوضع الداكن، إلى تصدير مخططات Mermaid إلى PDF بالسمة الداكنة رغم أن خلفية PDF بيضاء. تُعرض المخططات في ملفات PDF الآن دائمًا بالسمة الفاتحة."
+      },
+      "searchShortcutFocus": {
+        "title": "اختصار البحث يعيد التركيز إلى اللوحة",
+        "description": "عند الضغط على Ctrl/Cmd+F بينما لوحة البحث مفتوحة بالفعل، يعود التركيز الآن إلى حقل البحث ويُحدَّد مصطلح البحث الحالي. ويوسّع Ctrl/Cmd+H صف الاستبدال."
+      },
+      "libraryUpdates": {
+        "title": "تحديثات المكتبات",
+        "description": "تم تحديث المكتبات الداخلية، بما في ذلك KaTeX وReact وTauri وDOMPurify، لتحسين الاستقرار والأمان."
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "هل يعجبك Bokuchi؟",
+    "body": "Bokuchi مفتوح المصدر. إذا كان مفيدًا لك، فإن نجمة على GitHub تساعد الآخرين في العثور عليه.",
+    "star": "أضف نجمة على GitHub",
+    "later": "لاحقًا",
+    "never": "عدم الإظهار مجددًا",
+    "close": "إغلاق"
+  },
+  "milestone": {
+    "close": "شكرًا لك",
+    "thankYou": {
+      "title": "وصل Bokuchi 1.0.0",
+      "body1": "شكرًا جزيلاً لك على استخدامك Bokuchi دائمًا.",
+      "body2": "بفضل عمليات التنزيل والمشكلات وطلبات السحب من الجميع، نما Bokuchi ووصل إلى هنا.",
+      "body3": "سنواصل تحسينه، لذا فإن دعمكم المستمر يعني لنا الكثير.",
+      "body4": "سيسعدنا كثيرًا لو أوصيت زملاءك وأصدقاءك باستخدام Bokuchi.",
+      "body5": "شكرًا لكم، ونتطلع إلى دعمكم المتواصل."
+    }
+  },
+  "preview": {
+    "presentation": "عرض تقديمي",
+    "previousSlide": "الشريحة السابقة",
+    "nextSlide": "الشريحة التالية",
+    "reloadThemes": "إعادة تحميل السمات",
+    "copyCode": "نسخ الكود",
+    "codeCopied": "تم النسخ!",
+    "textDirection": "اتجاه النص",
+    "directionAuto": "تلقائي",
+    "directionLtr": "من اليسار إلى اليمين",
+    "directionRtl": "من اليمين إلى اليسار",
+    "slideCounter": "شريحة {{current}} من {{total}}"
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "وضع التركيز Rin",
+    "exit": "الخروج من Rin (Esc)",
+    "toggleWidth": "تبديل عرض المحرر"
+  },
+  "tabSidebar": {
+    "pin": "تثبيت الشريط الجانبي",
+    "unpin": "إلغاء تثبيت الشريط الجانبي"
+  }
+}

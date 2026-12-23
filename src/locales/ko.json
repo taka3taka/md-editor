@@ -1,0 +1,698 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "로딩 중...",
+    "noTabsOpen": "열린 탭이 없습니다. 시작하려면 새 탭을 만드세요."
+  },
+  "emptyState": {
+    "recentFiles": "최근 파일",
+    "newFile": "새 파일",
+    "openFile": "파일 열기"
+  },
+  "game": {
+    "tagline": "떨어지는 Markdown 단어를 바닥에 닿기 전에 입력하여 격추하세요."
+  },
+  "buttons": {
+    "open": "열기",
+    "save": "저장",
+    "saveAs": "다른 이름으로 저장",
+    "saveWithVariables": "변수 적용하여 저장",
+    "settings": "설정",
+    "newFile": "새 파일",
+    "openFile": "파일 열기",
+    "add": "추가",
+    "delete": "삭제",
+    "close": "닫기",
+    "cancel": "취소",
+    "dontSave": "저장 안 함",
+    "reset": "재설정",
+    "splitView": "분할 보기",
+    "editorOnly": "편집기만",
+    "previewOnly": "미리보기만",
+    "import": "가져오기",
+    "export": "내보내기"
+  },
+  "recentFiles": {
+    "title": "최근 파일",
+    "dialogTitle": "최근 파일",
+    "searchPlaceholder": "파일명 또는 경로로 검색...",
+    "noResults": "검색 결과가 없습니다",
+    "noFiles": "최근 파일이 없습니다",
+    "copyPath": "경로 복사",
+    "removeFromRecent": "최근 파일에서 제거",
+    "pathCopied": "경로가 클립보드에 복사되었습니다",
+    "removedFromRecent": "최근 파일에서 제거되었습니다",
+    "fileNotFound": "파일을 찾을 수 없습니다",
+    "loadFailed": "파일 로드에 실패했습니다",
+    "removeFailed": "제거에 실패했습니다",
+    "copyFailed": "경로 복사에 실패했습니다"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "도움말",
+    "gettingStarted": {
+      "title": "시작하기",
+      "basicUsage": "기본 사용법",
+      "basicUsageDescription": "Bokuchi는 실시간 미리보기가 있는 강력한 Markdown 편집기입니다. 편집기에서 Markdown 콘텐츠를 작성하고 미리보기 패널에서 렌더링된 결과를 즉시 볼 수 있습니다.",
+      "fileOperations": "파일 작업",
+      "newFile": "새 파일",
+      "newFileDescription": "작성을 시작하기 위해 새로운 빈 파일을 만드세요.",
+      "openFile": "파일 열기",
+      "openFileDescription": "컴퓨터에서 기존 Markdown 파일을 엽니다.",
+      "saveFile": "파일 저장",
+      "saveFileDescription": "현재 파일을 디스크에 저장합니다.",
+      "viewModes": "보기 모드",
+      "splitView": "분할 보기",
+      "splitViewDescription": "쉬운 편집과 검토를 위해 편집기와 미리보기를 나란히 표시합니다.",
+      "editorOnly": "편집기만",
+      "editorOnlyDescription": "편집기만 보이게 하여 작성에 집중합니다.",
+      "previewOnly": "미리보기만",
+      "previewOnlyDescription": "전체 화면에서 렌더링된 결과를 봅니다."
+    },
+    "variables": {
+      "title": "변수",
+      "description": "변수를 사용하면 Markdown 파일에서 동적 콘텐츠를 사용할 수 있습니다. 설정에서 변수를 정의하고 {{variableName}} 구문을 사용하여 문서에서 참조할 수 있습니다.",
+      "howToUse": "변수 사용 방법",
+      "howToUseDescription": "Markdown 파일에서 변수를 사용하려면 변수 이름을 이중 중괄호로 감싸기만 하면 됩니다. 문서가 렌더링될 때 변수는 해당 값으로 대체됩니다.",
+      "settingUp": "변수 설정",
+      "settingUpDescription": "변수를 설정하고 사용하려면 다음 단계를 따르세요:",
+      "step1": "1. 설정 열기",
+      "step1Description": "메뉴 버튼을 클릭하고 '설정'을 선택하여 설정 대화상자를 엽니다.",
+      "step2": "2. 변수 추가",
+      "step2Description": "'전역 변수' 섹션에서 변수 이름과 해당 값을 추가합니다.",
+      "step3": "3. 문서에서 사용",
+      "step3Description": "{{variableName}} 구문을 사용하여 Markdown 파일에서 변수를 참조합니다.",
+      "examples": "예제",
+      "example1": {
+        "title": "문서 템플릿",
+        "description": "제목, 날짜, 작성자와 같은 문서 메타데이터에 변수를 사용합니다."
+      },
+      "example2": {
+        "title": "회사 템플릿",
+        "description": "이름, 부서, 버전과 같은 회사 정보에 변수를 사용합니다."
+      },
+      "tips": "팁",
+      "tip1": "변수 이름",
+      "tip1Description": "변수 이름에는 공백을 포함할 수 없습니다. 여러 단어 변수의 경우 camelCase 또는 snake_case를 사용하세요.",
+      "tip2": "대소문자 구분",
+      "tip2Description": "변수 이름은 대소문자를 구분합니다. 문서에서 정확히 같은 대소문자를 사용해야 합니다.",
+      "tip3": "전역 범위",
+      "tip3Description": "변수는 전역적이며 모든 문서에서 사용할 수 있습니다. 변수 변경은 모든 열린 파일에 영향을 줍니다.",
+      "codeExample": "# 예제: 변수가 있는 Markdown\n\n## {{title}}\n\n생성일: {{date}}\n작성자: {{author}}\n\n### 내용\n{{content}}\n\n---\n*이 문서는 {{company}}에서 생성되었습니다.*",
+      "localVariables": "지역 변수",
+      "localVariablesDescription": "HTML 주석을 사용하여 개별 파일 내에서 변수를 정의할 수도 있습니다. 이러한 지역 변수는 전역 변수보다 우선순위가 높습니다.",
+      "localVariablesSyntax": "지역 변수 구문",
+      "localVariablesSyntaxDescription": "다음 구문을 사용하여 Markdown 파일의 시작 부분에 지역 변수를 정의하세요:",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: 내 문서 제목 -->\n<!-- @var author: 김철수 -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\n작성자: {{author}}\n날짜: {{date}}",
+      "priorityOrder": "변수 우선순위 순서",
+      "priorityOrderDescription": "같은 변수 이름이 지역 및 전역 범위 모두에 존재할 때 다음 우선순위 순서가 적용됩니다:",
+      "priority1": "1. 지역 변수 (파일에서 정의됨)",
+      "priority2": "2. 전역 변수 (설정에서 정의됨)",
+      "priority3": "3. 원본 텍스트 (변수를 찾을 수 없는 경우)",
+      "localVsGlobal": "지역 변수 vs 전역 변수",
+      "localVsGlobalDescription": "파일별 콘텐츠에는 지역 변수를 사용하고 여러 파일에 걸친 공통 콘텐츠에는 전역 변수를 사용하세요."
+    },
+    "features": {
+      "title": "기능",
+      "description": "Bokuchi는 Markdown 편집 경험을 향상시키기 위한 여러 강력한 기능을 제공합니다.",
+      "explorer": {
+        "title": "탐색기 (폴더 트리)",
+        "description": "폴더 트리 사이드바에서 직접 파일을 탐색하고 열 수 있습니다. 폴더를 열어 디렉토리 구조를 표시하고 파일 간에 빠르게 탐색할 수 있습니다.",
+        "displayModes": "표시 모드",
+        "persistent": "항상 표시",
+        "persistentDescription": "탐색기 패널이 레이아웃의 일부로 항상 표시됩니다. 수직 탭이 활성화되면 크기 조절 가능한 구분선이 있는 단일 사이드바로 병합됩니다.",
+        "overlay": "오버레이",
+        "overlayDescription": "탐색기 패널이 왼쪽에서 임시 서랍으로 슬라이드됩니다.",
+        "off": "끄기",
+        "offDescription": "탐색기 패널이 숨겨져 있습니다. 헤더의 탐색기 버튼을 클릭하여 폴더를 열고 활성화하세요.",
+        "highlights": "주요 기능",
+        "highlight1": "지연 로딩: 하위 디렉토리가 확장 시 필요에 따라 로드됩니다",
+        "highlight2": "파일 필터: Markdown 파일만 또는 모든 파일을 표시합니다",
+        "highlight3": "활성 파일 강조: 현재 열려 있는 파일이 트리에서 강조 표시됩니다",
+        "highlight4": "병합된 사이드바: 수직 탭과 단일 크기 조절 가능한 패널로 결합됩니다",
+        "shortcutDescription": "탐색기 패널 전환"
+      },
+      "outline": {
+        "title": "개요 (목차)",
+        "description": "모든 제목을 표시하는 개요 패널로 문서 구조를 탐색하세요. 제목을 클릭하면 편집기에서 해당 섹션으로 이동합니다.",
+        "displayModes": "표시 모드",
+        "persistent": "항상 표시",
+        "persistentDescription": "개요 패널이 편집기 오른쪽에 항상 표시됩니다.",
+        "overlay": "오버레이",
+        "overlayDescription": "개요 패널이 오른쪽에서 임시 서랍으로 슬라이드됩니다.",
+        "highlights": "주요 기능",
+        "highlight1": "자동 제목 감지: 입력하는 동안 제목(H1-H6)이 실시간으로 추출됩니다",
+        "highlight2": "클릭하여 탐색: 제목을 클릭하면 편집기가 해당 위치로 스크롤됩니다",
+        "highlight3": "들여쓰기 계층: 제목이 레벨에 따라 들여쓰기로 표시됩니다",
+        "shortcutDescription": "개요 패널 전환"
+      },
+      "tableConversion": {
+        "title": "표 변환 붙여넣기",
+        "description": "스프레드시트, 웹 페이지 또는 기타 소스에서 붙여넣을 때 HTML 표를 Markdown 형식으로 자동 변환합니다.",
+        "modes": "변환 모드",
+        "auto": "자동 변환",
+        "autoDescription": "붙여넣을 때 표가 자동으로 Markdown으로 변환됩니다.",
+        "confirm": "변환 전에 묻기",
+        "confirmDescription": "표를 변환하기 전에 미리보기가 포함된 확인 대화상자가 표시됩니다.",
+        "off": "변환하지 않음",
+        "offDescription": "표가 변환 없이 일반 텍스트로 붙여넣어집니다.",
+        "highlights": "주요 기능",
+        "highlight1": "클립보드의 HTML 표 데이터를 자동으로 감지합니다",
+        "highlight2": "적용하기 전에 변환된 Markdown 표를 미리 봅니다",
+        "highlight3": "Shift+Cmd/Ctrl+V를 사용하여 변환 없이 일반 텍스트로 붙여넣기"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "키보드 단축키",
+      "description": "Bokuchi에서 사용할 수 있는 모든 키보드 단축키입니다:",
+      "categories": {
+        "fileOperations": "파일 작업",
+        "navigation": "탐색",
+        "editing": "편집",
+        "view": "보기"
+      },
+      "shortcuts": {
+        "newFile": "새 파일",
+        "openFile": "파일 열기",
+        "saveFile": "파일 저장",
+        "saveAs": "다른 이름으로 저장",
+        "recentFiles": "최근 파일 열기",
+        "nextTab": "다음 탭",
+        "previousTab": "이전 탭",
+        "settings": "설정 열기",
+        "help": "도움말 열기",
+        "rotateViewMode": "보기 모드 전환",
+        "splitView": "분할 보기 (2열)",
+        "editorOnly": "편집기만",
+        "previewOnly": "미리보기만",
+        "zoomIn": "확대",
+        "zoomOut": "축소",
+        "resetZoom": "확대/축소 재설정",
+        "toggleExplorer": "탐색기 전환",
+        "toggleOutline": "개요 전환",
+        "search": "검색",
+        "searchAllTabs": "모든 탭 검색",
+        "replace": "검색 및 바꾸기"
+      }
+    },
+    "tutorials": {
+      "title": "빠른 시작 가이드",
+      "description": "몇 단계만으로 Bokuchi를 시작하세요:",
+      "step1": {
+        "title": "1단계: 첫 번째 문서 만들기",
+        "description": "즉시 작성 시작",
+        "instructions": [
+          "새 파일을 만들려면 ⌘N (Mac) 또는 Ctrl+N (Windows)을 누르세요",
+          "첫 번째 제목을 입력하세요: # 내 첫 번째 문서",
+          "제목 아래에 일부 콘텐츠를 추가하세요",
+          "오른쪽에서 실시간으로 미리보기가 업데이트되는 것을 확인하세요"
+        ]
+      },
+      "step2": {
+        "title": "2단계: 작업 저장",
+        "description": "문서를 안전하게 보관",
+        "instructions": [
+          "저장하려면 ⌘S (Mac) 또는 Ctrl+S (Windows)을 누르세요",
+          "문서의 위치와 파일명을 선택하세요",
+          "빠른 액세스를 위해 파일이 최근 파일에 나타납니다"
+        ]
+      },
+      "step3": {
+        "title": "3단계: 동적 콘텐츠를 위한 변수 사용",
+        "description": "문서를 재사용 가능하게 만들기",
+        "instructions": [
+          "설정 열기 (⌘, 또는 Ctrl+,)",
+          "전역 변수 탭으로 이동",
+          "이름과 함께 'author'와 같은 변수 추가",
+          "문서에서 이름이 나타나길 원하는 곳에 {{author}} 사용"
+        ]
+      },
+      "step4": {
+        "title": "4단계: 효율적인 탐색",
+        "description": "여러 파일로 작업",
+        "instructions": [
+          "최근 파일을 열려면 ⌘R (Mac) 또는 Ctrl+R (Windows)을 누르세요",
+          "열린 탭 간 전환에 Ctrl+Tab 사용",
+          "이전 탭으로 이동에 Ctrl+Shift+Tab 사용"
+        ]
+      },
+      "tips": {
+        "title": "전문가 팁",
+        "tip1": "언제든지 F1을 사용하여 이 도움말 시스템 열기",
+        "tip2": "설정 > 외관에서 다른 테마 시도",
+        "tip3": "Markdown과 미리보기를 나란히 보려면 분할 보기 사용"
+      }
+    },
+    "starOnGitHub": "GitHub에서 Bokuchi에 스타 주기"
+  },
+  "settings": {
+    "title": "설정",
+    "appearance": {
+      "title": "외관",
+      "theme": "테마",
+      "themeDescription": "카드를 클릭하면 테마가 적용됩니다. 테마를 복제하여 나만의 색상으로 커스터마이즈할 수 있습니다.",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "프리셋",
+      "customSection": "커스텀 테마",
+      "customEmptyGuide": "테마를 복제하여 나만의 색상 세트를 만들 수 있습니다.",
+      "newTheme": "새 테마",
+      "basePickerTitle": "베이스 테마 선택",
+      "duplicate": "복제",
+      "editTheme": "편집",
+      "deleteTheme": "삭제",
+      "deleteConfirmTitle": "커스텀 테마 삭제",
+      "deleteConfirmMessage": "\"{{name}}\"을(를) 삭제하시겠습니까? 이 작업은 취소할 수 없습니다.",
+      "deleteConfirmActiveNote": "이 테마는 현재 적용 중입니다. 삭제 후에는 Default 테마가 적용됩니다.",
+      "copyName": "{{name}} 사본",
+      "themeName": "테마 이름",
+      "editorModeLight": "라이트",
+      "editorModeDark": "다크",
+      "editorModeDescription": "에디터 영역은 Monaco에 내장된 라이트/다크 스킨을 사용하며, 위의 색상 설정은 영향을 주지 않습니다.",
+      "resetToBase": "베이스({{name}}) 색상으로 재설정",
+      "backToDefault": "Default 테마로 재설정",
+      "doneEditing": "완료",
+      "contrastWarning": "텍스트와 배경의 대비가 낮아 글자가 읽기 어려울 수 있습니다.",
+      "applied": "적용됨",
+      "colors": {
+        "backgroundDefault": "배경",
+        "backgroundPaper": "표면",
+        "textPrimary": "텍스트",
+        "textSecondary": "보조 텍스트",
+        "primaryMain": "프라이머리",
+        "secondaryMain": "세컨더리",
+        "divider": "구분선"
+      }
+    },
+    "globalVariables": {
+      "title": "전역 변수",
+      "description": "전역 변수는 모든 파일에서 사용할 수 있습니다. Markdown 파일에서 {{variableName}}로 참조하세요.",
+      "addNewVariable": "새 변수 추가",
+      "variableName": "변수 이름",
+      "variableNamePlaceholder": "예: 제목",
+      "value": "값",
+      "valuePlaceholder": "예: 문서 제목",
+      "existingVariables": "기존 변수",
+      "noVariables": "설정된 전역 변수가 없습니다.",
+      "usageExample": "사용법: {{variableName}}",
+      "exportSuccess": "변수가 성공적으로 내보내졌습니다",
+      "exportError": "변수 내보내기 실패",
+      "importSuccess": "변수가 성공적으로 가져와졌습니다",
+      "importError": "변수 가져오기 실패",
+      "errors": {
+        "nameRequired": "변수 이름을 입력하세요.",
+        "noSpaces": "변수 이름에는 공백을 포함할 수 없습니다.",
+        "alreadyExists": "이 변수 이름은 이미 존재합니다."
+      }
+    },
+    "language": {
+      "title": "언어",
+      "description": "애플리케이션 인터페이스의 언어를 선택하세요.",
+      "selectLanguage": "언어 선택",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "탭 레이아웃",
+      "description": "편집기에서 탭이 표시되는 방식을 선택하세요.",
+      "horizontal": "수평 탭",
+      "vertical": "수직 탭",
+      "horizontalDescription": "탭이 편집기 위에 수평으로 표시됩니다.",
+      "verticalDescription": "탭이 편집기 왼쪽에 수직으로 표시됩니다.",
+      "closeButtonPosition": "닫기 버튼 위치",
+      "closeButtonPositionDescription": "탭에서 닫기 버튼과 고정 아이콘의 표시 위치를 선택합니다.",
+      "closeButtonLeft": "왼쪽",
+      "closeButtonRight": "오른쪽",
+      "closeButtonLeftDescription": "탭 왼쪽에 닫기 버튼과 고정 아이콘을 표시합니다.",
+      "closeButtonRightDescription": "탭 오른쪽에 닫기 버튼과 고정 아이콘을 표시합니다.",
+      "newButtonPosition": "새 탭 버튼 위치",
+      "newButtonPositionDescription": "세로 탭 사이드바에서 새 탭(+) 버튼이 표시될 위치를 선택합니다.",
+      "newButtonTop": "위",
+      "newButtonTopDescription": "버튼을 사이드바 맨 위에 고정합니다.",
+      "newButtonBottom": "아래",
+      "newButtonBottomDescription": "버튼을 마지막 탭 아래에 배치합니다. 탭이 많으면 하단에 고정됩니다."
+    },
+    "viewMode": {
+      "title": "보기 모드",
+      "description": "편집기와 미리보기가 표시되는 방식을 선택하세요.",
+      "split": "분할 보기",
+      "editor": "편집기만",
+      "preview": "미리보기만",
+      "splitDescription": "편집기와 미리보기를 나란히 표시합니다.",
+      "editorDescription": "집중된 작성을 위해 편집기만 표시합니다.",
+      "previewDescription": "읽기를 위해 미리보기만 표시합니다."
+    },
+    "editor": {
+      "title": "편집기",
+      "fontSize": "글꼴 크기",
+      "fontSizeDescription": "편집기의 글꼴 크기를 조정하세요.",
+      "fontFamily": "편집기 글꼴",
+      "fontFamilyDescription": "편집기에서 사용할 글꼴을 설치된 글꼴 중에서 선택합니다. \"기본값\"은 표준 고정폭 글꼴을 사용합니다.",
+      "previewFontFamily": "미리보기 글꼴",
+      "previewFontFamilyDescription": "미리보기 본문과 HTML/PDF 내보내기에 사용할 글꼴을 선택합니다. 코드 블록은 항상 고정폭 글꼴로 표시됩니다.",
+      "previewDirection": "미리보기 텍스트 방향",
+      "previewDirectionDescription": "미리보기와 HTML/PDF 내보내기에 적용되는 텍스트 방향입니다. \"자동\"은 내용에서 방향을 감지합니다. 코드 블록은 항상 왼쪽에서 오른쪽으로 표시되며, 표는 문서 방향을 따릅니다.",
+      "fontFamilyDefault": "기본값",
+      "fontFamilyMonospaceOnly": "고정폭 글꼴만 표시",
+      "showLineNumbers": "줄 번호 표시",
+      "showLineNumbersDescription": "편집기에서 줄 번호를 표시합니다.",
+      "tabSize": "탭 크기",
+      "tabSizeDescription": "탭 들여쓰기를 위한 공백 수입니다.",
+      "wordWrap": "단어 줄바꿈",
+      "wordWrapDescription": "편집기에서 긴 줄을 줄바꿈합니다.",
+      "minimap": "미니맵",
+      "minimapDescription": "문서의 미니맵을 표시합니다.",
+      "showFormattingBar": "서식 도구 모음",
+      "showFormattingBarDescription": "편집기 위에 서식 도구 모음을 표시합니다."
+    },
+    "interface": {
+      "title": "인터페이스",
+      "zoomLevel": "확대/축소 수준",
+      "zoomLevelDescription": "인터페이스의 확대/축소 수준을 조정하세요.",
+      "outlineDisplayMode": "개요 패널",
+      "outlineDisplayModeDescription": "개요 패널의 표시 방법을 선택하세요.",
+      "outlineDisplayModePersistent": "항상 표시",
+      "outlineDisplayModePersistentDescription": "개요 패널이 레이아웃의 일부로 항상 표시됩니다.",
+      "outlineDisplayModeOverlay": "오버레이",
+      "outlineDisplayModeOverlayDescription": "개요 패널이 오른쪽에서 오버레이로 슬라이드됩니다.",
+      "outlineDisplayModeOff": "끄기",
+      "outlineDisplayModeOffDescription": "다시 켤 때까지 개요 패널이 숨겨진 상태로 유지됩니다.",
+      "folderTreeDisplayMode": "탐색기 패널",
+      "folderTreeDisplayModeDescription": "탐색기(폴더 트리) 패널의 표시 방법을 선택합니다.",
+      "folderTreeDisplayModePersistent": "항상 표시",
+      "folderTreeDisplayModePersistentDescription": "탐색기 패널이 레이아웃의 일부로 항상 표시됩니다.",
+      "folderTreeDisplayModeOverlay": "오버레이",
+      "folderTreeDisplayModeOverlayDescription": "탐색기 패널이 왼쪽에서 오버레이로 슬라이드됩니다.",
+      "folderTreeDisplayModeOff": "끄기",
+      "folderTreeDisplayModeOffDescription": "탐색기 패널이 숨겨집니다.",
+      "folderTreeFileFilter": "탐색기 파일 필터",
+      "folderTreeFileFilterDescription": "탐색기에 표시할 파일을 선택합니다.",
+      "folderTreeFileFilterMarkdown": "Markdown 파일만 (.md, .txt)",
+      "folderTreeFileFilterAll": "모든 파일",
+      "scrollSyncMode": "스크롤 동기화 (분할 보기)",
+      "scrollSyncModeDescription": "분할 보기에서 에디터와 미리보기 창이 함께 스크롤되는 방식을 선택하세요.",
+      "scrollSyncModeEditorToPreview": "에디터 → 미리보기",
+      "scrollSyncModeEditorToPreviewDescription": "에디터를 스크롤하면 미리보기도 스크롤됩니다. 미리보기를 스크롤해도 에디터는 움직이지 않습니다.",
+      "scrollSyncModeBidirectional": "양방향",
+      "scrollSyncModeBidirectionalDescription": "어느 쪽을 스크롤해도 다른 쪽이 동기화되어 스크롤됩니다.",
+      "scrollSyncModeOff": "끄기",
+      "scrollSyncModeOffDescription": "각 창이 독립적으로 스크롤됩니다."
+    },
+    "advanced": {
+      "title": "고급",
+      "autoSave": "자동 저장",
+      "autoSaveDescription": "변경사항을 자동으로 저장합니다.",
+      "showWhitespace": "공백 표시",
+      "showWhitespaceDescription": "편집기에서 공백 문자를 표시합니다.",
+      "tableConversion": "표 변환",
+      "tableConversionDescription": "붙여넣을 때 HTML 표를 Markdown으로 변환합니다.",
+      "tableConversionAuto": "자동 변환",
+      "tableConversionConfirm": "변환 전에 묻기",
+      "tableConversionOff": "변환하지 않음",
+      "tableLayout": "표 레이아웃 (미리보기)",
+      "tableLayoutDescription": "Markdown 미리보기와 내보낸 HTML에서 열 너비를 결정하는 방식을 선택합니다.",
+      "tableLayoutEqual": "균등한 열 너비",
+      "tableLayoutEqualDescription": "모든 열의 너비가 같아지고, 긴 텍스트는 셀 안에서 줄바꿈됩니다.",
+      "tableLayoutAutoWrap": "내용에 맞춤 (셀 내 줄바꿈)",
+      "tableLayoutAutoWrapDescription": "열 너비가 내용을 따라 결정됩니다. 긴 텍스트는 줄바꿈되어 표가 패널에 맞춰집니다.",
+      "tableLayoutAutoScroll": "내용에 맞춤 (가로 스크롤)",
+      "tableLayoutAutoScrollDescription": "열 너비가 내용을 따라 결정됩니다. 표가 패널보다 넓어지면 가로로 스크롤됩니다.",
+      "rendering": "렌더링 확장",
+      "renderingDescription": "선택적 렌더링 기능을 활성화하거나 비활성화합니다. 비활성화된 기능은 라이브러리를 로드하지 않아 에디터를 가볍게 유지합니다.",
+      "enableKatex": "KaTeX (수학 표현식)",
+      "enableKatexDescription": "$...$ (인라인) 및 $$...$$ (블록) 구문을 사용하여 수학 표현식을 렌더링합니다.",
+      "enableMermaid": "Mermaid (다이어그램)",
+      "enableMermaidDescription": "```mermaid 코드 블록에서 다이어그램을 렌더링합니다 (플로차트, 시퀀스 다이어그램 등).",
+      "enablePlantUml": "PlantUML (다이어그램)",
+      "enablePlantUmlDescription": "```plantuml, ```puml, ```uml 코드 블록에서 다이어그램을 렌더링합니다. Java 없이 오프라인으로 동작합니다.",
+      "importExport": "설정 가져오기/내보내기",
+      "exportSettings": "설정 내보내기",
+      "importSettings": "설정 가져오기",
+      "resetSettings": "설정 재설정",
+      "resetConfirm": "모든 설정을 기본값으로 재설정하시겠습니까? 이 작업은 되돌릴 수 없습니다.",
+      "exportSuccess": "설정이 성공적으로 내보내졌습니다",
+      "exportError": "설정 내보내기에 실패했습니다",
+      "importSuccess": "설정이 성공적으로 가져와졌습니다",
+      "importError": "설정 가져오기에 실패했습니다",
+      "resetSuccess": "설정이 성공적으로 재설정되었습니다",
+      "resetError": "설정 재설정에 실패했습니다",
+      "enableMarp": "Marp (프레젠테이션)",
+      "enableMarpDescription": "marp: true 프론트매터가 있는 Markdown 슬라이드를 프레젠테이션으로 미리 봅니다.",
+      "enableEmoji": "이모지 단축 코드",
+      "enableEmojiDescription": ":rocket: 같은 GitHub 이모지 단축 코드를 이모지(🚀)로 변환합니다.",
+      "marpThemeFolder": "Marp 테마 폴더",
+      "marpThemeFolderDescription": "CSS 파일이 있는 폴더에서 사용자 지정 Marp 테마를 등록합니다. /* @theme name */ 헤더가 있는 각 파일은 theme: 디렉티브로 슬라이드에서 선택할 수 있습니다.",
+      "marpThemeFolderBrowse": "폴더 선택…",
+      "marpThemeFolderReload": "새로고침",
+      "marpThemeFolderClear": "지우기",
+      "marpThemeFolderNone": "선택된 폴더가 없습니다.",
+      "marpThemeFolderScanning": "검색 중…",
+      "marpThemeFolderDetected": "감지된 테마",
+      "marpThemeFolderEmpty": "@theme 헤더가 있는 테마를 찾을 수 없습니다.",
+      "marpThemeFolderIgnored": "무시됨 (@theme 헤더 없음)"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "파일이 성공적으로 로드되었습니다",
+    "fileLoadFailed": "파일 로드에 실패했습니다",
+    "fileSaved": "파일이 성공적으로 저장되었습니다",
+    "fileSaveFailed": "파일 저장에 실패했습니다",
+    "fileNotFound": "파일을 찾을 수 없습니다.",
+    "closeTab": "탭 닫기",
+    "noMarkdownFiles": "Markdown 파일(.md 또는 .markdown)을 드롭하세요",
+    "dropMarkdownFile": "Markdown 파일을 여기에 드롭하세요",
+    "noActiveTab": "저장할 활성 탭이 없습니다. 먼저 파일을 여세요."
+  },
+  "imageInsert": {
+    "saveFirst": "상대 경로로 이미지를 삽입하려면 먼저 문서를 저장하세요",
+    "inserted": "이미지를 삽입했습니다",
+    "insertedMultiple": "이미지 {{count}}개를 삽입했습니다",
+    "failed": "이미지 삽입에 실패했습니다",
+    "dropHere": "여기에 이미지를 놓으세요"
+  },
+  "dialogs": {
+    "saveChanges": "닫기 전에 변경사항을 저장하시겠습니까?",
+    "saveChangesMessage": "<bold>{{fileName}}</bold>에 저장되지 않은 변경사항이 있습니다. 저장하시겠습니까?",
+    "confirmClose": "이 탭을 닫으시겠습니까?",
+    "fileChanged": {
+      "title": "파일이 변경되었습니다",
+      "message": "파일 \"{{fileName}}\"이 외부에서 수정되었습니다.",
+      "question": "이 파일을 다시 로드하시겠습니까?",
+      "reloadDescription": "• 예: 최신 파일 내용 로드 (현재 편집 내용이 손실됩니다)",
+      "keepDescription": "• 아니오: 현재 편집 내용 유지",
+      "yes": "예",
+      "no": "아니오"
+    },
+    "update": {
+      "title": "업데이트 사용 가능",
+      "newVersion": "버전 {{version}}을(를) 사용할 수 있습니다",
+      "releaseNotes": "릴리스 노트",
+      "downloading": "업데이트 다운로드 중...",
+      "installing": "업데이트 설치 중...",
+      "updateNow": "지금 업데이트",
+      "later": "나중에",
+      "upToDate": "최신 버전을 사용하고 있습니다",
+      "checkFailed": "업데이트 확인 실패"
+    }
+  },
+  "statusBar": {
+    "line": "줄",
+    "column": "열",
+    "characters": "문자",
+    "selected": "선택됨",
+    "saved": "저장 완료",
+    "words": "단어",
+    "wordWrap": "자동 줄바꿈",
+    "autoSave": "자동 저장",
+    "on": "켜짐",
+    "off": "꺼짐"
+  },
+  "zoom": {
+    "maxLimitReached": "최대 확대 수준 ({{maxZoom}}%)에 도달했습니다",
+    "minLimitReached": "최소 확대 수준 ({{minZoom}}%)에 도달했습니다"
+  },
+  "tooltips": {
+    "zoomOut": "축소 (Cmd + -)",
+    "zoomIn": "확대 (Cmd + Shift + +)",
+    "resetZoom": "확대/축소 재설정 (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "굵게",
+    "italic": "기울임",
+    "heading": "제목",
+    "heading1": "제목 1",
+    "heading2": "제목 2",
+    "heading3": "제목 3",
+    "unorderedList": "순서 없는 목록",
+    "orderedList": "순서 있는 목록",
+    "checkList": "체크리스트",
+    "link": "링크",
+    "image": "이미지",
+    "codeBlock": "코드 블록",
+    "quote": "인용",
+    "horizontalRule": "수평선",
+    "table": "표",
+    "formatTable": "표 서식",
+    "strikethrough": "취소선"
+  },
+  "outline": {
+    "title": "개요",
+    "noHeadings": "제목을 찾을 수 없습니다",
+    "toggleOutline": "개요 전환 (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "탐색기",
+    "openFolder": "폴더 열기",
+    "closeFolder": "폴더 닫기",
+    "refresh": "새로고침",
+    "noFolderOpen": "열린 폴더가 없습니다",
+    "emptyFolder": "이 폴더는 비어 있습니다",
+    "toggleExplorer": "탐색기 토글 (Ctrl+Shift+E)",
+    "rename": "이름 바꾸기",
+    "renameTitle": "파일 이름 바꾸기",
+    "renameConfirm": "이름 바꾸기",
+    "renameSuccess": "파일 이름이 변경되었습니다",
+    "renameFailed": "파일 이름 변경에 실패했습니다",
+    "renameErrorEmpty": "파일 이름을 입력해주세요",
+    "renameErrorInvalidChar": "파일 이름에 / 또는 \\를 사용할 수 없습니다"
+  },
+  "easterEgg": {
+    "lateNightMessage": "밤이 깊었네요? 가끔은 쉬어가세요."
+  },
+  "tableConversion": {
+    "dialogTitle": "표를 Markdown으로 변환",
+    "dialogMessage": "클립보드에서 표가 감지되었습니다. Markdown 형식으로 변환하시겠습니까?",
+    "previewTitle": "미리보기:",
+    "dialogNote": "Shift + Cmd/Ctrl + V를 사용하여 변환 없이 일반 텍스트로 붙여넣을 수 있습니다.",
+    "cancel": "취소",
+    "convert": "변환",
+    "convertWithoutAsking": "앞으로 묻지 않고 변환",
+    "conversionSuccess": "표가 Markdown으로 성공적으로 변환되었습니다",
+    "noTableDetected": "클립보드 데이터에서 표가 감지되지 않았습니다"
+  },
+  "search": {
+    "searchAllTabs": "모든 탭에서 검색"
+  },
+  "tabs": {
+    "copyFilePath": "파일 경로 복사",
+    "copyFileName": "파일 이름 복사",
+    "revealInFinder": "Finder에 표시",
+    "revealInFileExplorer": "파일 탐색기에 표시",
+    "openContainingFolder": "포함 폴더 열기",
+    "revealFailed": "파일 위치를 열지 못했습니다",
+    "pinTab": "탭 고정",
+    "unpinTab": "탭 고정 해제",
+    "closeTab": "탭 닫기",
+    "closeOtherTabs": "다른 탭 닫기",
+    "closeTabsToRight": "오른쪽 탭 닫기",
+    "closeTabsBelow": "아래 탭 닫기",
+    "closeAllTabs": "모든 탭 닫기",
+    "pathCopied": "경로가 클립보드에 복사되었습니다",
+    "fileNameCopied": "파일 이름이 클립보드에 복사되었습니다",
+    "copyFailed": "클립보드에 복사하지 못했습니다"
+  },
+  "whatsNew": {
+    "title": "새로운 기능",
+    "gotIt": "확인",
+    "type": {
+      "feature": "기능",
+      "fix": "수정",
+      "improvement": "개선"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "PlantUML 다이어그램",
+        "description": "```plantuml, ```puml, ```uml 코드 블록이 미리보기, Marp 슬라이드, HTML/PDF 내보내기에서 다이어그램으로 렌더링됩니다. 완전히 오프라인으로 동작합니다. 기본적으로 꺼져 있으며, 설정 > 고급 > 렌더링 확장에서 켤 수 있습니다."
+      },
+      "tableColumnWrapping": {
+        "title": "표 열 줄바꿈 개선",
+        "description": "긴 텍스트 열이 있는 표에서 이슈 번호나 우선순위처럼 짧은 열이 한 글자씩 줄바꿈되지 않습니다. 미리보기와 HTML/PDF 내보내기에서 짧은 열은 한 줄 너비를 유지합니다."
+      },
+      "nestedTaskLists": {
+        "title": "중첩 작업 목록",
+        "description": "하위 항목이 있는 체크박스가 회색으로 표시되어 클릭할 수 없었고, 중첩 항목을 클릭하면 다른 줄이 토글되는 경우가 있었습니다. 이제 모든 단계가 클릭 가능한 체크박스이며 해당 줄만 정확히 토글합니다."
+      },
+      "pdfDiagramTheme": {
+        "title": "PDF 내보내기에서 Mermaid 다이어그램이 다크로 표시되는 문제 수정",
+        "description": "앱이 다크 모드일 때 PDF로 내보내면 배경은 흰색인데 Mermaid 다이어그램은 다크 테마로 출력되는 버그를 수정했습니다. 이제 PDF의 다이어그램은 항상 라이트 테마로 렌더링됩니다."
+      },
+      "searchShortcutFocus": {
+        "title": "검색 단축키로 패널에 다시 포커스",
+        "description": "검색 패널이 이미 열려 있을 때 Ctrl/Cmd+F를 누르면 검색 입력란으로 포커스가 돌아가고 현재 검색어가 선택됩니다. Ctrl/Cmd+H는 바꾸기 행을 펼칩니다."
+      },
+      "libraryUpdates": {
+        "title": "라이브러리 업데이트",
+        "description": "안정성과 보안을 위해 KaTeX, React, Tauri, DOMPurify를 포함한 내부 라이브러리를 업데이트했습니다."
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "Bokuchi가 마음에 드시나요?",
+    "body": "Bokuchi는 오픈 소스입니다. 도움이 되었다면 GitHub 스타가 다른 분들이 Bokuchi를 찾는 데 도움이 됩니다.",
+    "star": "GitHub에서 스타 주기",
+    "later": "나중에",
+    "never": "다시 표시하지 않기",
+    "close": "닫기"
+  },
+  "milestone": {
+    "close": "감사합니다",
+    "thankYou": {
+      "title": "Bokuchi 1.0.0 출시",
+      "body1": "언제나 Bokuchi를 사용해 주셔서 진심으로 감사합니다.",
+      "body2": "여러분의 다운로드와 이슈, 풀 리퀘스트 덕분에 Bokuchi가 여기까지 성장할 수 있었습니다.",
+      "body3": "앞으로도 계속 개선해 나갈 예정이니, 여러분의 변함없는 응원이 저희에게 큰 힘이 됩니다.",
+      "body4": "동료와 친구분들께 Bokuchi를 추천해 주신다면 정말 기쁘겠습니다.",
+      "body5": "감사합니다. 앞으로도 많은 관심과 성원 부탁드립니다."
+    }
+  },
+  "preview": {
+    "presentation": "프레젠테이션",
+    "previousSlide": "이전 슬라이드",
+    "nextSlide": "다음 슬라이드",
+    "reloadThemes": "테마 새로고침",
+    "copyCode": "코드 복사",
+    "codeCopied": "복사됨!",
+    "textDirection": "텍스트 방향",
+    "directionAuto": "자동",
+    "directionLtr": "왼쪽에서 오른쪽",
+    "directionRtl": "오른쪽에서 왼쪽",
+    "slideCounter": "슬라이드 {{current}} / {{total}}"
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "Rin 집중 모드",
+    "exit": "Rin 종료 (Esc)",
+    "toggleWidth": "에디터 너비 전환"
+  },
+  "tabSidebar": {
+    "pin": "사이드바 고정",
+    "unpin": "사이드바 고정 해제"
+  }
+}

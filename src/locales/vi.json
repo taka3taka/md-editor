@@ -1,0 +1,698 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "Đang tải...",
+    "noTabsOpen": "Không có tab nào mở. Tạo tab mới để bắt đầu."
+  },
+  "emptyState": {
+    "recentFiles": "Tệp gần đây",
+    "newFile": "Tệp mới",
+    "openFile": "Mở tệp"
+  },
+  "game": {
+    "tagline": "Gõ các từ Markdown đang rơi để bắn hạ chúng trước khi chạm đất."
+  },
+  "buttons": {
+    "open": "Mở",
+    "save": "Lưu",
+    "saveAs": "Lưu thành",
+    "saveWithVariables": "Lưu với biến đã áp dụng",
+    "settings": "Cài đặt",
+    "newFile": "Tệp mới",
+    "openFile": "Mở tệp",
+    "add": "Thêm",
+    "delete": "Xóa",
+    "close": "Đóng",
+    "cancel": "Hủy",
+    "dontSave": "Không lưu",
+    "reset": "Đặt lại",
+    "splitView": "Chế độ chia đôi",
+    "editorOnly": "Chỉ trình soạn thảo",
+    "previewOnly": "Chỉ xem trước",
+    "import": "Nhập",
+    "export": "Xuất"
+  },
+  "recentFiles": {
+    "title": "Tệp gần đây",
+    "dialogTitle": "Tệp gần đây",
+    "searchPlaceholder": "Tìm kiếm theo tên tệp hoặc đường dẫn...",
+    "noResults": "Không tìm thấy kết quả",
+    "noFiles": "Không có tệp gần đây",
+    "copyPath": "Sao chép đường dẫn",
+    "removeFromRecent": "Xóa khỏi tệp gần đây",
+    "pathCopied": "Đường dẫn đã được sao chép vào clipboard",
+    "removedFromRecent": "Đã xóa khỏi tệp gần đây",
+    "fileNotFound": "Không tìm thấy tệp",
+    "loadFailed": "Không thể tải tệp",
+    "removeFailed": "Không thể xóa",
+    "copyFailed": "Không thể sao chép đường dẫn"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "Trợ giúp",
+    "gettingStarted": {
+      "title": "Bắt đầu",
+      "basicUsage": "Sử dụng cơ bản",
+      "basicUsageDescription": "Bokuchi là một trình soạn thảo Markdown mạnh mẽ với chế độ xem trước thời gian thực. Bạn có thể viết nội dung Markdown trong trình soạn thảo và xem kết quả được hiển thị ngay lập tức trong bảng xem trước.",
+      "fileOperations": "Thao tác tệp",
+      "newFile": "Tệp mới",
+      "newFileDescription": "Tạo một tệp trống mới để bắt đầu viết.",
+      "openFile": "Mở tệp",
+      "openFileDescription": "Mở một tệp Markdown có sẵn từ máy tính của bạn.",
+      "saveFile": "Lưu tệp",
+      "saveFileDescription": "Lưu tệp hiện tại vào đĩa.",
+      "viewModes": "Chế độ xem",
+      "splitView": "Chế độ chia đôi",
+      "splitViewDescription": "Hiển thị trình soạn thảo và xem trước cạnh nhau để dễ dàng chỉnh sửa và xem lại.",
+      "editorOnly": "Chỉ trình soạn thảo",
+      "editorOnlyDescription": "Tập trung vào viết với chỉ trình soạn thảo hiển thị.",
+      "previewOnly": "Chỉ xem trước",
+      "previewOnlyDescription": "Xem kết quả được hiển thị ở chế độ toàn màn hình."
+    },
+    "variables": {
+      "title": "Biến",
+      "description": "Biến cho phép bạn sử dụng nội dung động trong các tệp Markdown của mình. Bạn có thể định nghĩa biến trong cài đặt và tham chiếu chúng trong tài liệu của mình bằng cú pháp {{variableName}}.",
+      "howToUse": "Cách sử dụng biến",
+      "howToUseDescription": "Để sử dụng biến trong các tệp Markdown của bạn, chỉ cần bao quanh tên biến bằng dấu ngoặc nhọn kép. Biến sẽ được thay thế bằng giá trị của nó khi tài liệu được hiển thị.",
+      "settingUp": "Thiết lập biến",
+      "settingUpDescription": "Làm theo các bước sau để thiết lập và sử dụng biến:",
+      "step1": "1. Mở cài đặt",
+      "step1Description": "Nhấp vào nút menu và chọn 'Cài đặt' để mở hộp thoại cài đặt.",
+      "step2": "2. Thêm biến",
+      "step2Description": "Trong phần 'Biến toàn cục', thêm tên biến và giá trị tương ứng của chúng.",
+      "step3": "3. Sử dụng trong tài liệu",
+      "step3Description": "Tham chiếu biến trong các tệp Markdown của bạn bằng cú pháp {{variableName}}.",
+      "examples": "Ví dụ",
+      "example1": {
+        "title": "Mẫu tài liệu",
+        "description": "Sử dụng biến cho siêu dữ liệu tài liệu như tiêu đề, ngày tháng và tác giả."
+      },
+      "example2": {
+        "title": "Mẫu công ty",
+        "description": "Sử dụng biến cho thông tin công ty như tên, phòng ban và phiên bản."
+      },
+      "tips": "Mẹo",
+      "tip1": "Tên biến",
+      "tip1Description": "Tên biến không thể chứa khoảng trắng. Sử dụng camelCase hoặc snake_case cho các biến nhiều từ.",
+      "tip2": "Phân biệt chữ hoa chữ thường",
+      "tip2Description": "Tên biến phân biệt chữ hoa chữ thường. Đảm bảo sử dụng cùng một kiểu chữ trong tài liệu của bạn.",
+      "tip3": "Phạm vi toàn cục",
+      "tip3Description": "Biến là toàn cục và có thể được sử dụng trong tất cả tài liệu của bạn. Thay đổi biến sẽ ảnh hưởng đến tất cả các tệp đang mở.",
+      "codeExample": "# Ví dụ: Markdown với biến\n\n## {{title}}\n\nTạo: {{date}}\nTác giả: {{author}}\n\n### Nội dung\n{{content}}\n\n---\n*Tài liệu này được tạo bởi {{company}}.*",
+      "localVariables": "Biến cục bộ",
+      "localVariablesDescription": "Bạn cũng có thể định nghĩa biến trong các tệp riêng lẻ bằng cách sử dụng nhận xét HTML. Các biến cục bộ này có ưu tiên hơn biến toàn cục.",
+      "localVariablesSyntax": "Cú pháp biến cục bộ",
+      "localVariablesSyntaxDescription": "Định nghĩa biến cục bộ ở đầu tệp Markdown của bạn bằng cú pháp sau:",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: Tiêu đề tài liệu của tôi -->\n<!-- @var author: Nguyễn Văn A -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\nTác giả: {{author}}\nNgày: {{date}}",
+      "priorityOrder": "Thứ tự ưu tiên biến",
+      "priorityOrderDescription": "Khi cùng một tên biến tồn tại trong cả phạm vi cục bộ và toàn cục, thứ tự ưu tiên sau được áp dụng:",
+      "priority1": "1. Biến cục bộ (được định nghĩa trong tệp)",
+      "priority2": "2. Biến toàn cục (được định nghĩa trong cài đặt)",
+      "priority3": "3. Văn bản gốc (nếu không tìm thấy biến)",
+      "localVsGlobal": "Biến cục bộ vs Biến toàn cục",
+      "localVsGlobalDescription": "Sử dụng biến cục bộ cho nội dung cụ thể của tệp và biến toàn cục cho nội dung chung trên nhiều tệp."
+    },
+    "features": {
+      "title": "Tính năng",
+      "description": "Bokuchi cung cấp nhiều tính năng mạnh mẽ để nâng cao trải nghiệm chỉnh sửa Markdown của bạn.",
+      "explorer": {
+        "title": "Trình khám phá (Cây thư mục)",
+        "description": "Duyệt và mở tệp trực tiếp từ thanh bên cây thư mục. Mở một thư mục để hiển thị cấu trúc thư mục và điều hướng nhanh giữa các tệp.",
+        "displayModes": "Chế độ hiển thị",
+        "persistent": "Luôn hiển thị",
+        "persistentDescription": "Bảng trình khám phá luôn được hiển thị như một phần của bố cục. Khi tab dọc được bật, nó hợp nhất thành một thanh bên duy nhất với thanh chia có thể thay đổi kích thước.",
+        "overlay": "Lớp phủ",
+        "overlayDescription": "Bảng trình khám phá trượt vào từ bên trái như một ngăn kéo tạm thời.",
+        "off": "Tắt",
+        "offDescription": "Bảng trình khám phá bị ẩn. Nhấp vào nút Trình khám phá trong tiêu đề để mở thư mục và kích hoạt nó.",
+        "highlights": "Tính năng chính",
+        "highlight1": "Tải chậm: Các thư mục con được tải theo yêu cầu khi mở rộng",
+        "highlight2": "Bộ lọc tệp: Chỉ hiển thị tệp Markdown hoặc tất cả tệp",
+        "highlight3": "Đánh dấu tệp đang hoạt động: Tệp đang mở hiện tại được đánh dấu trong cây",
+        "highlight4": "Thanh bên hợp nhất: Kết hợp với tab dọc trong một bảng duy nhất có thể thay đổi kích thước",
+        "shortcutDescription": "Bật/tắt bảng trình khám phá"
+      },
+      "outline": {
+        "title": "Dàn ý (Mục lục)",
+        "description": "Điều hướng cấu trúc tài liệu của bạn với bảng dàn ý hiển thị tất cả các tiêu đề. Nhấp vào bất kỳ tiêu đề nào để chuyển đến phần đó trong trình soạn thảo.",
+        "displayModes": "Chế độ hiển thị",
+        "persistent": "Luôn hiển thị",
+        "persistentDescription": "Bảng dàn ý luôn được hiển thị ở phía bên phải của trình soạn thảo.",
+        "overlay": "Lớp phủ",
+        "overlayDescription": "Bảng dàn ý trượt vào từ bên phải như một ngăn kéo tạm thời.",
+        "highlights": "Tính năng chính",
+        "highlight1": "Phát hiện tiêu đề tự động: Các tiêu đề (H1-H6) được trích xuất theo thời gian thực khi bạn gõ",
+        "highlight2": "Nhấp để điều hướng: Nhấp vào bất kỳ tiêu đề nào để cuộn trình soạn thảo đến vị trí đó",
+        "highlight3": "Phân cấp thụt lề: Các tiêu đề được hiển thị với thụt lề phản ánh cấp độ của chúng",
+        "shortcutDescription": "Bật/tắt bảng dàn ý"
+      },
+      "tableConversion": {
+        "title": "Dán với chuyển đổi bảng",
+        "description": "Tự động chuyển đổi bảng HTML sang định dạng Markdown khi dán từ bảng tính, trang web hoặc các nguồn khác.",
+        "modes": "Chế độ chuyển đổi",
+        "auto": "Tự động chuyển đổi",
+        "autoDescription": "Bảng được tự động chuyển đổi sang Markdown khi dán.",
+        "confirm": "Hỏi trước khi chuyển đổi",
+        "confirmDescription": "Hộp thoại xác nhận với bản xem trước được hiển thị trước khi chuyển đổi bảng.",
+        "off": "Không chuyển đổi",
+        "offDescription": "Bảng được dán dưới dạng văn bản thuần túy mà không chuyển đổi.",
+        "highlights": "Tính năng chính",
+        "highlight1": "Tự động phát hiện dữ liệu bảng HTML trong clipboard",
+        "highlight2": "Xem trước bảng Markdown đã chuyển đổi trước khi áp dụng",
+        "highlight3": "Sử dụng Shift+Cmd/Ctrl+V để dán dưới dạng văn bản thuần túy mà không chuyển đổi"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "Phím tắt",
+      "description": "Đây là tất cả các phím tắt có sẵn trong Bokuchi:",
+      "categories": {
+        "fileOperations": "Thao tác tệp",
+        "navigation": "Điều hướng",
+        "editing": "Chỉnh sửa",
+        "view": "Xem"
+      },
+      "shortcuts": {
+        "newFile": "Tệp mới",
+        "openFile": "Mở tệp",
+        "saveFile": "Lưu tệp",
+        "saveAs": "Lưu thành",
+        "recentFiles": "Mở tệp gần đây",
+        "nextTab": "Tab tiếp theo",
+        "previousTab": "Tab trước đó",
+        "settings": "Mở cài đặt",
+        "help": "Mở trợ giúp",
+        "rotateViewMode": "Xoay chế độ xem",
+        "splitView": "Chế độ chia đôi (2 cột)",
+        "editorOnly": "Chỉ trình soạn thảo",
+        "previewOnly": "Chỉ xem trước",
+        "zoomIn": "Phóng to",
+        "zoomOut": "Thu nhỏ",
+        "resetZoom": "Đặt lại zoom",
+        "toggleExplorer": "Bật/tắt trình khám phá",
+        "toggleOutline": "Bật/tắt dàn ý",
+        "search": "Tìm kiếm",
+        "searchAllTabs": "Tìm kiếm tất cả tab",
+        "replace": "Tìm kiếm và thay thế"
+      }
+    },
+    "tutorials": {
+      "title": "Hướng dẫn nhanh",
+      "description": "Bắt đầu với Bokuchi chỉ trong vài bước:",
+      "step1": {
+        "title": "Bước 1: Tạo tài liệu đầu tiên của bạn",
+        "description": "Bắt đầu viết ngay lập tức",
+        "instructions": [
+          "Nhấn ⌘N (Mac) hoặc Ctrl+N (Windows) để tạo tệp mới",
+          "Gõ tiêu đề đầu tiên của bạn: # Tài liệu đầu tiên của tôi",
+          "Thêm một số nội dung bên dưới tiêu đề",
+          "Xem bản xem trước cập nhật theo thời gian thực ở bên phải"
+        ]
+      },
+      "step2": {
+        "title": "Bước 2: Lưu công việc của bạn",
+        "description": "Giữ tài liệu của bạn an toàn",
+        "instructions": [
+          "Nhấn ⌘S (Mac) hoặc Ctrl+S (Windows) để lưu",
+          "Chọn vị trí và tên tệp cho tài liệu của bạn",
+          "Tệp của bạn sẽ xuất hiện trong Tệp gần đây để truy cập nhanh"
+        ]
+      },
+      "step3": {
+        "title": "Bước 3: Sử dụng biến cho nội dung động",
+        "description": "Làm cho tài liệu của bạn có thể tái sử dụng",
+        "instructions": [
+          "Mở Cài đặt (⌘, hoặc Ctrl+,)",
+          "Chuyển đến tab Biến toàn cục",
+          "Thêm một biến như 'author' với tên của bạn",
+          "Trong tài liệu của bạn, sử dụng {{author}} nơi bạn muốn tên của mình xuất hiện"
+        ]
+      },
+      "step4": {
+        "title": "Bước 4: Điều hướng hiệu quả",
+        "description": "Làm việc với nhiều tệp",
+        "instructions": [
+          "Nhấn ⌘R (Mac) hoặc Ctrl+R (Windows) để mở Tệp gần đây",
+          "Sử dụng Ctrl+Tab để chuyển đổi giữa các tab đang mở",
+          "Sử dụng Ctrl+Shift+Tab để chuyển đến tab trước đó"
+        ]
+      },
+      "tips": {
+        "title": "Mẹo chuyên nghiệp",
+        "tip1": "Sử dụng F1 bất cứ lúc nào để mở hệ thống trợ giúp này",
+        "tip2": "Thử các chủ đề khác nhau trong Cài đặt > Giao diện",
+        "tip3": "Sử dụng chế độ chia đôi để xem Markdown và bản xem trước của bạn cạnh nhau"
+      }
+    },
+    "starOnGitHub": "Gắn sao cho Bokuchi trên GitHub"
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "appearance": {
+      "title": "Giao diện",
+      "theme": "Chủ đề",
+      "themeDescription": "Nhấp vào thẻ để áp dụng chủ đề. Nhân bản bất kỳ chủ đề nào để tùy chỉnh màu sắc của riêng bạn.",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "Cài sẵn",
+      "customSection": "Chủ đề tùy chỉnh",
+      "customEmptyGuide": "Nhân bản bất kỳ chủ đề nào để tạo bộ màu của riêng bạn.",
+      "newTheme": "Chủ đề mới",
+      "basePickerTitle": "Chọn chủ đề cơ sở",
+      "duplicate": "Nhân bản",
+      "editTheme": "Chỉnh sửa",
+      "deleteTheme": "Xóa",
+      "deleteConfirmTitle": "Xóa chủ đề tùy chỉnh",
+      "deleteConfirmMessage": "Xóa \"{{name}}\"? Thao tác này không thể hoàn tác.",
+      "deleteConfirmActiveNote": "Chủ đề này hiện đang được áp dụng. Sau khi xóa, chủ đề Default sẽ được áp dụng.",
+      "copyName": "Bản sao của {{name}}",
+      "themeName": "Tên chủ đề",
+      "editorModeLight": "Sáng",
+      "editorModeDark": "Tối",
+      "editorModeDescription": "Khung soạn thảo sử dụng giao diện Sáng/Tối tích hợp của Monaco — các màu ở trên không ảnh hưởng đến nó.",
+      "resetToBase": "Đặt lại màu về chủ đề cơ sở ({{name}})",
+      "backToDefault": "Đặt lại về chủ đề Default",
+      "doneEditing": "Xong",
+      "contrastWarning": "Độ tương phản giữa chữ và nền thấp — chữ có thể khó đọc.",
+      "applied": "Đang áp dụng",
+      "colors": {
+        "backgroundDefault": "Nền",
+        "backgroundPaper": "Bề mặt",
+        "textPrimary": "Chữ",
+        "textSecondary": "Chữ phụ",
+        "primaryMain": "Màu chính",
+        "secondaryMain": "Màu phụ",
+        "divider": "Đường phân cách"
+      }
+    },
+    "globalVariables": {
+      "title": "Biến toàn cục",
+      "description": "Biến toàn cục có thể được sử dụng trong tất cả các tệp. Tham chiếu chúng trong các tệp Markdown như {{variableName}}.",
+      "addNewVariable": "Thêm biến mới",
+      "variableName": "Tên biến",
+      "variableNamePlaceholder": "ví dụ: title",
+      "value": "Giá trị",
+      "valuePlaceholder": "ví dụ: Tiêu đề tài liệu",
+      "existingVariables": "Biến hiện có",
+      "noVariables": "Không có biến toàn cục nào được đặt.",
+      "usageExample": "Sử dụng: {{variableName}}",
+      "exportSuccess": "Xuất biến thành công",
+      "exportError": "Lỗi khi xuất biến",
+      "importSuccess": "Nhập biến thành công",
+      "importError": "Lỗi khi nhập biến",
+      "errors": {
+        "nameRequired": "Vui lòng nhập tên biến.",
+        "noSpaces": "Tên biến không thể chứa khoảng trắng.",
+        "alreadyExists": "Tên biến này đã tồn tại."
+      }
+    },
+    "language": {
+      "title": "Ngôn ngữ",
+      "description": "Chọn ngôn ngữ cho giao diện ứng dụng.",
+      "selectLanguage": "Chọn ngôn ngữ",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "Bố cục tab",
+      "description": "Chọn cách hiển thị tab trong trình soạn thảo.",
+      "horizontal": "Tab ngang",
+      "vertical": "Tab dọc",
+      "horizontalDescription": "Tab được hiển thị ngang phía trên trình soạn thảo.",
+      "verticalDescription": "Tab được hiển thị dọc ở phía bên trái của trình soạn thảo.",
+      "closeButtonPosition": "Vị trí nút đóng",
+      "closeButtonPositionDescription": "Chọn vị trí hiển thị nút đóng và biểu tượng ghim trên tab.",
+      "closeButtonLeft": "Trái",
+      "closeButtonRight": "Phải",
+      "closeButtonLeftDescription": "Hiển thị nút đóng và biểu tượng ghim ở bên trái tab.",
+      "closeButtonRightDescription": "Hiển thị nút đóng và biểu tượng ghim ở bên phải tab.",
+      "newButtonPosition": "Vị trí nút Tab mới",
+      "newButtonPositionDescription": "Chọn nơi hiển thị nút tab mới (+) trong thanh bên tab dọc.",
+      "newButtonTop": "Trên cùng",
+      "newButtonTopDescription": "Cố định nút ở phía trên thanh bên.",
+      "newButtonBottom": "Dưới cùng",
+      "newButtonBottomDescription": "Đặt nút bên dưới tab cuối cùng; nút sẽ dính ở dưới cùng khi có quá nhiều tab."
+    },
+    "viewMode": {
+      "title": "Chế độ xem",
+      "description": "Chọn cách hiển thị trình soạn thảo và bản xem trước.",
+      "split": "Chế độ chia đôi",
+      "editor": "Chỉ trình soạn thảo",
+      "preview": "Chỉ xem trước",
+      "splitDescription": "Hiển thị trình soạn thảo và bản xem trước cạnh nhau.",
+      "editorDescription": "Chỉ hiển thị trình soạn thảo để tập trung viết.",
+      "previewDescription": "Chỉ hiển thị bản xem trước để đọc."
+    },
+    "editor": {
+      "title": "Trình soạn thảo",
+      "fontSize": "Kích thước phông chữ",
+      "fontSizeDescription": "Điều chỉnh kích thước phông chữ cho trình soạn thảo.",
+      "fontFamily": "Phông chữ trình soạn thảo",
+      "fontFamilyDescription": "Chọn phông chữ đã cài đặt cho trình soạn thảo. \"Mặc định\" dùng phông chữ monospace tiêu chuẩn.",
+      "previewFontFamily": "Phông chữ xem trước",
+      "previewFontFamilyDescription": "Chọn phông chữ cho nội dung xem trước và xuất HTML/PDF. Khối mã luôn dùng phông chữ monospace.",
+      "previewDirection": "Hướng văn bản xem trước",
+      "previewDirectionDescription": "Hướng văn bản cho phần xem trước và khi xuất HTML/PDF. \"Tự động\" nhận diện hướng từ nội dung. Khối mã luôn giữ hướng từ trái sang phải; bảng theo hướng của tài liệu.",
+      "fontFamilyDefault": "Mặc định",
+      "fontFamilyMonospaceOnly": "Chỉ phông chữ monospace",
+      "showLineNumbers": "Hiển thị số dòng",
+      "showLineNumbersDescription": "Hiển thị số dòng trong trình soạn thảo.",
+      "tabSize": "Kích thước tab",
+      "tabSizeDescription": "Số khoảng trắng cho thụt lề tab.",
+      "wordWrap": "Xuống dòng tự động",
+      "wordWrapDescription": "Xuống dòng tự động cho các dòng dài trong trình soạn thảo.",
+      "minimap": "Bản đồ thu nhỏ",
+      "minimapDescription": "Hiển thị bản đồ thu nhỏ của tài liệu.",
+      "showFormattingBar": "Thanh định dạng",
+      "showFormattingBarDescription": "Hiển thị thanh công cụ định dạng phía trên trình soạn thảo."
+    },
+    "interface": {
+      "title": "Giao diện",
+      "zoomLevel": "Mức zoom",
+      "zoomLevelDescription": "Điều chỉnh mức zoom cho giao diện.",
+      "outlineDisplayMode": "Bảng dàn ý",
+      "outlineDisplayModeDescription": "Chọn cách hiển thị bảng dàn ý.",
+      "outlineDisplayModePersistent": "Luôn hiển thị",
+      "outlineDisplayModePersistentDescription": "Bảng dàn ý luôn được hiển thị như một phần của bố cục.",
+      "outlineDisplayModeOverlay": "Lớp phủ",
+      "outlineDisplayModeOverlayDescription": "Bảng dàn ý trượt vào từ bên phải như một lớp phủ.",
+      "outlineDisplayModeOff": "Tắt",
+      "outlineDisplayModeOffDescription": "Bảng dàn ý vẫn bị ẩn cho đến khi bạn bật lại.",
+      "folderTreeDisplayMode": "Bảng điều khiển Explorer",
+      "folderTreeDisplayModeDescription": "Chọn cách hiển thị bảng điều khiển explorer (cây thư mục).",
+      "folderTreeDisplayModePersistent": "Luôn hiển thị",
+      "folderTreeDisplayModePersistentDescription": "Bảng điều khiển explorer luôn được hiển thị như một phần của bố cục.",
+      "folderTreeDisplayModeOverlay": "Lớp phủ",
+      "folderTreeDisplayModeOverlayDescription": "Bảng điều khiển explorer trượt vào từ bên trái dưới dạng lớp phủ.",
+      "folderTreeDisplayModeOff": "Tắt",
+      "folderTreeDisplayModeOffDescription": "Bảng điều khiển explorer bị ẩn.",
+      "folderTreeFileFilter": "Bộ lọc tệp Explorer",
+      "folderTreeFileFilterDescription": "Chọn tệp nào để hiển thị trong explorer.",
+      "folderTreeFileFilterMarkdown": "Chỉ tệp Markdown (.md, .txt)",
+      "folderTreeFileFilterAll": "Tất cả tệp",
+      "scrollSyncMode": "Đồng bộ cuộn (Chế độ chia đôi)",
+      "scrollSyncModeDescription": "Chọn cách trình soạn thảo và bảng xem trước cuộn cùng nhau trong chế độ chia đôi.",
+      "scrollSyncModeEditorToPreview": "Trình soạn thảo → Xem trước",
+      "scrollSyncModeEditorToPreviewDescription": "Cuộn trình soạn thảo sẽ cuộn xem trước. Cuộn xem trước không di chuyển trình soạn thảo.",
+      "scrollSyncModeBidirectional": "Hai chiều",
+      "scrollSyncModeBidirectionalDescription": "Cuộn ở một bảng sẽ đồng bộ cuộn bảng còn lại.",
+      "scrollSyncModeOff": "Tắt",
+      "scrollSyncModeOffDescription": "Mỗi bảng cuộn độc lập."
+    },
+    "advanced": {
+      "title": "Nâng cao",
+      "autoSave": "Tự động lưu",
+      "autoSaveDescription": "Tự động lưu các thay đổi.",
+      "showWhitespace": "Hiển thị khoảng trắng",
+      "showWhitespaceDescription": "Hiển thị các ký tự khoảng trắng trong trình soạn thảo.",
+      "tableConversion": "Chuyển đổi bảng",
+      "tableConversionDescription": "Chuyển đổi bảng HTML sang Markdown khi dán.",
+      "tableConversionAuto": "Tự động chuyển đổi",
+      "tableConversionConfirm": "Hỏi trước khi chuyển đổi",
+      "tableConversionOff": "Không chuyển đổi",
+      "tableLayout": "Bố cục bảng (Xem trước)",
+      "tableLayoutDescription": "Chọn cách xác định chiều rộng cột trong xem trước Markdown và HTML xuất ra.",
+      "tableLayoutEqual": "Chiều rộng cột bằng nhau",
+      "tableLayoutEqualDescription": "Tất cả cột có cùng chiều rộng và văn bản dài sẽ xuống dòng trong ô.",
+      "tableLayoutAutoWrap": "Theo nội dung (xuống dòng trong ô)",
+      "tableLayoutAutoWrapDescription": "Chiều rộng cột theo nội dung. Văn bản dài vẫn xuống dòng để bảng vừa với khung.",
+      "tableLayoutAutoScroll": "Theo nội dung (cuộn ngang)",
+      "tableLayoutAutoScrollDescription": "Chiều rộng cột theo nội dung. Bảng có thể vượt khung và cuộn ngang khi cần.",
+      "rendering": "Tiện ích mở rộng kết xuất",
+      "renderingDescription": "Bật hoặc tắt các tính năng kết xuất tùy chọn. Các tính năng bị tắt không tải thư viện, giữ cho trình soạn thảo nhẹ nhàng.",
+      "enableKatex": "KaTeX (Biểu thức toán học)",
+      "enableKatexDescription": "Kết xuất biểu thức toán học sử dụng cú pháp $...$ (nội tuyến) và $$...$$ (khối).",
+      "enableMermaid": "Mermaid (Sơ đồ)",
+      "enableMermaidDescription": "Kết xuất sơ đồ từ các khối mã ```mermaid (lưu đồ, sơ đồ tuần tự, v.v.).",
+      "enablePlantUml": "PlantUML (Sơ đồ)",
+      "enablePlantUmlDescription": "Hiển thị sơ đồ từ các khối mã ```plantuml, ```puml và ```uml. Hoạt động ngoại tuyến, không cần Java.",
+      "importExport": "Nhập/Xuất cài đặt",
+      "exportSettings": "Xuất cài đặt",
+      "importSettings": "Nhập cài đặt",
+      "resetSettings": "Đặt lại cài đặt",
+      "resetConfirm": "Bạn có chắc chắn muốn đặt lại tất cả cài đặt về mặc định không? Hành động này không thể hoàn tác.",
+      "exportSuccess": "Xuất cài đặt thành công",
+      "exportError": "Không thể xuất cài đặt",
+      "importSuccess": "Nhập cài đặt thành công",
+      "importError": "Không thể nhập cài đặt",
+      "resetSuccess": "Đặt lại cài đặt thành công",
+      "resetError": "Không thể đặt lại cài đặt",
+      "enableMarp": "Marp (Trình chiếu)",
+      "enableMarpDescription": "Xem trước slide Markdown có marp: true dưới dạng trình chiếu.",
+      "enableEmoji": "Mã tắt biểu tượng cảm xúc",
+      "enableEmojiDescription": "Chuyển mã tắt biểu tượng cảm xúc GitHub như :rocket: thành biểu tượng cảm xúc (🚀).",
+      "marpThemeFolder": "Thư mục giao diện Marp",
+      "marpThemeFolderDescription": "Đăng ký giao diện Marp tùy chỉnh từ một thư mục chứa các tệp CSS. Mỗi tệp có tiêu đề /* @theme name */ sẽ có thể được chọn trong slide thông qua chỉ thị theme:.",
+      "marpThemeFolderBrowse": "Chọn thư mục…",
+      "marpThemeFolderReload": "Tải lại",
+      "marpThemeFolderClear": "Xóa",
+      "marpThemeFolderNone": "Chưa chọn thư mục.",
+      "marpThemeFolderScanning": "Đang quét…",
+      "marpThemeFolderDetected": "Giao diện đã phát hiện",
+      "marpThemeFolderEmpty": "Không tìm thấy giao diện nào có tiêu đề @theme.",
+      "marpThemeFolderIgnored": "Đã bỏ qua (thiếu tiêu đề @theme)"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "Tải tệp thành công",
+    "fileLoadFailed": "Không thể tải tệp",
+    "fileSaved": "Lưu tệp thành công",
+    "fileSaveFailed": "Không thể lưu tệp",
+    "fileNotFound": "Không tìm thấy tệp.",
+    "closeTab": "Đóng tab",
+    "noMarkdownFiles": "Vui lòng thả tệp Markdown (.md hoặc .markdown)",
+    "dropMarkdownFile": "Thả tệp Markdown vào đây",
+    "noActiveTab": "Không có tab hoạt động để lưu. Vui lòng mở tệp trước."
+  },
+  "imageInsert": {
+    "saveFirst": "Hãy lưu tài liệu trước để chèn hình ảnh bằng đường dẫn tương đối",
+    "inserted": "Đã chèn hình ảnh",
+    "insertedMultiple": "Đã chèn {{count}} hình ảnh",
+    "failed": "Không thể chèn hình ảnh",
+    "dropHere": "Thả hình ảnh vào đây"
+  },
+  "dialogs": {
+    "saveChanges": "Lưu thay đổi trước khi đóng?",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> có thay đổi chưa được lưu. Bạn có muốn lưu không?",
+    "confirmClose": "Bạn có chắc chắn muốn đóng tab này không?",
+    "fileChanged": {
+      "title": "Tệp đã được thay đổi",
+      "message": "Tệp \"{{fileName}}\" đã được sửa đổi từ bên ngoài.",
+      "question": "Bạn có muốn tải lại tệp này không?",
+      "reloadDescription": "• Có: Tải nội dung tệp mới nhất (các chỉnh sửa hiện tại sẽ bị mất)",
+      "keepDescription": "• Không: Giữ các chỉnh sửa hiện tại",
+      "yes": "Có",
+      "no": "Không"
+    },
+    "update": {
+      "title": "Có bản cập nhật",
+      "newVersion": "Phiên bản {{version}} đã có sẵn",
+      "releaseNotes": "Ghi chú phát hành",
+      "downloading": "Đang tải xuống bản cập nhật...",
+      "installing": "Đang cài đặt bản cập nhật...",
+      "updateNow": "Cập nhật ngay",
+      "later": "Để sau",
+      "upToDate": "Bạn đang sử dụng phiên bản mới nhất",
+      "checkFailed": "Không thể kiểm tra cập nhật"
+    }
+  },
+  "statusBar": {
+    "line": "Dòng",
+    "column": "Cột",
+    "characters": "ký tự",
+    "selected": "đã chọn",
+    "saved": "Đã lưu",
+    "words": "từ",
+    "wordWrap": "Ngắt dòng",
+    "autoSave": "Tự động lưu",
+    "on": "Bật",
+    "off": "Tắt"
+  },
+  "zoom": {
+    "maxLimitReached": "Đã đạt mức zoom tối đa ({{maxZoom}}%)",
+    "minLimitReached": "Đã đạt mức zoom tối thiểu ({{minZoom}}%)"
+  },
+  "tooltips": {
+    "zoomOut": "Thu nhỏ (Cmd + -)",
+    "zoomIn": "Phóng to (Cmd + Shift + +)",
+    "resetZoom": "Đặt lại zoom (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "In đậm",
+    "italic": "In nghiêng",
+    "heading": "Tiêu đề",
+    "heading1": "Tiêu đề 1",
+    "heading2": "Tiêu đề 2",
+    "heading3": "Tiêu đề 3",
+    "unorderedList": "Danh sách không thứ tự",
+    "orderedList": "Danh sách có thứ tự",
+    "checkList": "Danh sách kiểm tra",
+    "link": "Liên kết",
+    "image": "Hình ảnh",
+    "codeBlock": "Khối mã",
+    "quote": "Trích dẫn",
+    "horizontalRule": "Đường kẻ ngang",
+    "table": "Bảng",
+    "formatTable": "Định dạng bảng",
+    "strikethrough": "Gạch ngang"
+  },
+  "outline": {
+    "title": "Dàn ý",
+    "noHeadings": "Không tìm thấy tiêu đề",
+    "toggleOutline": "Chuyển đổi dàn ý (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "Trình khám phá",
+    "openFolder": "Mở thư mục",
+    "closeFolder": "Đóng thư mục",
+    "refresh": "Làm mới",
+    "noFolderOpen": "Chưa mở thư mục nào",
+    "emptyFolder": "Thư mục này trống",
+    "toggleExplorer": "Bật/tắt trình khám phá (Ctrl+Shift+E)",
+    "rename": "Đổi tên",
+    "renameTitle": "Đổi tên tệp",
+    "renameConfirm": "Đổi tên",
+    "renameSuccess": "Đổi tên tệp thành công",
+    "renameFailed": "Đổi tên tệp thất bại",
+    "renameErrorEmpty": "Tên tệp không được để trống",
+    "renameErrorInvalidChar": "Tên tệp không được chứa / hoặc \\"
+  },
+  "easterEgg": {
+    "lateNightMessage": "Khuya rồi? Hãy nghỉ ngơi một chút nhé."
+  },
+  "tableConversion": {
+    "dialogTitle": "Chuyển đổi bảng sang Markdown",
+    "dialogMessage": "Đã phát hiện bảng trong clipboard. Bạn có muốn chuyển đổi nó sang định dạng Markdown không?",
+    "previewTitle": "Xem trước:",
+    "dialogNote": "Bạn có thể sử dụng Shift + Cmd/Ctrl + V để dán dưới dạng văn bản thuần túy mà không cần chuyển đổi.",
+    "cancel": "Hủy",
+    "convert": "Chuyển đổi",
+    "convertWithoutAsking": "Chuyển đổi mà không hỏi trong tương lai",
+    "conversionSuccess": "Bảng đã được chuyển đổi sang Markdown thành công",
+    "noTableDetected": "Không phát hiện bảng nào trong dữ liệu clipboard"
+  },
+  "search": {
+    "searchAllTabs": "Tìm kiếm tất cả các tab"
+  },
+  "tabs": {
+    "copyFilePath": "Sao chép đường dẫn tệp",
+    "copyFileName": "Sao chép tên tệp",
+    "revealInFinder": "Hiển thị trong Finder",
+    "revealInFileExplorer": "Hiển thị trong File Explorer",
+    "openContainingFolder": "Mở thư mục chứa tệp",
+    "revealFailed": "Không thể mở vị trí tệp",
+    "pinTab": "Ghim tab",
+    "unpinTab": "Bỏ ghim tab",
+    "closeTab": "Đóng tab",
+    "closeOtherTabs": "Đóng các tab khác",
+    "closeTabsToRight": "Đóng các tab bên phải",
+    "closeTabsBelow": "Đóng các tab bên dưới",
+    "closeAllTabs": "Đóng tất cả tab",
+    "pathCopied": "Đã sao chép đường dẫn vào clipboard",
+    "fileNameCopied": "Đã sao chép tên tệp vào clipboard",
+    "copyFailed": "Không thể sao chép vào clipboard"
+  },
+  "whatsNew": {
+    "title": "Có gì mới",
+    "gotIt": "Đã hiểu",
+    "type": {
+      "feature": "Tính năng",
+      "fix": "Sửa lỗi",
+      "improvement": "Cải tiến"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "Sơ đồ PlantUML",
+        "description": "Các khối mã ```plantuml, ```puml và ```uml nay được hiển thị dưới dạng sơ đồ trong phần xem trước, trang chiếu Marp và khi xuất HTML/PDF, hoàn toàn ngoại tuyến. Mặc định tắt; bật trong Cài đặt > Nâng cao > Tiện ích mở rộng kết xuất."
+      },
+      "tableColumnWrapping": {
+        "title": "Cải thiện ngắt dòng cột trong bảng",
+        "description": "Trong bảng có một cột văn bản dài, các cột ngắn như số issue hay mức ưu tiên không còn bị ngắt thành mỗi dòng một ký tự. Chúng giữ nguyên độ rộng một dòng, trong phần xem trước và khi xuất HTML/PDF."
+      },
+      "nestedTaskLists": {
+        "title": "Danh sách công việc lồng nhau",
+        "description": "Hộp kiểm có mục con từng bị mờ và không bấm được, và bấm vào mục lồng nhau có thể chuyển nhầm dòng. Nay mọi cấp đều là hộp kiểm bấm được và chỉ chuyển đúng dòng của nó."
+      },
+      "pdfDiagramTheme": {
+        "title": "Sửa lỗi sơ đồ Mermaid bị tối khi xuất PDF",
+        "description": "Đã sửa lỗi khi ứng dụng ở chế độ tối, sơ đồ Mermaid được xuất ra PDF với chủ đề tối dù nền PDF là màu trắng. Nay sơ đồ trong PDF luôn được kết xuất với chủ đề sáng."
+      },
+      "searchShortcutFocus": {
+        "title": "Phím tắt tìm kiếm đưa tiêu điểm về bảng tìm kiếm",
+        "description": "Nhấn Ctrl/Cmd+F khi bảng tìm kiếm đã mở nay đưa tiêu điểm về ô tìm kiếm và chọn từ khóa hiện tại. Ctrl/Cmd+H mở rộng hàng thay thế."
+      },
+      "libraryUpdates": {
+        "title": "Cập nhật thư viện",
+        "description": "Đã cập nhật các thư viện bên trong, bao gồm KaTeX, React, Tauri và DOMPurify, để tăng độ ổn định và bảo mật."
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "Bạn thích Bokuchi chứ?",
+    "body": "Bokuchi là mã nguồn mở. Nếu nó hữu ích với bạn, một ngôi sao trên GitHub sẽ giúp người khác tìm thấy nó.",
+    "star": "Gắn sao trên GitHub",
+    "later": "Để sau",
+    "never": "Không hiển thị lại",
+    "close": "Đóng"
+  },
+  "milestone": {
+    "close": "Cảm ơn bạn",
+    "thankYou": {
+      "title": "Bokuchi 1.0.0 đã ra mắt",
+      "body1": "Cảm ơn bạn rất nhiều vì đã luôn sử dụng Bokuchi.",
+      "body2": "Nhờ những lượt tải xuống, các báo cáo lỗi và pull request của mọi người, Bokuchi đã phát triển được đến ngày hôm nay.",
+      "body3": "Chúng tôi sẽ tiếp tục cải thiện, và sự ủng hộ bền bỉ của bạn có ý nghĩa vô cùng lớn đối với chúng tôi.",
+      "body4": "Chúng tôi sẽ rất vui nếu bạn giới thiệu Bokuchi đến đồng nghiệp và bạn bè của mình.",
+      "body5": "Xin chân thành cảm ơn và rất mong tiếp tục nhận được sự ủng hộ của bạn."
+    }
+  },
+  "preview": {
+    "presentation": "Trình chiếu",
+    "previousSlide": "Slide trước",
+    "nextSlide": "Slide tiếp theo",
+    "reloadThemes": "Tải lại giao diện",
+    "copyCode": "Sao chép mã",
+    "codeCopied": "Đã sao chép!",
+    "textDirection": "Hướng văn bản",
+    "directionAuto": "Tự động",
+    "directionLtr": "Trái sang phải",
+    "directionRtl": "Phải sang trái",
+    "slideCounter": "Slide {{current}} / {{total}}"
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "Chế độ tập trung Rin",
+    "exit": "Thoát Rin (Esc)",
+    "toggleWidth": "Chuyển đổi chiều rộng trình soạn thảo"
+  },
+  "tabSidebar": {
+    "pin": "Ghim thanh bên",
+    "unpin": "Bỏ ghim thanh bên"
+  }
+}

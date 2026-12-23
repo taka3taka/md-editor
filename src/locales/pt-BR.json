@@ -1,0 +1,698 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "Carregando...",
+    "noTabsOpen": "Nenhuma aba aberta. Crie uma nova aba para começar."
+  },
+  "emptyState": {
+    "recentFiles": "Arquivos recentes",
+    "newFile": "Novo arquivo",
+    "openFile": "Abrir arquivo"
+  },
+  "game": {
+    "tagline": "Digite as palavras Markdown que caem para abatê-las antes que toquem o chão."
+  },
+  "buttons": {
+    "open": "Abrir",
+    "save": "Salvar",
+    "saveAs": "Salvar como",
+    "saveWithVariables": "Salvar com variáveis aplicadas",
+    "settings": "Configurações",
+    "newFile": "Novo arquivo",
+    "openFile": "Abrir arquivo",
+    "add": "Adicionar",
+    "delete": "Excluir",
+    "close": "Fechar",
+    "cancel": "Cancelar",
+    "dontSave": "Não Salvar",
+    "reset": "Redefinir",
+    "splitView": "Visualização dividida",
+    "editorOnly": "Apenas editor",
+    "previewOnly": "Apenas visualização",
+    "import": "Importar",
+    "export": "Exportar"
+  },
+  "recentFiles": {
+    "title": "Arquivos recentes",
+    "dialogTitle": "Arquivos recentes",
+    "searchPlaceholder": "Pesquisar por nome de arquivo ou caminho...",
+    "noResults": "Nenhum resultado encontrado",
+    "noFiles": "Nenhum arquivo recente",
+    "copyPath": "Copiar caminho",
+    "removeFromRecent": "Remover dos arquivos recentes",
+    "pathCopied": "Caminho copiado para a área de transferência",
+    "removedFromRecent": "Removido dos arquivos recentes",
+    "fileNotFound": "Arquivo não encontrado",
+    "loadFailed": "Falha ao carregar arquivo",
+    "removeFailed": "Falha ao remover",
+    "copyFailed": "Falha ao copiar caminho"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "Ajuda",
+    "gettingStarted": {
+      "title": "Primeiros passos",
+      "basicUsage": "Uso básico",
+      "basicUsageDescription": "Bokuchi é um poderoso editor Markdown com visualização em tempo real. Você pode escrever conteúdo Markdown no editor e ver o resultado renderizado instantaneamente no painel de visualização.",
+      "fileOperations": "Operações de arquivo",
+      "newFile": "Novo arquivo",
+      "newFileDescription": "Crie um novo arquivo vazio para começar a escrever.",
+      "openFile": "Abrir arquivo",
+      "openFileDescription": "Abra um arquivo Markdown existente do seu computador.",
+      "saveFile": "Salvar arquivo",
+      "saveFileDescription": "Salve o arquivo atual no disco.",
+      "viewModes": "Modos de visualização",
+      "splitView": "Visualização dividida",
+      "splitViewDescription": "Mostre o editor e a visualização lado a lado para edição e revisão fáceis.",
+      "editorOnly": "Apenas editor",
+      "editorOnlyDescription": "Foque na escrita com apenas o editor visível.",
+      "previewOnly": "Apenas visualização",
+      "previewOnlyDescription": "Visualize o resultado renderizado em tela cheia."
+    },
+    "variables": {
+      "title": "Variáveis",
+      "description": "As variáveis permitem que você use conteúdo dinâmico em seus arquivos Markdown. Você pode definir variáveis nas configurações e referenciá-las em seus documentos usando a sintaxe {{variableName}}.",
+      "howToUse": "Como usar variáveis",
+      "howToUseDescription": "Para usar variáveis em seus arquivos Markdown, simplesmente envolva o nome da variável em chaves duplas. A variável será substituída por seu valor quando o documento for renderizado.",
+      "settingUp": "Configurando variáveis",
+      "settingUpDescription": "Siga estes passos para configurar e usar variáveis:",
+      "step1": "1. Abrir configurações",
+      "step1Description": "Clique no botão do menu e selecione 'Configurações' para abrir o diálogo de configurações.",
+      "step2": "2. Adicionar variáveis",
+      "step2Description": "Na seção 'Variáveis Globais', adicione nomes de variáveis e seus valores correspondentes.",
+      "step3": "3. Usar em documentos",
+      "step3Description": "Referencie variáveis em seus arquivos Markdown usando a sintaxe {{variableName}}.",
+      "examples": "Exemplos",
+      "example1": {
+        "title": "Modelo de documento",
+        "description": "Use variáveis para metadados de documento como título, data e autor."
+      },
+      "example2": {
+        "title": "Modelo de empresa",
+        "description": "Use variáveis para informações da empresa como nome, departamento e versão."
+      },
+      "tips": "Dicas",
+      "tip1": "Nomes de variáveis",
+      "tip1Description": "Nomes de variáveis não podem conter espaços. Use camelCase ou snake_case para variáveis de múltiplas palavras.",
+      "tip2": "Sensibilidade a maiúsculas",
+      "tip2Description": "Nomes de variáveis são sensíveis a maiúsculas. Certifique-se de usar exatamente o mesmo caso em seus documentos.",
+      "tip3": "Escopo global",
+      "tip3Description": "As variáveis são globais e podem ser usadas em todos os seus documentos. Mudanças nas variáveis afetam todos os arquivos abertos.",
+      "codeExample": "# Exemplo: Markdown com variáveis\n\n## {{title}}\n\nCriado: {{date}}\nAutor: {{author}}\n\n### Conteúdo\n{{content}}\n\n---\n*Este documento foi criado por {{company}}.*",
+      "localVariables": "Variáveis locais",
+      "localVariablesDescription": "Você também pode definir variáveis dentro de arquivos individuais usando comentários HTML. Essas variáveis locais têm precedência sobre as variáveis globais.",
+      "localVariablesSyntax": "Sintaxe de variáveis locais",
+      "localVariablesSyntaxDescription": "Defina variáveis locais no início do seu arquivo Markdown usando a seguinte sintaxe:",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: Meu Título de Documento -->\n<!-- @var author: João Silva -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\nAutor: {{author}}\nData: {{date}}",
+      "priorityOrder": "Ordem de prioridade das variáveis",
+      "priorityOrderDescription": "Quando o mesmo nome de variável existe tanto no escopo local quanto global, a seguinte ordem de prioridade se aplica:",
+      "priority1": "1. Variáveis locais (definidas no arquivo)",
+      "priority2": "2. Variáveis globais (definidas nas configurações)",
+      "priority3": "3. Texto original (se a variável não for encontrada)",
+      "localVsGlobal": "Variáveis locais vs globais",
+      "localVsGlobalDescription": "Use variáveis locais para conteúdo específico do arquivo e variáveis globais para conteúdo comum em múltiplos arquivos."
+    },
+    "features": {
+      "title": "Funcionalidades",
+      "description": "O Bokuchi oferece diversas funcionalidades poderosas para aprimorar sua experiência de edição Markdown.",
+      "explorer": {
+        "title": "Explorador (Árvore de pastas)",
+        "description": "Navegue e abra arquivos diretamente pela barra lateral da árvore de pastas. Abra uma pasta para exibir sua estrutura de diretórios e navegar rapidamente entre os arquivos.",
+        "displayModes": "Modos de exibição",
+        "persistent": "Sempre visível",
+        "persistentDescription": "O painel do explorador é sempre mostrado como parte do layout. Quando as abas verticais estão ativadas, ele se mescla em uma única barra lateral com um divisor redimensionável.",
+        "overlay": "Sobreposição",
+        "overlayDescription": "O painel do explorador desliza da esquerda como uma gaveta temporária.",
+        "off": "Desativado",
+        "offDescription": "O painel do explorador está oculto. Clique no botão Explorador no cabeçalho para abrir uma pasta e ativá-lo.",
+        "highlights": "Recursos principais",
+        "highlight1": "Carregamento sob demanda: Subdiretórios são carregados quando expandidos",
+        "highlight2": "Filtro de arquivos: Mostrar apenas arquivos Markdown ou todos os arquivos",
+        "highlight3": "Destaque do arquivo ativo: O arquivo aberto atualmente é destacado na árvore",
+        "highlight4": "Barra lateral mesclada: Combina com abas verticais em um único painel redimensionável",
+        "shortcutDescription": "Alternar o painel do explorador"
+      },
+      "outline": {
+        "title": "Esboço (Sumário)",
+        "description": "Navegue pela estrutura do seu documento com um painel de esboço que exibe todos os cabeçalhos. Clique em qualquer cabeçalho para ir até essa seção no editor.",
+        "displayModes": "Modos de exibição",
+        "persistent": "Sempre visível",
+        "persistentDescription": "O painel de esboço é sempre mostrado no lado direito do editor.",
+        "overlay": "Sobreposição",
+        "overlayDescription": "O painel de esboço desliza da direita como uma gaveta temporária.",
+        "highlights": "Recursos principais",
+        "highlight1": "Detecção automática de cabeçalhos: Cabeçalhos (H1-H6) são extraídos em tempo real enquanto você digita",
+        "highlight2": "Clique para navegar: Clique em qualquer cabeçalho para rolar o editor até essa posição",
+        "highlight3": "Hierarquia recuada: Os cabeçalhos são exibidos com recuo refletindo seu nível",
+        "shortcutDescription": "Alternar o painel de esboço"
+      },
+      "tableConversion": {
+        "title": "Colagem com conversão de tabela",
+        "description": "Converta automaticamente tabelas HTML para o formato Markdown ao colar de planilhas, páginas web ou outras fontes.",
+        "modes": "Modos de conversão",
+        "auto": "Conversão automática",
+        "autoDescription": "As tabelas são convertidas automaticamente para Markdown ao colar.",
+        "confirm": "Perguntar antes de converter",
+        "confirmDescription": "Um diálogo de confirmação com visualização é mostrado antes de converter a tabela.",
+        "off": "Não converter",
+        "offDescription": "As tabelas são coladas como texto simples sem conversão.",
+        "highlights": "Recursos principais",
+        "highlight1": "Detecta automaticamente dados de tabela HTML na área de transferência",
+        "highlight2": "Visualize a tabela Markdown convertida antes de aplicar",
+        "highlight3": "Use Shift+Cmd/Ctrl+V para colar como texto simples sem conversão"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "Atalhos de teclado",
+      "description": "Aqui estão todos os atalhos de teclado disponíveis no Bokuchi:",
+      "categories": {
+        "fileOperations": "Operações de arquivo",
+        "navigation": "Navegação",
+        "editing": "Edição",
+        "view": "Visualização"
+      },
+      "shortcuts": {
+        "newFile": "Novo arquivo",
+        "openFile": "Abrir arquivo",
+        "saveFile": "Salvar arquivo",
+        "saveAs": "Salvar como",
+        "recentFiles": "Abrir arquivos recentes",
+        "nextTab": "Próxima aba",
+        "previousTab": "Aba anterior",
+        "settings": "Abrir configurações",
+        "help": "Abrir ajuda",
+        "rotateViewMode": "Alternar modo de visualização",
+        "splitView": "Visualização dividida (2 colunas)",
+        "editorOnly": "Apenas editor",
+        "previewOnly": "Apenas visualização",
+        "zoomIn": "Aumentar zoom",
+        "zoomOut": "Diminuir zoom",
+        "resetZoom": "Redefinir zoom",
+        "toggleExplorer": "Alternar explorador",
+        "toggleOutline": "Alternar esboço",
+        "search": "Pesquisar",
+        "searchAllTabs": "Pesquisar em todas as abas",
+        "replace": "Pesquisar e substituir"
+      }
+    },
+    "tutorials": {
+      "title": "Guia de início rápido",
+      "description": "Comece com o Bokuchi em apenas alguns passos:",
+      "step1": {
+        "title": "Passo 1: Crie seu primeiro documento",
+        "description": "Comece a escrever imediatamente",
+        "instructions": [
+          "Pressione ⌘N (Mac) ou Ctrl+N (Windows) para criar um novo arquivo",
+          "Digite seu primeiro cabeçalho: # Meu Primeiro Documento",
+          "Adicione algum conteúdo abaixo do cabeçalho",
+          "Observe a visualização atualizar em tempo real à direita"
+        ]
+      },
+      "step2": {
+        "title": "Passo 2: Salve seu trabalho",
+        "description": "Mantenha seus documentos seguros",
+        "instructions": [
+          "Pressione ⌘S (Mac) ou Ctrl+S (Windows) para salvar",
+          "Escolha um local e nome de arquivo para seu documento",
+          "Seu arquivo aparecerá em Arquivos Recentes para acesso rápido"
+        ]
+      },
+      "step3": {
+        "title": "Passo 3: Use variáveis para conteúdo dinâmico",
+        "description": "Torne seus documentos reutilizáveis",
+        "instructions": [
+          "Abra Configurações (⌘, ou Ctrl+,)",
+          "Vá para a aba Variáveis Globais",
+          "Adicione uma variável como 'author' com seu nome",
+          "Em seu documento, use {{author}} onde quiser que seu nome apareça"
+        ]
+      },
+      "step4": {
+        "title": "Passo 4: Navegue eficientemente",
+        "description": "Trabalhe com múltiplos arquivos",
+        "instructions": [
+          "Pressione ⌘R (Mac) ou Ctrl+R (Windows) para abrir Arquivos Recentes",
+          "Use Ctrl+Tab para alternar entre abas abertas",
+          "Use Ctrl+Shift+Tab para ir para a aba anterior"
+        ]
+      },
+      "tips": {
+        "title": "Dicas profissionais",
+        "tip1": "Use F1 a qualquer momento para abrir este sistema de ajuda",
+        "tip2": "Experimente diferentes temas em Configurações > Aparência",
+        "tip3": "Use a visualização dividida para ver seu Markdown e visualização lado a lado"
+      }
+    },
+    "starOnGitHub": "Dar uma estrela ao Bokuchi no GitHub"
+  },
+  "settings": {
+    "title": "Configurações",
+    "appearance": {
+      "title": "Aparência",
+      "theme": "Tema",
+      "themeDescription": "Clique em um cartão para aplicar um tema. Duplique qualquer tema para personalizar suas próprias cores.",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "Predefinições",
+      "customSection": "Temas personalizados",
+      "customEmptyGuide": "Duplique qualquer tema para criar seu próprio conjunto de cores.",
+      "newTheme": "Novo tema",
+      "basePickerTitle": "Escolha um tema base",
+      "duplicate": "Duplicar",
+      "editTheme": "Editar",
+      "deleteTheme": "Excluir",
+      "deleteConfirmTitle": "Excluir tema personalizado",
+      "deleteConfirmMessage": "Excluir \"{{name}}\"? Esta ação não pode ser desfeita.",
+      "deleteConfirmActiveNote": "Este tema está aplicado no momento. Após a exclusão, o tema Default será aplicado.",
+      "copyName": "Cópia de {{name}}",
+      "themeName": "Nome do tema",
+      "editorModeLight": "Claro",
+      "editorModeDark": "Escuro",
+      "editorModeDescription": "O painel do editor usa o estilo claro/escuro integrado do Monaco — as cores acima não o afetam.",
+      "resetToBase": "Redefinir cores para a base ({{name}})",
+      "backToDefault": "Redefinir para o tema Default",
+      "doneEditing": "Concluído",
+      "contrastWarning": "Baixo contraste entre o texto e o fundo — o texto pode ficar difícil de ler.",
+      "applied": "Aplicado",
+      "colors": {
+        "backgroundDefault": "Fundo",
+        "backgroundPaper": "Superfície",
+        "textPrimary": "Texto",
+        "textSecondary": "Texto secundário",
+        "primaryMain": "Primária",
+        "secondaryMain": "Secundária",
+        "divider": "Divisor"
+      }
+    },
+    "globalVariables": {
+      "title": "Variáveis globais",
+      "description": "As variáveis globais podem ser usadas em todos os arquivos. Referencie-as em arquivos Markdown como {{variableName}}.",
+      "addNewVariable": "Adicionar nova variável",
+      "variableName": "Nome da variável",
+      "variableNamePlaceholder": "ex.: título",
+      "value": "Valor",
+      "valuePlaceholder": "ex.: Título do documento",
+      "existingVariables": "Variáveis existentes",
+      "noVariables": "Nenhuma variável global está definida.",
+      "usageExample": "Uso: {{variableName}}",
+      "exportSuccess": "Variáveis exportadas com sucesso",
+      "exportError": "Falha ao exportar variáveis",
+      "importSuccess": "Variáveis importadas com sucesso",
+      "importError": "Falha ao importar variáveis",
+      "errors": {
+        "nameRequired": "Por favor, insira um nome de variável.",
+        "noSpaces": "Nomes de variáveis não podem conter espaços.",
+        "alreadyExists": "Este nome de variável já existe."
+      }
+    },
+    "language": {
+      "title": "Idioma",
+      "description": "Selecione o idioma para a interface da aplicação.",
+      "selectLanguage": "Selecionar idioma",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "Layout das abas",
+      "description": "Escolha como as abas são exibidas no editor.",
+      "horizontal": "Abas horizontais",
+      "vertical": "Abas verticais",
+      "horizontalDescription": "As abas são exibidas horizontalmente acima do editor.",
+      "verticalDescription": "As abas são exibidas verticalmente no lado esquerdo do editor.",
+      "closeButtonPosition": "Posição do botão de fechar",
+      "closeButtonPositionDescription": "Escolha onde exibir o botão de fechar e o ícone de fixar nas abas.",
+      "closeButtonLeft": "Esquerda",
+      "closeButtonRight": "Direita",
+      "closeButtonLeftDescription": "Exibir o botão de fechar e o ícone de fixar no lado esquerdo da aba.",
+      "closeButtonRightDescription": "Exibir o botão de fechar e o ícone de fixar no lado direito da aba.",
+      "newButtonPosition": "Posição do botão de nova aba",
+      "newButtonPositionDescription": "Escolha onde o botão de nova aba (+) aparece na barra lateral de abas vertical.",
+      "newButtonTop": "Topo",
+      "newButtonTopDescription": "Fixar o botão no topo da barra lateral.",
+      "newButtonBottom": "Base",
+      "newButtonBottomDescription": "Coloca o botão abaixo da última aba; ele fica fixo na parte inferior quando há muitas abas."
+    },
+    "viewMode": {
+      "title": "Modo de visualização",
+      "description": "Escolha como o editor e a visualização são exibidos.",
+      "split": "Visualização dividida",
+      "editor": "Apenas editor",
+      "preview": "Apenas visualização",
+      "splitDescription": "Mostre o editor e a visualização lado a lado.",
+      "editorDescription": "Mostre apenas o editor para escrita focada.",
+      "previewDescription": "Mostre apenas a visualização para leitura."
+    },
+    "editor": {
+      "title": "Editor",
+      "fontSize": "Tamanho da fonte",
+      "fontSizeDescription": "Ajuste o tamanho da fonte para o editor.",
+      "fontFamily": "Fonte do editor",
+      "fontFamilyDescription": "Escolha uma fonte instalada para o editor. \"Padrão\" usa a fonte monoespaçada padrão.",
+      "previewFontFamily": "Fonte da visualização",
+      "previewFontFamilyDescription": "Escolha uma fonte para o texto da visualização e a exportação HTML/PDF. Blocos de código sempre usam fonte monoespaçada.",
+      "previewDirection": "Direção do texto da visualização",
+      "previewDirectionDescription": "Direção do texto para a visualização e a exportação em HTML/PDF. \"Automática\" detecta a direção a partir do conteúdo. Blocos de código sempre permanecem da esquerda para a direita; as tabelas seguem a direção do documento.",
+      "fontFamilyDefault": "Padrão",
+      "fontFamilyMonospaceOnly": "Somente fontes monoespaçadas",
+      "showLineNumbers": "Mostrar números de linha",
+      "showLineNumbersDescription": "Exiba números de linha no editor.",
+      "tabSize": "Tamanho da tabulação",
+      "tabSizeDescription": "Número de espaços para indentação de tabulação.",
+      "wordWrap": "Quebra de linha",
+      "wordWrapDescription": "Quebre linhas longas no editor.",
+      "minimap": "Minimapa",
+      "minimapDescription": "Exibir um minimapa do documento.",
+      "showFormattingBar": "Barra de formatação",
+      "showFormattingBarDescription": "Mostrar a barra de ferramentas de formatação acima do editor."
+    },
+    "interface": {
+      "title": "Interface",
+      "zoomLevel": "Nível de zoom",
+      "zoomLevelDescription": "Ajuste o nível de zoom para a interface.",
+      "outlineDisplayMode": "Painel de esboço",
+      "outlineDisplayModeDescription": "Escolha como o painel de esboço é exibido.",
+      "outlineDisplayModePersistent": "Sempre visível",
+      "outlineDisplayModePersistentDescription": "O painel de esboço é sempre mostrado como parte do layout.",
+      "outlineDisplayModeOverlay": "Sobreposição",
+      "outlineDisplayModeOverlayDescription": "O painel de esboço desliza da direita como uma sobreposição.",
+      "outlineDisplayModeOff": "Desativado",
+      "outlineDisplayModeOffDescription": "O painel de esboço permanece oculto até você ativá-lo novamente.",
+      "folderTreeDisplayMode": "Painel do explorador",
+      "folderTreeDisplayModeDescription": "Escolha como o painel do explorador (árvore de pastas) é exibido.",
+      "folderTreeDisplayModePersistent": "Sempre visível",
+      "folderTreeDisplayModePersistentDescription": "O painel do explorador é sempre exibido como parte do layout.",
+      "folderTreeDisplayModeOverlay": "Sobreposição",
+      "folderTreeDisplayModeOverlayDescription": "O painel do explorador desliza pela esquerda como uma sobreposição.",
+      "folderTreeDisplayModeOff": "Desativado",
+      "folderTreeDisplayModeOffDescription": "O painel do explorador está oculto.",
+      "folderTreeFileFilter": "Filtro de arquivos do explorador",
+      "folderTreeFileFilterDescription": "Escolha quais arquivos exibir no explorador.",
+      "folderTreeFileFilterMarkdown": "Somente arquivos Markdown (.md, .txt)",
+      "folderTreeFileFilterAll": "Todos os arquivos",
+      "scrollSyncMode": "Sincronização de rolagem (Visão dividida)",
+      "scrollSyncModeDescription": "Escolha como os painéis do editor e da pré-visualização rolam juntos na visão dividida.",
+      "scrollSyncModeEditorToPreview": "Editor → Pré-visualização",
+      "scrollSyncModeEditorToPreviewDescription": "Rolar o editor rola a pré-visualização. Rolar a pré-visualização não move o editor.",
+      "scrollSyncModeBidirectional": "Bidirecional",
+      "scrollSyncModeBidirectionalDescription": "Rolar qualquer painel rola o outro em sincronia.",
+      "scrollSyncModeOff": "Desativado",
+      "scrollSyncModeOffDescription": "Cada painel rola de forma independente."
+    },
+    "advanced": {
+      "title": "Avançado",
+      "autoSave": "Salvamento automático",
+      "autoSaveDescription": "Salve alterações automaticamente.",
+      "showWhitespace": "Mostrar espaços em branco",
+      "showWhitespaceDescription": "Exiba caracteres de espaço em branco no editor.",
+      "tableConversion": "Conversão de tabela",
+      "tableConversionDescription": "Converter tabelas HTML para Markdown ao colar.",
+      "tableConversionAuto": "Converter automaticamente",
+      "tableConversionConfirm": "Perguntar antes de converter",
+      "tableConversionOff": "Não converter",
+      "tableLayout": "Layout da tabela (visualização)",
+      "tableLayoutDescription": "Escolha como a largura das colunas é definida na visualização do Markdown e no HTML exportado.",
+      "tableLayoutEqual": "Larguras de coluna iguais",
+      "tableLayoutEqualDescription": "Todas as colunas têm a mesma largura e o texto longo é quebrado dentro das células.",
+      "tableLayoutAutoWrap": "Ajustar ao conteúdo (quebrar nas células)",
+      "tableLayoutAutoWrapDescription": "As larguras de coluna acompanham o conteúdo. Textos longos continuam sendo quebrados para a tabela caber no painel.",
+      "tableLayoutAutoScroll": "Ajustar ao conteúdo (rolagem horizontal)",
+      "tableLayoutAutoScrollDescription": "As larguras de coluna acompanham o conteúdo. A tabela pode ultrapassar o painel e rolar horizontalmente.",
+      "rendering": "Extensões de renderização",
+      "renderingDescription": "Ativar ou desativar recursos opcionais de renderização. Recursos desativados não carregam suas bibliotecas, mantendo o editor leve.",
+      "enableKatex": "KaTeX (Expressões matemáticas)",
+      "enableKatexDescription": "Renderizar expressões matemáticas usando a sintaxe $...$ (inline) e $$...$$ (bloco).",
+      "enableMermaid": "Mermaid (Diagramas)",
+      "enableMermaidDescription": "Renderizar diagramas a partir de blocos de código ```mermaid (fluxogramas, diagramas de sequência, etc.).",
+      "enablePlantUml": "PlantUML (Diagramas)",
+      "enablePlantUmlDescription": "Renderiza diagramas de blocos de código ```plantuml, ```puml e ```uml. Funciona offline, sem Java.",
+      "importExport": "Importar/Exportar configurações",
+      "exportSettings": "Exportar configurações",
+      "importSettings": "Importar configurações",
+      "resetSettings": "Redefinir configurações",
+      "resetConfirm": "Tem certeza de que deseja redefinir todas as configurações para o padrão? Esta ação não pode ser desfeita.",
+      "exportSuccess": "Configurações exportadas com sucesso",
+      "exportError": "Falha ao exportar configurações",
+      "importSuccess": "Configurações importadas com sucesso",
+      "importError": "Falha ao importar configurações",
+      "resetSuccess": "Configurações redefinidas com sucesso",
+      "resetError": "Falha ao redefinir configurações",
+      "enableMarp": "Marp (Apresentações)",
+      "enableMarpDescription": "Visualizar slides Markdown com marp: true como apresentação.",
+      "enableEmoji": "Códigos de emoji",
+      "enableEmojiDescription": "Converte códigos de emoji do GitHub como :rocket: em emojis (🚀).",
+      "marpThemeFolder": "Pasta de temas do Marp",
+      "marpThemeFolderDescription": "Registre temas personalizados do Marp a partir de uma pasta de arquivos CSS. Cada arquivo com um cabeçalho /* @theme name */ fica selecionável em um slide pela diretiva theme:.",
+      "marpThemeFolderBrowse": "Escolher pasta…",
+      "marpThemeFolderReload": "Recarregar",
+      "marpThemeFolderClear": "Limpar",
+      "marpThemeFolderNone": "Nenhuma pasta selecionada.",
+      "marpThemeFolderScanning": "Verificando…",
+      "marpThemeFolderDetected": "Temas detectados",
+      "marpThemeFolderEmpty": "Nenhum tema com cabeçalho @theme foi encontrado.",
+      "marpThemeFolderIgnored": "Ignorados (cabeçalho @theme ausente)"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "Arquivo carregado com sucesso",
+    "fileLoadFailed": "Falha ao carregar arquivo",
+    "fileSaved": "Arquivo salvo com sucesso",
+    "fileSaveFailed": "Falha ao salvar arquivo",
+    "fileNotFound": "Arquivo não encontrado.",
+    "closeTab": "Fechar aba",
+    "noMarkdownFiles": "Por favor, arraste um arquivo Markdown (.md ou .markdown)",
+    "dropMarkdownFile": "Arraste o arquivo Markdown aqui",
+    "noActiveTab": "Nenhuma aba ativa para salvar. Por favor, abra um arquivo primeiro."
+  },
+  "imageInsert": {
+    "saveFirst": "Salve o documento primeiro para inserir imagens com caminhos relativos",
+    "inserted": "Imagem inserida",
+    "insertedMultiple": "{{count}} imagens inseridas",
+    "failed": "Falha ao inserir a imagem",
+    "dropHere": "Solte a imagem aqui"
+  },
+  "dialogs": {
+    "saveChanges": "Salvar alterações antes de fechar?",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> tem alterações não salvas. Deseja salvá-las?",
+    "confirmClose": "Tem certeza de que deseja fechar esta aba?",
+    "fileChanged": {
+      "title": "Arquivo foi alterado",
+      "message": "O arquivo \"{{fileName}}\" foi modificado externamente.",
+      "question": "Deseja recarregar este arquivo?",
+      "reloadDescription": "• Sim: Carregar o conteúdo mais recente do arquivo (as edições atuais serão perdidas)",
+      "keepDescription": "• Não: Manter as edições atuais",
+      "yes": "Sim",
+      "no": "Não"
+    },
+    "update": {
+      "title": "Atualização disponível",
+      "newVersion": "A versão {{version}} está disponível",
+      "releaseNotes": "Notas da versão",
+      "downloading": "Baixando atualização...",
+      "installing": "Instalando atualização...",
+      "updateNow": "Atualizar agora",
+      "later": "Mais tarde",
+      "upToDate": "Você está usando a versão mais recente",
+      "checkFailed": "Falha ao verificar atualizações"
+    }
+  },
+  "statusBar": {
+    "line": "Linha",
+    "column": "Coluna",
+    "characters": "caracteres",
+    "selected": "selecionado",
+    "saved": "Salvo",
+    "words": "palavras",
+    "wordWrap": "Quebra de linha",
+    "autoSave": "Salvamento automático",
+    "on": "Ativado",
+    "off": "Desativado"
+  },
+  "zoom": {
+    "maxLimitReached": "Nível máximo de zoom ({{maxZoom}}%) atingido",
+    "minLimitReached": "Nível mínimo de zoom ({{minZoom}}%) atingido"
+  },
+  "tooltips": {
+    "zoomOut": "Diminuir zoom (Cmd + -)",
+    "zoomIn": "Aumentar zoom (Cmd + Shift + +)",
+    "resetZoom": "Redefinir zoom (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "Negrito",
+    "italic": "Itálico",
+    "heading": "Título",
+    "heading1": "Título 1",
+    "heading2": "Título 2",
+    "heading3": "Título 3",
+    "unorderedList": "Lista não ordenada",
+    "orderedList": "Lista ordenada",
+    "checkList": "Lista de verificação",
+    "link": "Link",
+    "image": "Imagem",
+    "codeBlock": "Bloco de código",
+    "quote": "Citação",
+    "horizontalRule": "Linha horizontal",
+    "table": "Tabela",
+    "formatTable": "Formatar tabela",
+    "strikethrough": "Tachado"
+  },
+  "outline": {
+    "title": "Esboço",
+    "noHeadings": "Nenhum título encontrado",
+    "toggleOutline": "Alternar esboço (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "Explorador",
+    "openFolder": "Abrir pasta",
+    "closeFolder": "Fechar pasta",
+    "refresh": "Atualizar",
+    "noFolderOpen": "Nenhuma pasta aberta",
+    "emptyFolder": "Esta pasta está vazia",
+    "toggleExplorer": "Alternar explorador (Ctrl+Shift+E)",
+    "rename": "Renomear",
+    "renameTitle": "Renomear Arquivo",
+    "renameConfirm": "Renomear",
+    "renameSuccess": "Arquivo renomeado com sucesso",
+    "renameFailed": "Falha ao renomear o arquivo",
+    "renameErrorEmpty": "O nome do arquivo não pode estar vazio",
+    "renameErrorInvalidChar": "O nome do arquivo não pode conter / ou \\"
+  },
+  "easterEgg": {
+    "lateNightMessage": "Noite longa? Faça uma pausa de vez em quando."
+  },
+  "tableConversion": {
+    "dialogTitle": "Converter tabela para Markdown",
+    "dialogMessage": "Uma tabela foi detectada na área de transferência. Deseja convertê-la para o formato Markdown?",
+    "previewTitle": "Visualização:",
+    "dialogNote": "Você pode usar Shift + Cmd/Ctrl + V para colar como texto simples sem conversão.",
+    "cancel": "Cancelar",
+    "convert": "Converter",
+    "convertWithoutAsking": "Converter sem perguntar no futuro",
+    "conversionSuccess": "Tabela convertida para Markdown com sucesso",
+    "noTableDetected": "Nenhuma tabela detectada nos dados da área de transferência"
+  },
+  "search": {
+    "searchAllTabs": "Pesquisar em todas as abas"
+  },
+  "tabs": {
+    "copyFilePath": "Copiar caminho do arquivo",
+    "copyFileName": "Copiar nome do arquivo",
+    "revealInFinder": "Revelar no Finder",
+    "revealInFileExplorer": "Revelar no Explorador de Arquivos",
+    "openContainingFolder": "Abrir pasta do arquivo",
+    "revealFailed": "Falha ao abrir o local do arquivo",
+    "pinTab": "Fixar aba",
+    "unpinTab": "Desafixar aba",
+    "closeTab": "Fechar aba",
+    "closeOtherTabs": "Fechar outras abas",
+    "closeTabsToRight": "Fechar abas à direita",
+    "closeTabsBelow": "Fechar abas abaixo",
+    "closeAllTabs": "Fechar todas as abas",
+    "pathCopied": "Caminho copiado para a área de transferência",
+    "fileNameCopied": "Nome do arquivo copiado para a área de transferência",
+    "copyFailed": "Falha ao copiar para a área de transferência"
+  },
+  "whatsNew": {
+    "title": "Novidades",
+    "gotIt": "Entendi",
+    "type": {
+      "feature": "Recurso",
+      "fix": "Correção",
+      "improvement": "Melhoria"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "Diagramas PlantUML",
+        "description": "Os blocos de código ```plantuml, ```puml e ```uml agora são exibidos como diagramas na visualização, nos slides Marp e na exportação em HTML/PDF, totalmente offline. Desativado por padrão; ative em Configurações > Avançado > Extensões de renderização."
+      },
+      "tableColumnWrapping": {
+        "title": "Melhor quebra de linha nas colunas de tabela",
+        "description": "Em tabelas com uma coluna de texto longo, colunas curtas como números de issue ou prioridades não são mais quebradas em um caractere por linha. Elas mantêm a largura de uma linha, na visualização e na exportação em HTML/PDF."
+      },
+      "nestedTaskLists": {
+        "title": "Listas de tarefas aninhadas",
+        "description": "Caixas de seleção com subitens apareciam acinzentadas e não podiam ser marcadas, e clicar em um item aninhado podia alternar a linha errada. Agora cada nível é uma caixa clicável que alterna exatamente a sua própria linha."
+      },
+      "pdfDiagramTheme": {
+        "title": "Corrigidos os diagramas Mermaid escuros na exportação em PDF",
+        "description": "Corrigido um bug em que, com o aplicativo no modo escuro, os diagramas Mermaid eram exportados para o PDF com o tema escuro, embora o fundo do PDF seja branco. Agora os diagramas no PDF são sempre renderizados com o tema claro."
+      },
+      "searchShortcutFocus": {
+        "title": "O atalho de pesquisa devolve o foco ao painel",
+        "description": "Pressionar Ctrl/Cmd+F com o painel de pesquisa já aberto agora devolve o foco ao campo de pesquisa e seleciona o termo atual. Ctrl/Cmd+H expande a linha de substituição."
+      },
+      "libraryUpdates": {
+        "title": "Atualizações de bibliotecas",
+        "description": "Bibliotecas internas, incluindo KaTeX, React, Tauri e DOMPurify, foram atualizadas para maior estabilidade e segurança."
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "Gostando do Bokuchi?",
+    "body": "O Bokuchi é de código aberto. Se ele tem sido útil, uma estrela no GitHub ajuda outras pessoas a encontrá-lo.",
+    "star": "Dar estrela no GitHub",
+    "later": "Mais tarde",
+    "never": "Não mostrar novamente",
+    "close": "Fechar"
+  },
+  "milestone": {
+    "close": "Obrigado",
+    "thankYou": {
+      "title": "O Bokuchi 1.0.0 chegou",
+      "body1": "Muito obrigado por sempre usar o Bokuchi.",
+      "body2": "Graças aos downloads, issues e pull requests de todos, o Bokuchi cresceu até aqui.",
+      "body3": "Vamos continuar aprimorando-o, então o seu apoio contínuo significa muito para nós.",
+      "body4": "Ficaríamos muito felizes se você recomendasse o Bokuchi aos seus colegas e amigos.",
+      "body5": "Obrigado, e contamos com o seu apoio contínuo."
+    }
+  },
+  "preview": {
+    "presentation": "Apresentação",
+    "previousSlide": "Slide anterior",
+    "nextSlide": "Próximo slide",
+    "reloadThemes": "Recarregar temas",
+    "copyCode": "Copiar código",
+    "codeCopied": "Copiado!",
+    "textDirection": "Direção do texto",
+    "directionAuto": "Automática",
+    "directionLtr": "Da esquerda para a direita",
+    "directionRtl": "Da direita para a esquerda",
+    "slideCounter": "Slide {{current}} de {{total}}"
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "Modo de foco Rin",
+    "exit": "Sair do Rin (Esc)",
+    "toggleWidth": "Alternar largura do editor"
+  },
+  "tabSidebar": {
+    "pin": "Fixar barra lateral",
+    "unpin": "Desafixar barra lateral"
+  }
+}

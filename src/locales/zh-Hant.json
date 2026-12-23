@@ -1,0 +1,698 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "載入中...",
+    "noTabsOpen": "沒有開啟的標籤頁。建立新標籤頁開始使用。"
+  },
+  "emptyState": {
+    "recentFiles": "最近的檔案",
+    "newFile": "新建檔案",
+    "openFile": "開啟檔案"
+  },
+  "game": {
+    "tagline": "在 Markdown 單字觸地之前，輸入它們將其擊落。"
+  },
+  "buttons": {
+    "open": "開啟",
+    "save": "儲存",
+    "saveAs": "另存新檔",
+    "saveWithVariables": "套用變數後儲存",
+    "settings": "設定",
+    "newFile": "新增檔案",
+    "openFile": "開啟檔案",
+    "add": "新增",
+    "delete": "刪除",
+    "close": "關閉",
+    "cancel": "取消",
+    "dontSave": "不儲存",
+    "reset": "重設",
+    "splitView": "分割檢視",
+    "editorOnly": "僅編輯器",
+    "previewOnly": "僅預覽",
+    "import": "匯入",
+    "export": "匯出"
+  },
+  "recentFiles": {
+    "title": "最近檔案",
+    "dialogTitle": "最近檔案",
+    "searchPlaceholder": "依檔案名稱或路徑搜尋...",
+    "noResults": "找不到搜尋結果",
+    "noFiles": "沒有最近檔案",
+    "copyPath": "複製路徑",
+    "removeFromRecent": "從最近檔案中移除",
+    "pathCopied": "路徑已複製到剪貼簿",
+    "removedFromRecent": "已從最近檔案中移除",
+    "fileNotFound": "檔案未找到",
+    "loadFailed": "載入檔案失敗",
+    "removeFailed": "移除失敗",
+    "copyFailed": "複製路徑失敗"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "說明",
+    "gettingStarted": {
+      "title": "入門指南",
+      "basicUsage": "基本用法",
+      "basicUsageDescription": "Bokuchi 是一個功能強大的 Markdown 編輯器，具有即時預覽功能。您可以在編輯器中編寫 Markdown 內容，並在預覽面板中即時查看渲染結果。",
+      "fileOperations": "檔案操作",
+      "newFile": "新增檔案",
+      "newFileDescription": "建立一個新的空白檔案開始編寫。",
+      "openFile": "開啟檔案",
+      "openFileDescription": "從電腦開啟現有的 Markdown 檔案。",
+      "saveFile": "儲存檔案",
+      "saveFileDescription": "將目前檔案儲存到磁碟。",
+      "viewModes": "檢視模式",
+      "splitView": "分割檢視",
+      "splitViewDescription": "並排顯示編輯器和預覽，便於編輯和查看。",
+      "editorOnly": "僅編輯器",
+      "editorOnlyDescription": "僅顯示編輯器，專注於寫作。",
+      "previewOnly": "僅預覽",
+      "previewOnlyDescription": "全螢幕查看渲染結果。"
+    },
+    "variables": {
+      "title": "變數",
+      "description": "變數允許您在 Markdown 檔案中使用動態內容。您可以在設定中定義變數，並在文件中使用 {{variableName}} 語法引用它們。",
+      "howToUse": "如何使用變數",
+      "howToUseDescription": "要在 Markdown 檔案中使用變數，只需用雙花括號包圍變數名稱。文件渲染時，變數將被其值替換。",
+      "settingUp": "設定變數",
+      "settingUpDescription": "按照以下步驟設定和使用變數：",
+      "step1": "1. 開啟設定",
+      "step1Description": "點擊選單按鈕並選擇'設定'開啟設定對話方塊。",
+      "step2": "2. 新增變數",
+      "step2Description": "在'全域變數'部分，新增變數名稱及其對應的值。",
+      "step3": "3. 在文件中使用",
+      "step3Description": "在 Markdown 檔案中使用 {{variableName}} 語法引用變數。",
+      "examples": "範例",
+      "example1": {
+        "title": "文件範本",
+        "description": "使用變數處理文件元資料，如標題、日期和作者。"
+      },
+      "example2": {
+        "title": "公司範本",
+        "description": "使用變數處理公司資訊，如名稱、部門和版本。"
+      },
+      "tips": "提示",
+      "tip1": "變數名稱",
+      "tip1Description": "變數名稱不能包含空格。對於多詞變數，使用駝峰命名法或底線命名法。",
+      "tip2": "大小寫敏感",
+      "tip2Description": "變數名稱區分大小寫。確保在文件中使用完全相同的大小寫。",
+      "tip3": "全域作用域",
+      "tip3Description": "變數是全域的，可以在所有文件中使用。變數變更會影響所有開啟的檔案。",
+      "codeExample": "# 範例：帶變數的 Markdown\n\n## {{title}}\n\n建立時間：{{date}}\n作者：{{author}}\n\n### 內容\n{{content}}\n\n---\n*此文件由 {{company}} 建立。*",
+      "localVariables": "區域變數",
+      "localVariablesDescription": "您還可以使用 HTML 註解在單一檔案內定義變數。這些區域變數優先於全域變數。",
+      "localVariablesSyntax": "區域變數語法",
+      "localVariablesSyntaxDescription": "使用以下語法在 Markdown 檔案開頭定義區域變數：",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: 我的文件標題 -->\n<!-- @var author: 張三 -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\n作者：{{author}}\n日期：{{date}}",
+      "priorityOrder": "變數優先順序",
+      "priorityOrderDescription": "當區域和全域作用域中存在相同的變數名稱時，按以下優先順序套用：",
+      "priority1": "1. 區域變數（在檔案中定義）",
+      "priority2": "2. 全域變數（在設定中定義）",
+      "priority3": "3. 原始文字（如果找不到變數）",
+      "localVsGlobal": "區域變數與全域變數",
+      "localVsGlobalDescription": "對檔案特定內容使用區域變數，對多個檔案中的通用內容使用全域變數。"
+    },
+    "features": {
+      "title": "功能",
+      "description": "Bokuchi 提供了多種強大的功能來增強您的 Markdown 編輯體驗。",
+      "explorer": {
+        "title": "檔案總管（資料夾樹）",
+        "description": "透過資料夾樹側邊欄直接瀏覽和開啟檔案。開啟資料夾以顯示其目錄結構，快速在檔案之間導航。",
+        "displayModes": "顯示模式",
+        "persistent": "始終顯示",
+        "persistentDescription": "檔案總管面板始終作為佈局的一部分顯示。啟用垂直標籤頁時，它會合併到一個可調整大小的分隔欄的側邊欄中。",
+        "overlay": "覆蓋層",
+        "overlayDescription": "檔案總管面板從左側滑入作為臨時抽屜。",
+        "off": "關閉",
+        "offDescription": "檔案總管面板已隱藏。點擊標題列中的「檔案總管」按鈕開啟資料夾並啟用它。",
+        "highlights": "主要特性",
+        "highlight1": "延遲載入：子目錄在展開時按需載入",
+        "highlight2": "檔案篩選：僅顯示 Markdown 檔案或所有檔案",
+        "highlight3": "活動檔案醒目提示：目前開啟的檔案在樹狀結構中醒目提示",
+        "highlight4": "合併側邊欄：與垂直標籤頁合併到單一可調整大小的面板中",
+        "shortcutDescription": "切換檔案總管面板"
+      },
+      "outline": {
+        "title": "大綱（目錄）",
+        "description": "透過顯示所有標題的大綱面板導航您的文件結構。點擊任意標題即可跳轉到編輯器中的該部分。",
+        "displayModes": "顯示模式",
+        "persistent": "始終顯示",
+        "persistentDescription": "大綱面板始終顯示在編輯器的右側。",
+        "overlay": "覆蓋層",
+        "overlayDescription": "大綱面板從右側滑入作為臨時抽屜。",
+        "highlights": "主要特性",
+        "highlight1": "自動標題偵測：標題（H1-H6）在您輸入時即時擷取",
+        "highlight2": "點擊導航：點擊任意標題即可將編輯器捲動到該位置",
+        "highlight3": "縮排層級：標題按其層級縮排顯示",
+        "shortcutDescription": "切換大綱面板"
+      },
+      "tableConversion": {
+        "title": "表格轉換貼上",
+        "description": "從試算表、網頁或其他來源貼上時，自動將 HTML 表格轉換為 Markdown 格式。",
+        "modes": "轉換模式",
+        "auto": "自動轉換",
+        "autoDescription": "貼上時自動將表格轉換為 Markdown。",
+        "confirm": "轉換前詢問",
+        "confirmDescription": "在轉換表格之前顯示帶有預覽的確認對話方塊。",
+        "off": "不轉換",
+        "offDescription": "表格以純文字貼上，不進行轉換。",
+        "highlights": "主要特性",
+        "highlight1": "自動偵測剪貼簿中的 HTML 表格資料",
+        "highlight2": "在套用之前預覽轉換後的 Markdown 表格",
+        "highlight3": "使用 Shift+Cmd/Ctrl+V 以純文字貼上而不進行轉換"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "鍵盤快速鍵",
+      "description": "以下是 Bokuchi 中可用的所有鍵盤快速鍵：",
+      "categories": {
+        "fileOperations": "檔案操作",
+        "navigation": "導航",
+        "editing": "編輯",
+        "view": "檢視"
+      },
+      "shortcuts": {
+        "newFile": "新增檔案",
+        "openFile": "開啟檔案",
+        "saveFile": "儲存檔案",
+        "saveAs": "另存新檔",
+        "recentFiles": "開啟最近檔案",
+        "nextTab": "下一個標籤頁",
+        "previousTab": "上一個標籤頁",
+        "settings": "開啟設定",
+        "help": "開啟說明",
+        "rotateViewMode": "切換檢視模式",
+        "splitView": "分割檢視（2欄）",
+        "editorOnly": "僅編輯器",
+        "previewOnly": "僅預覽",
+        "zoomIn": "放大",
+        "zoomOut": "縮小",
+        "resetZoom": "重設縮放",
+        "toggleExplorer": "切換檔案總管",
+        "toggleOutline": "切換大綱",
+        "search": "搜尋",
+        "searchAllTabs": "搜尋所有分頁",
+        "replace": "搜尋與取代"
+      }
+    },
+    "tutorials": {
+      "title": "快速入門指南",
+      "description": "只需幾個步驟即可開始使用 Bokuchi：",
+      "step1": {
+        "title": "步驟1：建立您的第一個文件",
+        "description": "立即開始寫作",
+        "instructions": [
+          "按 ⌘N（Mac）或 Ctrl+N（Windows）建立新檔案",
+          "輸入您的第一個標題：# 我的第一個文件",
+          "在標題下方新增一些內容",
+          "觀看右側的預覽即時更新"
+        ]
+      },
+      "step2": {
+        "title": "步驟2：儲存您的工作",
+        "description": "保護您的文件安全",
+        "instructions": [
+          "按 ⌘S（Mac）或 Ctrl+S（Windows）儲存",
+          "為您的文件選擇位置和檔案名稱",
+          "您的檔案將出現在最近檔案中以便快速存取"
+        ]
+      },
+      "step3": {
+        "title": "步驟3：使用變數處理動態內容",
+        "description": "讓您的文件可重複使用",
+        "instructions": [
+          "開啟設定（⌘, 或 Ctrl+,）",
+          "轉到全域變數標籤頁",
+          "新增一個變數，如'author'，值為您的姓名",
+          "在您的文件中，在想要顯示姓名的地方使用 {{author}}"
+        ]
+      },
+      "step4": {
+        "title": "步驟4：高效導航",
+        "description": "處理多個檔案",
+        "instructions": [
+          "按 ⌘R（Mac）或 Ctrl+R（Windows）開啟最近檔案",
+          "使用 Ctrl+Tab 在開啟的標籤頁之間切換",
+          "使用 Ctrl+Shift+Tab 轉到上一個標籤頁"
+        ]
+      },
+      "tips": {
+        "title": "專業提示",
+        "tip1": "隨時使用 F1 開啟此說明系統",
+        "tip2": "在設定 > 外觀中嘗試不同的主題",
+        "tip3": "使用分割檢視並排查看您的 Markdown 和預覽"
+      }
+    },
+    "starOnGitHub": "在 GitHub 上為 Bokuchi 給星"
+  },
+  "settings": {
+    "title": "設定",
+    "appearance": {
+      "title": "外觀",
+      "theme": "主題",
+      "themeDescription": "點擊卡片即可套用主題。複製任意主題即可自訂自己的配色。",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "預設集",
+      "customSection": "自訂主題",
+      "customEmptyGuide": "複製任意主題即可建立自己的配色組合。",
+      "newTheme": "新增主題",
+      "basePickerTitle": "選擇基礎主題",
+      "duplicate": "複製",
+      "editTheme": "編輯",
+      "deleteTheme": "刪除",
+      "deleteConfirmTitle": "刪除自訂主題",
+      "deleteConfirmMessage": "確定刪除「{{name}}」嗎？此操作無法復原。",
+      "deleteConfirmActiveNote": "此主題目前正在使用。刪除後將套用 Default 主題。",
+      "copyName": "{{name}} 副本",
+      "themeName": "主題名稱",
+      "editorModeLight": "淺色",
+      "editorModeDark": "深色",
+      "editorModeDescription": "編輯器區域使用 Monaco 內建的淺色/深色外觀，上述顏色設定不會影響它。",
+      "resetToBase": "將顏色重設為基礎主題（{{name}}）",
+      "backToDefault": "重設為 Default 主題",
+      "doneEditing": "完成",
+      "contrastWarning": "文字與背景的對比度較低，文字可能難以閱讀。",
+      "applied": "已套用",
+      "colors": {
+        "backgroundDefault": "背景",
+        "backgroundPaper": "表面",
+        "textPrimary": "文字",
+        "textSecondary": "次要文字",
+        "primaryMain": "主色",
+        "secondaryMain": "輔色",
+        "divider": "分隔線"
+      }
+    },
+    "globalVariables": {
+      "title": "全域變數",
+      "description": "全域變數可在所有檔案中使用。在 Markdown 檔案中使用 {{variableName}} 引用它們。",
+      "addNewVariable": "新增變數",
+      "variableName": "變數名稱",
+      "variableNamePlaceholder": "例如：title",
+      "value": "值",
+      "valuePlaceholder": "例如：文件標題",
+      "existingVariables": "現有變數",
+      "noVariables": "未設定全域變數。",
+      "usageExample": "用法：{{variableName}}",
+      "exportSuccess": "變數匯出成功",
+      "exportError": "變數匯出失敗",
+      "importSuccess": "變數匯入成功",
+      "importError": "變數匯入失敗",
+      "errors": {
+        "nameRequired": "請輸入變數名稱。",
+        "noSpaces": "變數名稱不能包含空格。",
+        "alreadyExists": "此變數名稱已存在。"
+      }
+    },
+    "language": {
+      "title": "語言",
+      "description": "選擇應用程式介面的語言。",
+      "selectLanguage": "選擇語言",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "標籤頁版面配置",
+      "description": "選擇標籤頁在編輯器中的顯示方式。",
+      "horizontal": "水平標籤頁",
+      "vertical": "垂直標籤頁",
+      "horizontalDescription": "標籤頁在編輯器上方水平顯示。",
+      "verticalDescription": "標籤頁在編輯器左側垂直顯示。",
+      "closeButtonPosition": "關閉按鈕位置",
+      "closeButtonPositionDescription": "選擇分頁上關閉按鈕和釘選圖示的顯示位置。",
+      "closeButtonLeft": "左側",
+      "closeButtonRight": "右側",
+      "closeButtonLeftDescription": "在分頁左側顯示關閉按鈕和釘選圖示。",
+      "closeButtonRightDescription": "在分頁右側顯示關閉按鈕和釘選圖示。",
+      "newButtonPosition": "新增標籤按鈕位置",
+      "newButtonPositionDescription": "選擇新增標籤（+）按鈕在垂直標籤側邊欄中的顯示位置。",
+      "newButtonTop": "頂部",
+      "newButtonTopDescription": "將按鈕固定在側邊欄頂部。",
+      "newButtonBottom": "底部",
+      "newButtonBottomDescription": "將按鈕放在最後一個標籤下方；標籤過多時會固定在底部。"
+    },
+    "viewMode": {
+      "title": "檢視模式",
+      "description": "選擇編輯器和預覽的顯示方式。",
+      "split": "分割檢視",
+      "editor": "僅編輯器",
+      "preview": "僅預覽",
+      "splitDescription": "並排顯示編輯器和預覽。",
+      "editorDescription": "僅顯示編輯器，專注寫作。",
+      "previewDescription": "僅顯示預覽，專注閱讀。"
+    },
+    "editor": {
+      "title": "編輯器",
+      "fontSize": "字型大小",
+      "fontSizeDescription": "調整編輯器的字型大小。",
+      "fontFamily": "編輯器字型",
+      "fontFamilyDescription": "從已安裝的字型中選擇編輯器使用的字型。「預設」使用標準等寬字型。",
+      "previewFontFamily": "預覽字型",
+      "previewFontFamilyDescription": "選擇預覽內文與 HTML/PDF 匯出使用的字型。程式碼區塊一律使用等寬字型。",
+      "previewDirection": "預覽文字方向",
+      "previewDirectionDescription": "預覽與 HTML/PDF 匯出的文字方向。「自動」會依內容判斷方向。程式碼區塊永遠保持由左至右，表格則依文件方向排列。",
+      "fontFamilyDefault": "預設",
+      "fontFamilyMonospaceOnly": "僅顯示等寬字型",
+      "showLineNumbers": "顯示行號",
+      "showLineNumbersDescription": "在編輯器中顯示行號。",
+      "tabSize": "定位字元大小",
+      "tabSizeDescription": "定位字元縮排的空格數。",
+      "wordWrap": "自動換行",
+      "wordWrapDescription": "在編輯器中自動換行長行。",
+      "minimap": "小地圖",
+      "minimapDescription": "顯示文件的縮略圖。",
+      "showFormattingBar": "格式列",
+      "showFormattingBarDescription": "在編輯器上方顯示格式工具列。"
+    },
+    "interface": {
+      "title": "介面",
+      "zoomLevel": "縮放層級",
+      "zoomLevelDescription": "調整介面的縮放層級。",
+      "outlineDisplayMode": "大綱面板",
+      "outlineDisplayModeDescription": "選擇大綱面板的顯示方式。",
+      "outlineDisplayModePersistent": "始終顯示",
+      "outlineDisplayModePersistentDescription": "大綱面板作為佈局的一部分始終顯示。",
+      "outlineDisplayModeOverlay": "覆蓋層",
+      "outlineDisplayModeOverlayDescription": "大綱面板從右側滑入作為覆蓋層顯示。",
+      "outlineDisplayModeOff": "關閉",
+      "outlineDisplayModeOffDescription": "大綱面板將保持隱藏，直到您重新開啟。",
+      "folderTreeDisplayMode": "檔案總管面板",
+      "folderTreeDisplayModeDescription": "選擇檔案總管（資料夾樹）面板的顯示方式。",
+      "folderTreeDisplayModePersistent": "始終顯示",
+      "folderTreeDisplayModePersistentDescription": "檔案總管面板作為佈局的一部分始終顯示。",
+      "folderTreeDisplayModeOverlay": "覆蓋層",
+      "folderTreeDisplayModeOverlayDescription": "檔案總管面板從左側滑入作為覆蓋層顯示。",
+      "folderTreeDisplayModeOff": "關閉",
+      "folderTreeDisplayModeOffDescription": "檔案總管面板被隱藏。",
+      "folderTreeFileFilter": "檔案總管檔案篩選器",
+      "folderTreeFileFilterDescription": "選擇在檔案總管中顯示哪些檔案。",
+      "folderTreeFileFilterMarkdown": "僅 Markdown 檔案 (.md, .txt)",
+      "folderTreeFileFilterAll": "所有檔案",
+      "scrollSyncMode": "捲動同步（分割檢視）",
+      "scrollSyncModeDescription": "選擇在分割檢視中編輯器與預覽面板如何同步捲動。",
+      "scrollSyncModeEditorToPreview": "編輯器 → 預覽",
+      "scrollSyncModeEditorToPreviewDescription": "捲動編輯器時預覽也會捲動。捲動預覽不會移動編輯器。",
+      "scrollSyncModeBidirectional": "雙向",
+      "scrollSyncModeBidirectionalDescription": "捲動任一面板，另一面板都會同步捲動。",
+      "scrollSyncModeOff": "關閉",
+      "scrollSyncModeOffDescription": "兩個面板各自獨立捲動。"
+    },
+    "advanced": {
+      "title": "進階",
+      "autoSave": "自動儲存",
+      "autoSaveDescription": "自動儲存變更。",
+      "showWhitespace": "顯示空白字元",
+      "showWhitespaceDescription": "在編輯器中顯示空白字元。",
+      "tableConversion": "表格轉換",
+      "tableConversionDescription": "貼上時將HTML表格轉換為Markdown。",
+      "tableConversionAuto": "自動轉換",
+      "tableConversionConfirm": "轉換前詢問",
+      "tableConversionOff": "不轉換",
+      "tableLayout": "表格版面（預覽）",
+      "tableLayoutDescription": "選擇 Markdown 預覽和匯出 HTML 中欄寬的計算方式。",
+      "tableLayoutEqual": "欄寬均等",
+      "tableLayoutEqualDescription": "所有欄寬相同，過長的內容在儲存格內自動換行。",
+      "tableLayoutAutoWrap": "依內容調整（於儲存格內換行）",
+      "tableLayoutAutoWrapDescription": "欄寬依內容而定，過長的內容仍會換行，使表格符合面板寬度。",
+      "tableLayoutAutoScroll": "依內容調整（水平捲動）",
+      "tableLayoutAutoScrollDescription": "欄寬依內容而定，表格寬度可超出面板，並可水平捲動。",
+      "rendering": "渲染擴充",
+      "renderingDescription": "啟用或停用可選的渲染功能。停用的功能不會載入其程式庫，保持編輯器輕量。",
+      "enableKatex": "KaTeX（數學表達式）",
+      "enableKatexDescription": "使用 $...$（行內）和 $$...$$（區塊）語法渲染數學表達式。",
+      "enableMermaid": "Mermaid（圖表）",
+      "enableMermaidDescription": "從 ```mermaid 程式碼區塊渲染圖表（流程圖、時序圖等）。",
+      "enablePlantUml": "PlantUML（圖表）",
+      "enablePlantUmlDescription": "從 ```plantuml、```puml 與 ```uml 程式碼區塊渲染圖表。無需 Java，可離線執行。",
+      "importExport": "匯入/匯出設定",
+      "exportSettings": "匯出設定",
+      "importSettings": "匯入設定",
+      "resetSettings": "重設設定",
+      "resetConfirm": "您確定要將所有設定重設為預設值嗎？此操作無法復原。",
+      "exportSuccess": "設定匯出成功",
+      "exportError": "設定匯出失敗",
+      "importSuccess": "設定匯入成功",
+      "importError": "設定匯入失敗",
+      "resetSuccess": "設定重設成功",
+      "resetError": "設定重設失敗",
+      "enableMarp": "Marp（簡報）",
+      "enableMarpDescription": "將帶有 marp: true front-matter 的 Markdown 投影片預覽為簡報。",
+      "enableEmoji": "表情符號簡碼",
+      "enableEmojiDescription": "將 :rocket: 等 GitHub 表情符號簡碼轉換為表情符號（🚀）。",
+      "marpThemeFolder": "Marp 佈景主題資料夾",
+      "marpThemeFolderDescription": "從包含 CSS 檔案的資料夾註冊自訂 Marp 佈景主題。每個帶有 /* @theme name */ 標頭的檔案都可透過 theme: 指令在投影片中選擇。",
+      "marpThemeFolderBrowse": "選擇資料夾…",
+      "marpThemeFolderReload": "重新載入",
+      "marpThemeFolderClear": "清除",
+      "marpThemeFolderNone": "未選擇資料夾。",
+      "marpThemeFolderScanning": "掃描中…",
+      "marpThemeFolderDetected": "偵測到的佈景主題",
+      "marpThemeFolderEmpty": "找不到帶有 @theme 標頭的佈景主題。",
+      "marpThemeFolderIgnored": "已忽略（缺少 @theme 標頭）"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "檔案載入成功",
+    "fileLoadFailed": "檔案載入失敗",
+    "fileSaved": "檔案儲存成功",
+    "fileSaveFailed": "檔案儲存失敗",
+    "fileNotFound": "檔案未找到。",
+    "closeTab": "關閉標籤頁",
+    "noMarkdownFiles": "請拖放 Markdown 檔案（.md 或 .markdown）",
+    "dropMarkdownFile": "將 Markdown 檔案拖放到此處",
+    "noActiveTab": "沒有活動標籤頁可儲存。請先開啟檔案。"
+  },
+  "imageInsert": {
+    "saveFirst": "請先儲存文件，以便使用相對路徑插入圖片",
+    "inserted": "已插入圖片",
+    "insertedMultiple": "已插入 {{count}} 張圖片",
+    "failed": "插入圖片失敗",
+    "dropHere": "將圖片拖放到此處"
+  },
+  "dialogs": {
+    "saveChanges": "關閉前是否儲存變更？",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> 有未儲存的變更。是否儲存？",
+    "confirmClose": "您確定要關閉此標籤頁嗎？",
+    "fileChanged": {
+      "title": "檔案已變更",
+      "message": "檔案 \"{{fileName}}\" 已被外部修改。",
+      "question": "您要重新載入此檔案嗎？",
+      "reloadDescription": "• 是：載入最新檔案內容（目前編輯將遺失）",
+      "keepDescription": "• 否：保留目前編輯",
+      "yes": "是",
+      "no": "否"
+    },
+    "update": {
+      "title": "有可用更新",
+      "newVersion": "版本 {{version}} 已可用",
+      "releaseNotes": "發行說明",
+      "downloading": "正在下載更新...",
+      "installing": "正在安裝更新...",
+      "updateNow": "立即更新",
+      "later": "稍後",
+      "upToDate": "您正在使用最新版本",
+      "checkFailed": "檢查更新失敗"
+    }
+  },
+  "statusBar": {
+    "line": "行",
+    "column": "欄",
+    "characters": "字元",
+    "selected": "已選擇",
+    "saved": "已儲存",
+    "words": "字詞",
+    "wordWrap": "自動換行",
+    "autoSave": "自動儲存",
+    "on": "開",
+    "off": "關"
+  },
+  "zoom": {
+    "maxLimitReached": "已達到最大縮放層級（{{maxZoom}}%）",
+    "minLimitReached": "已達到最小縮放層級（{{minZoom}}%）"
+  },
+  "tooltips": {
+    "zoomOut": "縮小（Cmd + -）",
+    "zoomIn": "放大（Cmd + Shift + +）",
+    "resetZoom": "重設縮放（Cmd + 0）"
+  },
+  "toolbar": {
+    "bold": "粗體",
+    "italic": "斜體",
+    "heading": "標題",
+    "heading1": "標題 1",
+    "heading2": "標題 2",
+    "heading3": "標題 3",
+    "unorderedList": "無序清單",
+    "orderedList": "有序清單",
+    "checkList": "核取清單",
+    "link": "連結",
+    "image": "圖片",
+    "codeBlock": "程式碼區塊",
+    "quote": "引用",
+    "horizontalRule": "水平線",
+    "table": "表格",
+    "formatTable": "格式化表格",
+    "strikethrough": "刪除線"
+  },
+  "outline": {
+    "title": "大綱",
+    "noHeadings": "未找到標題",
+    "toggleOutline": "切換大綱 (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "檔案總管",
+    "openFolder": "開啟資料夾",
+    "closeFolder": "關閉資料夾",
+    "refresh": "重新整理",
+    "noFolderOpen": "未開啟資料夾",
+    "emptyFolder": "此資料夾為空",
+    "toggleExplorer": "切換檔案總管 (Ctrl+Shift+E)",
+    "rename": "重新命名",
+    "renameTitle": "重新命名檔案",
+    "renameConfirm": "重新命名",
+    "renameSuccess": "檔案重新命名成功",
+    "renameFailed": "檔案重新命名失敗",
+    "renameErrorEmpty": "檔案名稱不能為空",
+    "renameErrorInvalidChar": "檔案名稱不能包含 / 或 \\"
+  },
+  "easterEgg": {
+    "lateNightMessage": "夜深了？偶爾也要休息一下喔。"
+  },
+  "tableConversion": {
+    "dialogTitle": "將表格轉換為 Markdown",
+    "dialogMessage": "在剪貼簿中偵測到表格。是否要將其轉換為 Markdown 格式？",
+    "previewTitle": "預覽：",
+    "dialogNote": "您可以使用 Shift + Cmd/Ctrl + V 以純文字形式貼上而不進行轉換。",
+    "cancel": "取消",
+    "convert": "轉換",
+    "convertWithoutAsking": "以後不再詢問直接轉換",
+    "conversionSuccess": "表格已成功轉換為 Markdown",
+    "noTableDetected": "在剪貼簿資料中未偵測到表格"
+  },
+  "search": {
+    "searchAllTabs": "搜尋所有分頁"
+  },
+  "tabs": {
+    "copyFilePath": "複製檔案路徑",
+    "copyFileName": "複製檔案名稱",
+    "revealInFinder": "在 Finder 中顯示",
+    "revealInFileExplorer": "在檔案總管中顯示",
+    "openContainingFolder": "開啟所在資料夾",
+    "revealFailed": "無法開啟檔案位置",
+    "pinTab": "釘選分頁",
+    "unpinTab": "取消釘選分頁",
+    "closeTab": "關閉分頁",
+    "closeOtherTabs": "關閉其他分頁",
+    "closeTabsToRight": "關閉右側分頁",
+    "closeTabsBelow": "關閉下方分頁",
+    "closeAllTabs": "關閉所有分頁",
+    "pathCopied": "路徑已複製到剪貼簿",
+    "fileNameCopied": "檔案名稱已複製到剪貼簿",
+    "copyFailed": "複製到剪貼簿失敗"
+  },
+  "whatsNew": {
+    "title": "新功能",
+    "gotIt": "了解",
+    "type": {
+      "feature": "新功能",
+      "fix": "修復",
+      "improvement": "改進"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "PlantUML 圖表",
+        "description": "```plantuml、```puml 與 ```uml 程式碼區塊現在可在預覽、Marp 投影片與 HTML/PDF 匯出中渲染為圖表，完全離線運作。預設為關閉，可在「設定 > 進階 > 渲染擴充」中啟用。"
+      },
+      "tableColumnWrapping": {
+        "title": "改善表格欄位的換行",
+        "description": "在含有長文字欄位的表格中，Issue 編號、優先度等較短的欄位不再被壓成每行一個字。在預覽與 HTML/PDF 匯出中，短欄位會保持單行寬度。"
+      },
+      "nestedTaskLists": {
+        "title": "巢狀任務清單",
+        "description": "含有子項目的核取方塊先前會顯示為灰色且無法點選，點選巢狀項目時也可能切換到錯誤的行。現在每一層都是可點選的核取方塊，且只會切換對應的那一行。"
+      },
+      "pdfDiagramTheme": {
+        "title": "修正 PDF 匯出中 Mermaid 圖表顯示為深色的問題",
+        "description": "修正了應用程式處於深色模式時，匯出的 PDF 背景為白色、Mermaid 圖表卻使用深色主題的問題。現在 PDF 中的圖表一律以淺色主題渲染。"
+      },
+      "searchShortcutFocus": {
+        "title": "搜尋快速鍵重新聚焦面板",
+        "description": "搜尋面板已開啟時按下 Ctrl/Cmd+F，焦點會回到搜尋欄並選取目前的搜尋字串。Ctrl/Cmd+H 則會展開取代列。"
+      },
+      "libraryUpdates": {
+        "title": "函式庫更新",
+        "description": "更新了包括 KaTeX、React、Tauri 和 DOMPurify 在內的內部函式庫，以提升穩定性與安全性。"
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "喜歡 Bokuchi 嗎？",
+    "body": "Bokuchi 是開源軟體。如果它對您有幫助，在 GitHub 上給一顆星可以讓更多人發現它。",
+    "star": "在 GitHub 上給星",
+    "later": "稍後",
+    "never": "不再顯示",
+    "close": "關閉"
+  },
+  "milestone": {
+    "close": "謝謝",
+    "thankYou": {
+      "title": "Bokuchi 1.0.0 正式推出",
+      "body1": "非常感謝您一直以來使用 Bokuchi。",
+      "body2": "多虧了大家的下載、提交的問題與 Pull Request，Bokuchi 才能成長至今。",
+      "body3": "今後我們也會持續改進，懇請您一如既往地給予支持。",
+      "body4": "若您願意將 Bokuchi 推薦給您的同事與朋友，我們將深感榮幸。",
+      "body5": "衷心感謝，期待今後能繼續得到您的支持與愛護。"
+    }
+  },
+  "preview": {
+    "presentation": "簡報",
+    "previousSlide": "上一張投影片",
+    "nextSlide": "下一張投影片",
+    "reloadThemes": "重新載入佈景主題",
+    "copyCode": "複製程式碼",
+    "codeCopied": "已複製！",
+    "textDirection": "文字方向",
+    "directionAuto": "自動",
+    "directionLtr": "由左至右",
+    "directionRtl": "由右至左",
+    "slideCounter": "投影片 {{current}} / {{total}}"
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "Rin 專注模式",
+    "exit": "結束 Rin (Esc)",
+    "toggleWidth": "切換編輯器寬度"
+  },
+  "tabSidebar": {
+    "pin": "釘選側邊欄",
+    "unpin": "取消釘選側邊欄"
+  }
+}

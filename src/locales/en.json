@@ -1,0 +1,739 @@
+{
+  "app": {
+    "title": "Bokuchi",
+    "loading": "Loading...",
+    "noTabsOpen": "No tabs open. Create a new tab to get started."
+  },
+  "emptyState": {
+    "recentFiles": "Recent Files",
+    "newFile": "New File",
+    "openFile": "Open File"
+  },
+  "game": {
+    "tagline": "Type the falling Markdown words to shoot them down before they hit the floor."
+  },
+  "buttons": {
+    "open": "Open",
+    "save": "Save",
+    "saveAs": "Save As",
+    "saveWithVariables": "Save with Variables Applied",
+    "settings": "Settings",
+    "newFile": "New File",
+    "openFile": "Open File",
+    "add": "Add",
+    "delete": "Delete",
+    "close": "Close",
+    "cancel": "Cancel",
+    "dontSave": "Don't Save",
+    "reset": "Reset",
+    "splitView": "Split View",
+    "editorOnly": "Editor Only",
+    "previewOnly": "Preview Only",
+    "import": "Import",
+    "export": "Export"
+  },
+  "recentFiles": {
+    "title": "Recent Files",
+    "dialogTitle": "Recent Files",
+    "searchPlaceholder": "Search by filename or path...",
+    "noResults": "No search results found",
+    "noFiles": "No recent files",
+    "copyPath": "Copy Path",
+    "removeFromRecent": "Remove from Recent Files",
+    "pathCopied": "Path copied to clipboard",
+    "removedFromRecent": "Removed from Recent Files",
+    "fileNotFound": "File not found",
+    "loadFailed": "Failed to load file",
+    "removeFailed": "Failed to remove",
+    "copyFailed": "Failed to copy path"
+  },
+  "shortcuts": {
+    "newFile": "⌘N",
+    "openFile": "⌘O",
+    "save": "⌘S",
+    "saveAs": "⌘⇧S"
+  },
+  "help": {
+    "title": "Help",
+    "gettingStarted": {
+      "title": "Getting Started",
+      "basicUsage": "Basic Usage",
+      "basicUsageDescription": "Bokuchi is a powerful Markdown editor with real-time preview. You can write Markdown content in the editor and see the rendered result instantly in the preview panel.",
+      "fileOperations": "File Operations",
+      "newFile": "New File",
+      "newFileDescription": "Create a new empty file to start writing.",
+      "openFile": "Open File",
+      "openFileDescription": "Open an existing Markdown file from your computer.",
+      "saveFile": "Save File",
+      "saveFileDescription": "Save the current file to disk.",
+      "viewModes": "View Modes",
+      "splitView": "Split View",
+      "splitViewDescription": "Show editor and preview side by side for easy editing and reviewing.",
+      "editorOnly": "Editor Only",
+      "editorOnlyDescription": "Focus on writing with only the editor visible.",
+      "previewOnly": "Preview Only",
+      "previewOnlyDescription": "View the rendered result in full screen."
+    },
+    "variables": {
+      "title": "Variables",
+      "description": "Variables allow you to use dynamic content in your Markdown files. You can define variables in the settings and reference them in your documents using {{variableName}} syntax.",
+      "howToUse": "How to Use Variables",
+      "howToUseDescription": "To use variables in your Markdown files, simply wrap the variable name in double curly braces. The variable will be replaced with its value when the document is rendered.",
+      "settingUp": "Setting Up Variables",
+      "settingUpDescription": "Follow these steps to set up and use variables:",
+      "step1": "1. Open Settings",
+      "step1Description": "Click the menu button and select 'Settings' to open the settings dialog.",
+      "step2": "2. Add Variables",
+      "step2Description": "In the 'Global Variables' section, add variable names and their corresponding values.",
+      "step3": "3. Use in Documents",
+      "step3Description": "Reference variables in your Markdown files using {{variableName}} syntax.",
+      "examples": "Examples",
+      "example1": {
+        "title": "Document Template",
+        "description": "Use variables for document metadata like title, date, and author."
+      },
+      "example2": {
+        "title": "Company Template",
+        "description": "Use variables for company information like name, department, and version."
+      },
+      "tips": "Tips",
+      "tip1": "Variable Names",
+      "tip1Description": "Variable names cannot contain spaces. Use camelCase or snake_case for multi-word variables.",
+      "tip2": "Case Sensitivity",
+      "tip2Description": "Variable names are case-sensitive. Make sure to use the exact same case in your documents.",
+      "tip3": "Global Scope",
+      "tip3Description": "Variables are global and can be used in all your documents. Changes to variables affect all open files.",
+      "codeExample": "# Example: Markdown with Variables\n\n## {{title}}\n\nCreated: {{date}}\nAuthor: {{author}}\n\n### Content\n{{content}}\n\n---\n*This document was created by {{company}}.*",
+      "localVariables": "Local Variables",
+      "localVariablesDescription": "You can also define variables within individual files using HTML comments. These local variables take precedence over global variables.",
+      "localVariablesSyntax": "Local Variable Syntax",
+      "localVariablesSyntaxDescription": "Define local variables at the beginning of your Markdown file using the following syntax:",
+      "localVariablesExample": "<!-- @var variableName: value -->",
+      "localVariablesCodeExample": "<!-- @var title: My Document Title -->\n<!-- @var author: John Doe -->\n<!-- @var date: 2024-01-15 -->\n\n# {{title}}\n\nAuthor: {{author}}\nDate: {{date}}",
+      "priorityOrder": "Variable Priority Order",
+      "priorityOrderDescription": "When the same variable name exists in both local and global scope, the following priority order applies:",
+      "priority1": "1. Local variables (defined in the file)",
+      "priority2": "2. Global variables (defined in settings)",
+      "priority3": "3. Original text (if variable not found)",
+      "localVsGlobal": "Local vs Global Variables",
+      "localVsGlobalDescription": "Use local variables for file-specific content and global variables for common content across multiple files."
+    },
+    "features": {
+      "title": "Features",
+      "description": "Bokuchi provides several powerful features to enhance your Markdown editing experience.",
+      "explorer": {
+        "title": "Explorer (Folder Tree)",
+        "description": "Browse and open files directly from a folder tree sidebar. Open a folder to display its directory structure and quickly navigate between files.",
+        "displayModes": "Display Modes",
+        "persistent": "Always Visible",
+        "persistentDescription": "The explorer panel is always shown as part of the layout. When vertical tabs are enabled, it merges into a single sidebar with a resizable divider.",
+        "overlay": "Overlay",
+        "overlayDescription": "The explorer panel slides in from the left as a temporary drawer.",
+        "off": "Off",
+        "offDescription": "The explorer panel is hidden. Click the Explorer button in the header to open a folder and enable it.",
+        "highlights": "Key Features",
+        "highlight1": "Lazy loading: Subdirectories are loaded on demand when expanded",
+        "highlight2": "File filter: Show only Markdown files or all files",
+        "highlight3": "Active file highlighting: The currently open file is highlighted in the tree",
+        "highlight4": "Merged sidebar: Combines with vertical tabs in a single resizable panel",
+        "shortcutDescription": "Toggle the explorer panel"
+      },
+      "outline": {
+        "title": "Outline (Table of Contents)",
+        "description": "Navigate your document structure with an outline panel that displays all headings. Click any heading to jump to that section in the editor.",
+        "displayModes": "Display Modes",
+        "persistent": "Always Visible",
+        "persistentDescription": "The outline panel is always shown on the right side of the editor.",
+        "overlay": "Overlay",
+        "overlayDescription": "The outline panel slides in from the right as a temporary drawer.",
+        "highlights": "Key Features",
+        "highlight1": "Automatic heading detection: Headings (H1-H6) are extracted in real-time as you type",
+        "highlight2": "Click-to-navigate: Click any heading to scroll the editor to that position",
+        "highlight3": "Indented hierarchy: Headings are displayed with indentation reflecting their level",
+        "shortcutDescription": "Toggle the outline panel"
+      },
+      "tableConversion": {
+        "title": "Table Conversion Paste",
+        "description": "Automatically convert HTML tables to Markdown format when pasting from spreadsheets, web pages, or other sources.",
+        "modes": "Conversion Modes",
+        "auto": "Auto Convert",
+        "autoDescription": "Tables are automatically converted to Markdown when pasted.",
+        "confirm": "Ask Before Converting",
+        "confirmDescription": "A confirmation dialog with a preview is shown before converting the table.",
+        "off": "Don't Convert",
+        "offDescription": "Tables are pasted as plain text without conversion.",
+        "highlights": "Key Features",
+        "highlight1": "Detects HTML table data in the clipboard automatically",
+        "highlight2": "Preview the converted Markdown table before applying",
+        "highlight3": "Use Shift+Cmd/Ctrl+V to paste as plain text without conversion"
+      }
+    },
+    "keyboardShortcuts": {
+      "title": "Keyboard Shortcuts",
+      "description": "Here are all the keyboard shortcuts available in Bokuchi:",
+      "categories": {
+        "fileOperations": "File Operations",
+        "navigation": "Navigation",
+        "editing": "Editing",
+        "view": "View"
+      },
+      "shortcuts": {
+        "newFile": "New File",
+        "openFile": "Open File",
+        "saveFile": "Save File",
+        "saveAs": "Save As",
+        "recentFiles": "Open Recent Files",
+        "nextTab": "Next Tab",
+        "previousTab": "Previous Tab",
+        "settings": "Open Settings",
+        "help": "Open Help",
+        "rotateViewMode": "Rotate View Mode",
+        "splitView": "Split View (2-Column)",
+        "editorOnly": "Editor Only",
+        "previewOnly": "Preview Only",
+        "zoomIn": "Zoom In",
+        "zoomOut": "Zoom Out",
+        "resetZoom": "Reset Zoom",
+        "toggleExplorer": "Toggle Explorer",
+        "toggleOutline": "Toggle Outline",
+        "search": "Search",
+        "searchAllTabs": "Search All Tabs",
+        "replace": "Search and Replace"
+      }
+    },
+    "tutorials": {
+      "title": "Quick Start Guide",
+      "description": "Get started with Bokuchi in just a few steps:",
+      "step1": {
+        "title": "Step 1: Create Your First Document",
+        "description": "Start writing immediately",
+        "instructions": [
+          "Press ⌘N (Mac) or Ctrl+N (Windows) to create a new file",
+          "Type your first heading: # My First Document",
+          "Add some content below the heading",
+          "Watch the preview update in real-time on the right"
+        ]
+      },
+      "step2": {
+        "title": "Step 2: Save Your Work",
+        "description": "Keep your documents safe",
+        "instructions": [
+          "Press ⌘S (Mac) or Ctrl+S (Windows) to save",
+          "Choose a location and filename for your document",
+          "Your file will appear in Recent Files for quick access"
+        ]
+      },
+      "step3": {
+        "title": "Step 3: Use Variables for Dynamic Content",
+        "description": "Make your documents reusable",
+        "instructions": [
+          "Open Settings (⌘, or Ctrl+,)",
+          "Go to Global Variables tab",
+          "Add a variable like 'author' with your name",
+          "In your document, use {{author}} where you want your name to appear"
+        ]
+      },
+      "step4": {
+        "title": "Step 4: Navigate Efficiently",
+        "description": "Work with multiple files",
+        "instructions": [
+          "Press ⌘R (Mac) or Ctrl+R (Windows) to open Recent Files",
+          "Use Ctrl+Tab to switch between open tabs",
+          "Use Ctrl+Shift+Tab to go to the previous tab"
+        ]
+      },
+      "tips": {
+        "title": "Pro Tips",
+        "tip1": "Use F1 anytime to open this help system",
+        "tip2": "Try different themes in Settings > Appearance",
+        "tip3": "Use the split view to see your Markdown and preview side by side"
+      }
+    },
+    "starOnGitHub": "Star Bokuchi on GitHub"
+  },
+  "settings": {
+    "title": "Settings",
+    "appearance": {
+      "title": "Appearance",
+      "theme": "Theme",
+      "themeDescription": "Click a card to apply a theme. Duplicate any theme to customize your own colors.",
+      "themes": {
+        "default": "Default",
+        "dark": "Dark",
+        "pastel": "Pastel",
+        "vivid": "Vivid",
+        "dawn": "Dawn",
+        "twilight": "Twilight",
+        "silk": "Silk",
+        "ink": "Ink",
+        "darcula": "Darcula"
+      },
+      "presetSection": "Presets",
+      "customSection": "Custom Themes",
+      "customEmptyGuide": "Duplicate any theme to create your own color set.",
+      "newTheme": "New Theme",
+      "basePickerTitle": "Choose a base theme",
+      "duplicate": "Duplicate",
+      "editTheme": "Edit",
+      "deleteTheme": "Delete",
+      "deleteConfirmTitle": "Delete Custom Theme",
+      "deleteConfirmMessage": "Delete \"{{name}}\"? This cannot be undone.",
+      "deleteConfirmActiveNote": "This theme is currently applied. The Default theme will be applied after deletion.",
+      "copyName": "{{name}} Copy",
+      "themeName": "Theme Name",
+      "editorModeLight": "Light",
+      "editorModeDark": "Dark",
+      "editorModeDescription": "The editor pane uses Monaco's built-in Light/Dark skin — the colors above don't affect it.",
+      "resetToBase": "Reset colors to base ({{name}})",
+      "backToDefault": "Reset to Default theme",
+      "doneEditing": "Done",
+      "contrastWarning": "Low contrast between text and background — text may be hard to read.",
+      "applied": "Applied",
+      "colors": {
+        "backgroundDefault": "Background",
+        "backgroundPaper": "Surface",
+        "textPrimary": "Text",
+        "textSecondary": "Secondary Text",
+        "primaryMain": "Primary",
+        "secondaryMain": "Secondary",
+        "divider": "Divider"
+      }
+    },
+    "globalVariables": {
+      "title": "Global Variables",
+      "description": "Global variables can be used in all files. Reference them in Markdown files as {{variableName}}.",
+      "addNewVariable": "Add New Variable",
+      "variableName": "Variable Name",
+      "variableNamePlaceholder": "e.g., title",
+      "value": "Value",
+      "valuePlaceholder": "e.g., Document Title",
+      "existingVariables": "Existing Variables",
+      "noVariables": "No global variables are set.",
+      "usageExample": "Usage: {{variableName}}",
+      "exportSuccess": "Variables exported successfully",
+      "exportError": "Failed to export variables",
+      "importSuccess": "Variables imported successfully",
+      "importError": "Failed to import variables",
+      "errors": {
+        "nameRequired": "Please enter a variable name.",
+        "noSpaces": "Variable names cannot contain spaces.",
+        "alreadyExists": "This variable name already exists."
+      }
+    },
+    "language": {
+      "title": "Language",
+      "description": "Select the language for the application interface.",
+      "selectLanguage": "Select Language",
+      "english": "English",
+      "japanese": "日本語",
+      "chinese": "中文 (简体)",
+      "chineseTraditional": "中文 (繁體)",
+      "spanish": "Español",
+      "hindi": "हिन्दी",
+      "russian": "Русский",
+      "korean": "한국어",
+      "portuguese": "Português (Brasil)",
+      "arabic": "العربية",
+      "french": "Français",
+      "german": "Deutsch",
+      "indonesian": "Bahasa Indonesia",
+      "vietnamese": "Tiếng Việt"
+    },
+    "tabLayout": {
+      "title": "Tab Layout",
+      "description": "Choose how tabs are displayed in the editor.",
+      "horizontal": "Horizontal Tabs",
+      "vertical": "Vertical Tabs",
+      "horizontalDescription": "Tabs are displayed horizontally above the editor.",
+      "verticalDescription": "Tabs are displayed vertically on the left side of the editor.",
+      "closeButtonPosition": "Close Button Position",
+      "closeButtonPositionDescription": "Choose where to display the close button and pin icon on tabs.",
+      "closeButtonLeft": "Left",
+      "closeButtonRight": "Right",
+      "closeButtonLeftDescription": "Display close button and pin icon on the left side of the tab.",
+      "closeButtonRightDescription": "Display close button and pin icon on the right side of the tab.",
+      "newButtonPosition": "New Tab Button Position",
+      "newButtonPositionDescription": "Choose where the new tab (+) button appears in the vertical tab sidebar.",
+      "newButtonTop": "Top",
+      "newButtonTopDescription": "Fix the button at the top of the sidebar.",
+      "newButtonBottom": "Bottom",
+      "newButtonBottomDescription": "Place the button below the last tab; it sticks to the bottom edge when tabs overflow."
+    },
+    "viewMode": {
+      "title": "View Mode",
+      "description": "Choose how the editor and preview are displayed.",
+      "split": "Split View",
+      "editor": "Editor Only",
+      "preview": "Preview Only",
+      "splitDescription": "Show editor and preview side by side.",
+      "editorDescription": "Show only the editor for focused writing.",
+      "previewDescription": "Show only the preview for reading."
+    },
+    "editor": {
+      "title": "Editor",
+      "fontSize": "Font Size",
+      "fontSizeDescription": "Adjust the font size for the editor.",
+      "fontFamily": "Editor Font",
+      "fontFamilyDescription": "Choose an installed font for the editor. \"Default\" uses the standard monospace font.",
+      "previewFontFamily": "Preview Font",
+      "previewFontFamilyDescription": "Choose an installed font for the preview text and HTML/PDF export. Code blocks always use a monospace font.",
+      "previewDirection": "Preview Text Direction",
+      "previewDirectionDescription": "Text direction for the preview and HTML/PDF export. Auto detects it from the content. Code blocks always stay left-to-right; tables follow the document direction.",
+      "fontFamilyDefault": "Default",
+      "fontFamilyMonospaceOnly": "Monospace fonts only",
+      "showLineNumbers": "Show Line Numbers",
+      "showLineNumbersDescription": "Display line numbers in the editor.",
+      "tabSize": "Tab Size",
+      "tabSizeDescription": "Number of spaces for tab indentation.",
+      "wordWrap": "Word Wrap",
+      "wordWrapDescription": "Wrap long lines in the editor.",
+      "minimap": "Minimap",
+      "minimapDescription": "Show a minimap of the document.",
+      "showFormattingBar": "Formatting Bar",
+      "showFormattingBarDescription": "Show the formatting toolbar above the editor."
+    },
+    "interface": {
+      "title": "Interface",
+      "zoomLevel": "Zoom Level",
+      "zoomLevelDescription": "Adjust the zoom level for the interface.",
+      "outlineDisplayMode": "Outline Panel",
+      "outlineDisplayModeDescription": "Choose how the outline panel is displayed.",
+      "outlineDisplayModePersistent": "Always visible",
+      "outlineDisplayModePersistentDescription": "The outline panel is always shown as part of the layout.",
+      "outlineDisplayModeOverlay": "Overlay",
+      "outlineDisplayModeOverlayDescription": "The outline panel slides in from the right as an overlay.",
+      "outlineDisplayModeOff": "Off",
+      "outlineDisplayModeOffDescription": "The outline panel stays hidden until you turn it on again.",
+      "folderTreeDisplayMode": "Explorer Panel",
+      "folderTreeDisplayModeDescription": "Choose how the explorer (folder tree) panel is displayed.",
+      "folderTreeDisplayModePersistent": "Always visible",
+      "folderTreeDisplayModePersistentDescription": "The explorer panel is always shown as part of the layout.",
+      "folderTreeDisplayModeOverlay": "Overlay",
+      "folderTreeDisplayModeOverlayDescription": "The explorer panel slides in from the left as an overlay.",
+      "folderTreeDisplayModeOff": "Off",
+      "folderTreeDisplayModeOffDescription": "The explorer panel is hidden.",
+      "folderTreeFileFilter": "Explorer File Filter",
+      "folderTreeFileFilterDescription": "Choose which files to display in the explorer.",
+      "folderTreeFileFilterMarkdown": "Markdown files only (.md, .txt)",
+      "folderTreeFileFilterAll": "All files",
+      "scrollSyncMode": "Scroll Sync (Split view)",
+      "scrollSyncModeDescription": "Choose how the editor and preview panes scroll together in split view.",
+      "scrollSyncModeEditorToPreview": "Editor → Preview",
+      "scrollSyncModeEditorToPreviewDescription": "Scrolling the editor scrolls the preview. Scrolling the preview does not move the editor.",
+      "scrollSyncModeBidirectional": "Bidirectional",
+      "scrollSyncModeBidirectionalDescription": "Scrolling either pane scrolls the other in sync.",
+      "scrollSyncModeOff": "Off",
+      "scrollSyncModeOffDescription": "Each pane scrolls independently."
+    },
+    "advanced": {
+      "title": "Advanced",
+      "autoSave": "Auto Save",
+      "autoSaveDescription": "Automatically save changes.",
+      "showWhitespace": "Show Whitespace",
+      "showWhitespaceDescription": "Display whitespace characters in the editor.",
+      "tableConversion": "Table Conversion",
+      "tableConversionDescription": "Convert HTML tables to Markdown when pasting.",
+      "tableConversionAuto": "Auto Convert",
+      "tableConversionConfirm": "Ask Before Converting",
+      "tableConversionOff": "Don't Convert",
+      "tableLayout": "Table Layout (Preview)",
+      "tableLayoutDescription": "Choose how columns are sized in the markdown preview and exported HTML.",
+      "tableLayoutEqual": "Equal column widths",
+      "tableLayoutEqualDescription": "Every column gets the same width and long text wraps inside cells.",
+      "tableLayoutAutoWrap": "Fit to content (wrap in cells)",
+      "tableLayoutAutoWrapDescription": "Column widths follow content. Long text still wraps so the table fits the pane.",
+      "tableLayoutAutoScroll": "Fit to content (horizontal scroll)",
+      "tableLayoutAutoScrollDescription": "Column widths follow content. The table can grow past the pane and scroll horizontally.",
+      "rendering": "Rendering Extensions",
+      "renderingDescription": "Enable or disable optional rendering features. Disabled features do not load their libraries, keeping the editor lightweight.",
+      "enableKatex": "KaTeX (Math Expressions)",
+      "enableKatexDescription": "Render math expressions using $...$ (inline) and $$...$$ (display) syntax.",
+      "enableMermaid": "Mermaid (Diagrams)",
+      "enableMermaidDescription": "Render diagrams from ```mermaid fenced code blocks (flowcharts, sequence diagrams, etc.).",
+      "enablePlantUml": "PlantUML (Diagrams)",
+      "enablePlantUmlDescription": "Render diagrams from ```plantuml, ```puml and ```uml fenced code blocks. Runs offline — no Java required.",
+      "importExport": "Import/Export Settings",
+      "exportSettings": "Export Settings",
+      "importSettings": "Import Settings",
+      "resetSettings": "Reset Settings",
+      "resetConfirm": "Are you sure you want to reset all settings to default? This action cannot be undone.",
+      "exportSuccess": "Settings exported successfully",
+      "exportError": "Failed to export settings",
+      "importSuccess": "Settings imported successfully",
+      "importError": "Failed to import settings",
+      "resetSuccess": "Settings reset successfully",
+      "resetError": "Failed to reset settings",
+      "enableMarp": "Marp (Presentations)",
+      "enableMarpDescription": "Preview Markdown slides with marp: true front-matter as a presentation.",
+      "enableEmoji": "Emoji Shortcodes",
+      "enableEmojiDescription": "Convert GitHub emoji shortcodes like :rocket: to emoji (🚀).",
+      "marpThemeFolder": "Marp Theme Folder",
+      "marpThemeFolderDescription": "Register custom Marp themes from a folder of CSS files. Each file with a /* @theme name */ header becomes selectable in a slide via the theme: directive.",
+      "marpThemeFolderBrowse": "Choose Folder…",
+      "marpThemeFolderReload": "Reload",
+      "marpThemeFolderClear": "Clear",
+      "marpThemeFolderNone": "No folder selected.",
+      "marpThemeFolderScanning": "Scanning…",
+      "marpThemeFolderDetected": "Detected themes",
+      "marpThemeFolderEmpty": "No themes with an @theme header were found.",
+      "marpThemeFolderIgnored": "Ignored (missing @theme header)"
+    }
+  },
+  "fileOperations": {
+    "fileLoaded": "File loaded successfully",
+    "fileLoadFailed": "Failed to load file",
+    "fileSaved": "File saved successfully",
+    "fileSaveFailed": "Failed to save file",
+    "fileNotFound": "File not found.",
+    "closeTab": "Close Tab",
+    "noMarkdownFiles": "Please drop a Markdown file (.md or .markdown)",
+    "dropMarkdownFile": "Drop Markdown file here",
+    "noActiveTab": "No active tab to save. Please open a file first."
+  },
+  "imageInsert": {
+    "saveFirst": "Save the document first to insert images with relative paths",
+    "inserted": "Image inserted",
+    "insertedMultiple": "{{count}} images inserted",
+    "failed": "Failed to insert image",
+    "dropHere": "Drop image here"
+  },
+  "dialogs": {
+    "saveChanges": "Save changes before closing?",
+    "saveChangesMessage": "<bold>{{fileName}}</bold> has unsaved changes. Do you want to save them?",
+    "confirmClose": "Are you sure you want to close this tab?",
+    "fileChanged": {
+      "title": "File has been changed",
+      "message": "File \"{{fileName}}\" has been modified externally.",
+      "question": "Do you want to reload this file?",
+      "reloadDescription": "• Yes: Load the latest file content (current edits will be lost)",
+      "keepDescription": "• No: Keep current edits",
+      "yes": "Yes",
+      "no": "No"
+    },
+    "update": {
+      "title": "Update Available",
+      "newVersion": "Version {{version}} is available",
+      "releaseNotes": "Release Notes",
+      "downloading": "Downloading update...",
+      "installing": "Installing update...",
+      "updateNow": "Update Now",
+      "later": "Later",
+      "upToDate": "You're using the latest version",
+      "checkFailed": "Failed to check for updates"
+    }
+  },
+  "statusBar": {
+    "line": "Line",
+    "column": "Column",
+    "characters": "characters",
+    "selected": "selected",
+    "saved": "Saved",
+    "words": "words",
+    "wordWrap": "Word Wrap",
+    "autoSave": "Auto Save",
+    "on": "On",
+    "off": "Off"
+  },
+  "zoom": {
+    "maxLimitReached": "Maximum zoom level ({{maxZoom}}%) reached",
+    "minLimitReached": "Minimum zoom level ({{minZoom}}%) reached"
+  },
+  "tooltips": {
+    "zoomOut": "Zoom Out (Cmd + -)",
+    "zoomIn": "Zoom In (Cmd + Shift + +)",
+    "resetZoom": "Reset Zoom (Cmd + 0)"
+  },
+  "toolbar": {
+    "bold": "Bold",
+    "italic": "Italic",
+    "heading": "Heading",
+    "heading1": "Heading 1",
+    "heading2": "Heading 2",
+    "heading3": "Heading 3",
+    "unorderedList": "Unordered List",
+    "orderedList": "Ordered List",
+    "checkList": "Check List",
+    "link": "Link",
+    "image": "Image",
+    "codeBlock": "Code Block",
+    "quote": "Quote",
+    "horizontalRule": "Horizontal Rule",
+    "table": "Table",
+    "formatTable": "Format Table",
+    "strikethrough": "Strikethrough"
+  },
+  "tableEditor": {
+    "title": "Edit Table",
+    "apply": "Apply",
+    "cancel": "Cancel",
+    "addRow": "Add row",
+    "addColumn": "Add column",
+    "rowActions": "Row actions",
+    "columnActions": "Column actions",
+    "insertRowAbove": "Insert row above",
+    "insertRowBelow": "Insert row below",
+    "deleteRow": "Delete row",
+    "moveRowUp": "Move row up",
+    "moveRowDown": "Move row down",
+    "insertColumnLeft": "Insert column left",
+    "insertColumnRight": "Insert column right",
+    "deleteColumn": "Delete column",
+    "moveColumnLeft": "Move column left",
+    "moveColumnRight": "Move column right",
+    "alignLeft": "Align left",
+    "alignCenter": "Align center",
+    "alignRight": "Align right",
+    "editTableTooltip": "Edit table"
+  },
+  "outline": {
+    "title": "Outline",
+    "noHeadings": "No headings found",
+    "toggleOutline": "Toggle Outline (Ctrl+Shift+O)"
+  },
+  "folderTree": {
+    "explorer": "Explorer",
+    "openFolder": "Open Folder",
+    "closeFolder": "Close Folder",
+    "refresh": "Refresh",
+    "noFolderOpen": "No folder opened",
+    "emptyFolder": "This folder is empty",
+    "toggleExplorer": "Toggle Explorer (Ctrl+Shift+E)",
+    "rename": "Rename",
+    "renameTitle": "Rename File",
+    "renameConfirm": "Rename",
+    "renameSuccess": "File renamed successfully",
+    "renameFailed": "Failed to rename file",
+    "renameErrorEmpty": "File name cannot be empty",
+    "renameErrorInvalidChar": "File name cannot contain / or \\"
+  },
+  "easterEgg": {
+    "lateNightMessage": "Late night? Take a break once in a while."
+  },
+  "tableConversion": {
+    "dialogTitle": "Convert Table to Markdown",
+    "dialogMessage": "A table was detected in the clipboard. Would you like to convert it to Markdown format?",
+    "previewTitle": "Preview:",
+    "dialogNote": "You can use Shift + Cmd/Ctrl + V to paste as plain text without conversion.",
+    "cancel": "Cancel",
+    "convert": "Convert",
+    "convertWithoutAsking": "Convert without asking in the future",
+    "conversionSuccess": "Table converted to Markdown successfully",
+    "noTableDetected": "No table detected in clipboard data"
+  },
+  "search": {
+    "searchAllTabs": "Search all tabs"
+  },
+  "tabs": {
+    "copyFilePath": "Copy File Path",
+    "copyFileName": "Copy File Name",
+    "revealInFinder": "Reveal in Finder",
+    "revealInFileExplorer": "Reveal in File Explorer",
+    "openContainingFolder": "Open Containing Folder",
+    "revealFailed": "Failed to open file location",
+    "pinTab": "Pin Tab",
+    "unpinTab": "Unpin Tab",
+    "closeTab": "Close Tab",
+    "closeOtherTabs": "Close Other Tabs",
+    "closeTabsToRight": "Close Tabs to the Right",
+    "closeTabsBelow": "Close Tabs Below",
+    "closeAllTabs": "Close All Tabs",
+    "pathCopied": "Path copied to clipboard",
+    "fileNameCopied": "File name copied to clipboard",
+    "copyFailed": "Failed to copy to clipboard"
+  },
+  "whatsNew": {
+    "title": "What's New",
+    "gotIt": "Got It",
+    "type": {
+      "feature": "Feature",
+      "fix": "Fix",
+      "improvement": "Improvement"
+    },
+    "changes": {
+      "plantuml": {
+        "title": "PlantUML Diagrams",
+        "description": "```plantuml, ```puml, and ```uml code blocks now render as diagrams in the preview, Marp slides, and HTML/PDF exports, fully offline. Off by default; turn it on in Settings > Advanced > Rendering Extensions."
+      },
+      "tableColumnWrapping": {
+        "title": "Better Table Column Wrapping",
+        "description": "In tables with a long-text column, short columns such as issue numbers or priorities no longer break into one character per line. They keep their one-line width, in the preview and in HTML/PDF exports."
+      },
+      "nestedTaskLists": {
+        "title": "Nested Task Lists",
+        "description": "Checkboxes with sub-items were greyed out and not clickable, and clicking a nested item could toggle the wrong line. Every level is now a clickable checkbox that toggles exactly its own line."
+      },
+      "pdfDiagramTheme": {
+        "title": "Fixed Dark Mermaid Diagrams in PDF Exports",
+        "description": "Fixed a bug where Mermaid diagrams were exported to PDF with the dark theme when the app was in dark mode, even though the PDF background is white. Diagrams in PDFs are now always rendered with the light theme."
+      },
+      "searchShortcutFocus": {
+        "title": "Search Shortcut Refocuses the Panel",
+        "description": "Pressing Ctrl/Cmd+F while the search panel is already open now moves focus back to the search field and selects the current query. Ctrl/Cmd+H expands the replace row."
+      },
+      "libraryUpdates": {
+        "title": "Library Updates",
+        "description": "Updated internal libraries, including KaTeX, React, Tauri, and DOMPurify, for stability and security."
+      }
+    }
+  },
+  "starPrompt": {
+    "title": "Enjoying Bokuchi?",
+    "body": "Bokuchi is open source. If it has been useful, a GitHub star helps other people find it.",
+    "star": "Star on GitHub",
+    "later": "Later",
+    "never": "Don't show again",
+    "close": "Close"
+  },
+  "milestone": {
+    "close": "Thank you",
+    "thankYou": {
+      "title": "Bokuchi 1.0.0 is here",
+      "body1": "Thank you so much for always using Bokuchi.",
+      "body2": "Thanks to everyone's downloads, issues, and pull requests, Bokuchi has grown this far.",
+      "body3": "We'll keep improving it, so your continued support means a great deal to us.",
+      "body4": "We'd be delighted if you recommended Bokuchi to your colleagues and friends.",
+      "body5": "Thank you, and we look forward to your continued support."
+    }
+  },
+  "preview": {
+    "presentation": "Presentation",
+    "export": "Export",
+    "exportAsHtml": "Export as HTML",
+    "exportAsPdf": "Export as PDF",
+    "exportingPdf": "Generating PDF…",
+    "pdfExported": "PDF exported",
+    "pdfExportFailed": "Failed to export PDF file",
+    "previousSlide": "Previous Slide",
+    "nextSlide": "Next Slide",
+    "reloadThemes": "Reload themes",
+    "slideCounter": "Slide {{current}} of {{total}}",
+    "copyCode": "Copy code",
+    "codeCopied": "Copied!",
+    "textDirection": "Text Direction",
+    "directionAuto": "Auto",
+    "directionLtr": "Left to Right",
+    "directionRtl": "Right to Left",
+    "featureNotice": {
+      "message": "This file uses {{features}}. Enable it in Settings to see it rendered.",
+      "openSettings": "Open Settings",
+      "dismiss": "Dismiss",
+      "separator": ", ",
+      "feature": {
+        "mermaid": "Mermaid",
+        "plantuml": "PlantUML",
+        "marp": "Marp",
+        "katex": "KaTeX"
+      }
+    }
+  },
+  "rin": {
+    "label": "Rin",
+    "tooltip": "Rin focus mode",
+    "exit": "Exit Rin (Esc)",
+    "toggleWidth": "Toggle editor width"
+  },
+  "tabSidebar": {
+    "pin": "Pin sidebar",
+    "unpin": "Unpin sidebar"
+  }
+}
