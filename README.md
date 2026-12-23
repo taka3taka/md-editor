@@ -1,76 +1,66 @@
-![Bokuchi](https://raw.githubusercontent.com/shinya/image-storage/refs/heads/master/bokuchi/hero.png)
+# MD Viewer
 
-![Downloads](https://img.shields.io/github/downloads/Bokuchi-Editor/bokuchi/total) ![Stars](https://img.shields.io/github/stars/Bokuchi-Editor/bokuchi) ![License](https://img.shields.io/github/license/Bokuchi-Editor/bokuchi) ![Release](https://img.shields.io/github/v/release/Bokuchi-Editor/bokuchi)
+Windows向けのMarkdownエディタです。[Bokuchi](https://github.com/Bokuchi-Editor/bokuchi) 1.2.1（MIT License）を基にしています。Tauri v2、React、TypeScript、Rustで作られています。
 
-**Bokuchi** is a lightweight, open-source Markdown editor for Windows, macOS, and Linux. Built with Tauri, React, and Rust.
+## できること
 
-![Screen Shot](https://raw.githubusercontent.com/shinya/image-storage/master/bokuchi/anime.gif)
+- タブで複数のファイルを開く。次回の起動時に同じタブを復元する
+- Monacoエディタとプレビューの分割表示、書式ツールバー
+- フォルダを開いてファイルツリーから選ぶ、見出しのアウトライン
+- 開いているすべてのタブを横断して検索する（置換はファイルごと）
+- Mermaid、数式（KaTeX）、相対パスの画像の表示
+- HTMLとPDFへの書き出し
 
-- Not only can it be used as a Markdown editor, but you can also switch between various themes.
-- It also includes Marp editing features, allowing you to give presentations right from within the app.
+PlantUMLとMarpは、設定で有効にすると使えます。
 
-[Official Site](https://bokuchi.com) · [User Guide](https://doc.bokuchi.com/) · [Download](https://github.com/Bokuchi-Editor/bokuchi/releases/latest)
+## インストール
 
-## Download
+ビルドでできる `MD Viewer_1.0.0_x64-setup.exe` を実行します。現在のユーザーにインストールされ、`.md` と `.markdown` が関連付けられます。署名がないため、SmartScreenの警告が出る場合は「詳細情報」から「実行」を選びます。
 
-Get the latest version from the [Releases page](https://github.com/Bokuchi-Editor/bokuchi/releases/latest):
+## 使い方
 
-| OS                | File                          |
-| ----------------- | ----------------------------- |
-| Windows           | `Bokuchi_x.y.z_x64-setup.exe` |
-| macOS (Universal) | `Bokuchi_x.y.z_universal-apple.dmg` |
-| Linux             | `.AppImage` / `.deb` / `.rpm` |
+| したいこと | 操作 |
+|---|---|
+| ファイルを開く | `Ctrl+O` |
+| フォルダを開く | 右上のフォルダのアイコン、または「…」メニューの「フォルダを開く」 |
+| 保存する | `Ctrl+S` |
+| 全タブを検索する | 検索欄を開き、「すべてのタブを検索」にチェックする |
 
-Bokuchi keeps itself up to date with a built-in updater.
+**自動保存は初期設定でオンです。** 編集や置換の結果は、`Ctrl+S`を押さなくてもファイルに書き込まれます。変えるには設定で自動保存をオフにします。
 
-## Why another Markdown editor?
+## 注意
 
-There are plenty of Markdown editors out there. Bokuchi exists because:
+- 相対パスの画像は、ユーザーフォルダ（`C:\Users\<名前>`）の下にあるものが表示されます。
+- 自動更新はありません。新しいインストーラを実行して上書きします。
 
-- **Free and open source, actively developed.** Typora is now paid, and MarkText is no longer actively maintained.
-- **No vault, no lock-in.** Bokuchi opens plain `.md` / `.txt` files directly, like a text editor — not a knowledge base.
-- **Private by design.** Works completely offline. No account, no telemetry.
-- **Web-faithful preview.** Bokuchi renders Markdown with the same web technologies used by GitHub and your browser — genuine KaTeX, Mermaid, and Marp, not reimplementations. If it renders on the web, it renders in Bokuchi.
+## 開発
 
-## Features
+必要なものは、Node.js、Rust、Visual Studio Build Tools（C++によるデスクトップ開発）、WebView2です。
 
-- **Live preview** with synchronized scrolling, interactive checkboxes, and a Markdown toolbar
-- **Variable system**: define `{{variables}}` per file or globally and reuse them across documents
-- **Marp presentations**: preview slide decks with `marp: true` front-matter, including custom themes
-- **Math & diagrams**: KaTeX expressions, Mermaid and PlantUML diagrams out of the box (PlantUML runs offline, no Java required)
-- **Lightweight**: small download size and instant startup — no bundled browser engine, thanks to Tauri
-- **Tabs** with session restore and external file-change detection
-- **9 built-in themes** (light and dark) — or create your own custom theme
-- **14 UI languages**: English, 日本語, 中文 (简体/繁體), Español, हिन्दी, Русский, 한국어, Português (Brasil), العربية, Français, Deutsch, Bahasa Indonesia, Tiếng Việt — translation PRs welcome!
-
-The full feature list is in the [User Guide](https://doc.bokuchi.com/).
-
-## Variable System
-
-Define variables in a file and reuse them anywhere in the document:
-
-```markdown
-<!-- @var title: My Document -->
-<!-- @var author: John Doe -->
-
-# {{title}}
-
-Author: {{author}}
+```powershell
+npm ci
 ```
 
-Global variables can be set in the Variables settings panel and are available across all files.
-
-## Development
-
-Prerequisites: Node.js 18+ and Rust.
-
-```bash
-npm install
-npm run tauri:dev
+```powershell
+npx tauri dev
 ```
 
-See the [Development Guide](docs/DEVELOPMENT.md) for commands, testing, and production builds.
+```powershell
+npx tauri build
+```
 
-## License
+インストーラは `src-tauri/target/release/bundle/nsis/` にできます。
 
-[MIT](LICENSE)
+テストは次のコマンドで実行します。`vitest.win.config.ts`は、Windowsで`EMFILE`（開いたファイルが多すぎる）になるのを避ける設定です。
+
+```powershell
+npx vitest run -c vitest.win.config.ts --testTimeout=30000
+```
+
+## Bokuchiとの違い
+
+[NOTICE.md](NOTICE.md) にまとめています。
+
+## ライセンス
+
+[MIT License](LICENSE)。Bokuchiの著作権表示と条文を含みます。`docs/`、`CHANGELOG.md`はBokuchiの文書です。
