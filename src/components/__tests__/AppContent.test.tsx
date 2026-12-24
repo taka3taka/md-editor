@@ -132,8 +132,10 @@ describe('AppContent', () => {
   });
 
   // T-AC-07: outline panel shown when persistent and enabled
-  it('T-AC-07: renders outline panel when persistent and enabled', () => {
-    render(<AppContent {...createDefaultProps()} outlineEnabled={true} />);
+  it('T-AC-07: renders outline panel when persistent, enabled and open', () => {
+    const { rerender } = render(<AppContent {...createDefaultProps()} outlineEnabled={true} />);
+    expect(screen.queryByTestId('outline-panel')).not.toBeInTheDocument();
+    rerender(<AppContent {...createDefaultProps()} outlineEnabled={true} outlinePanelOpen={true} />);
     expect(screen.getByTestId('outline-panel')).toBeInTheDocument();
   });
 

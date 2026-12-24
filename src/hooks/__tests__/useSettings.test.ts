@@ -30,8 +30,6 @@ vi.mock('../../api/storeApi', () => ({
     saveGlobalVariables: vi.fn().mockResolvedValue(undefined),
     saveTabLayout: vi.fn().mockResolvedValue(undefined),
     saveTabSidebarPinned: vi.fn().mockResolvedValue(undefined),
-    saveViewMode: vi.fn().mockResolvedValue(undefined),
-    loadViewMode: vi.fn().mockResolvedValue('split'),
     saveAppSettings: vi.fn().mockResolvedValue(undefined),
     saveCustomThemes: vi.fn().mockResolvedValue(undefined),
     loadCustomThemes: vi.fn().mockResolvedValue([]),
@@ -53,8 +51,6 @@ describe('useSettings', () => {
     currentZoom: 1.0,
     zoomIn: asMock<() => void>(vi.fn()),
     zoomOut: asMock<() => void>(vi.fn()),
-    viewMode: 'split' as const,
-    setViewMode: asMock<(mode: 'split' | 'editor' | 'preview') => void>(vi.fn()),
   });
 
   // T-SETT-01: initial default state
@@ -137,22 +133,6 @@ describe('useSettings', () => {
     });
 
     expect(storeApi.saveAppSettings).toHaveBeenCalledWith(newSettings);
-  });
-
-  // T-SETT-08: restores the persisted view mode on initialization so the app
-  // reopens in whatever mode it was closed in (not always 'split').
-  it('T-SETT-08: restores persisted view mode on initialization', async () => {
-    vi.mocked(storeApi.loadViewMode).mockResolvedValueOnce('preview');
-    const setViewMode = asMock<(mode: 'split' | 'editor' | 'preview') => void>(vi.fn());
-
-    const { result } = renderHook(() => useSettings({ ...defaultParams(), setViewMode }));
-
-    await waitFor(() => {
-      expect(result.current.isSettingsLoaded).toBe(true);
-    });
-
-    expect(storeApi.loadViewMode).toHaveBeenCalled();
-    expect(setViewMode).toHaveBeenCalledWith('preview');
   });
 
   // --- Custom themes ---------------------------------------------------------

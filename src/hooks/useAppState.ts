@@ -66,8 +66,9 @@ export const useAppState = () => {
     totalWords: 0,
     selectedWords: 0
   });
-  const [viewMode, setViewMode] = useState<'split' | 'editor' | 'preview'>('split');
-  const [outlinePanelOpen, setOutlinePanelOpen] = useState(true);
+  // The preview and the outline start hidden every time; they are shown when asked for
+  const [viewMode, setViewMode] = useState<'split' | 'editor' | 'preview'>('editor');
+  const [outlinePanelOpen, setOutlinePanelOpen] = useState(false);
   const [folderTreePanelOpen, setFolderTreePanelOpen] = useState(false);
 
   // Reopen the folder panel as it was when the app was closed
@@ -89,7 +90,7 @@ export const useAppState = () => {
   // shows only the current file's editor. Forces Editor view-mode while active
   // and restores the previous view-mode on exit.
   const [rinActive, setRinActive] = useState(false);
-  const prevViewModeRef = useRef<'split' | 'editor' | 'preview'>('split');
+  const prevViewModeRef = useRef<'split' | 'editor' | 'preview'>('editor');
 
   // Tab management
   const {
@@ -155,8 +156,6 @@ export const useAppState = () => {
     currentZoom,
     zoomIn,
     zoomOut,
-    viewMode,
-    setViewMode,
   });
 
   // Easter eggs
@@ -543,8 +542,7 @@ export const useAppState = () => {
   //   - on, persistent → turn off (persisted; the only way to hide the docked panel)
   //   - on, overlay    → open/close the transient drawer (off stays in Settings)
   const handleOutlineToggle = useCallback(() => {
-    const { outlineDisplayMode: mode, outlineEnabled: enabled } = appSettings.interface;
-    if (!enabled) {
+    if (!appSettings.interface.outlineEnabled) {
       handleAppSettingsChange({
         ...appSettings,
         interface: { ...appSettings.interface, outlineEnabled: true },
@@ -552,14 +550,7 @@ export const useAppState = () => {
       setOutlinePanelOpen(true);
       return;
     }
-    if (mode === 'overlay') {
-      setOutlinePanelOpen((prev) => !prev);
-    } else {
-      handleAppSettingsChange({
-        ...appSettings,
-        interface: { ...appSettings.interface, outlineEnabled: false },
-      });
-    }
+    setOutlinePanelOpen((prev) => !prev);
   }, [appSettings, handleAppSettingsChange]);
 
   // View mode

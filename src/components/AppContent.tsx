@@ -268,10 +268,8 @@ const AppContent: React.FC<AppContentProps> = ({
 
   // 臨 (Rin) focus mode hides all chrome (tabs, outline, folder tree, etc.).
   // `outlineEnabled` is the persisted master switch; when off the outline never shows.
-  // Persistent visibility is governed by `outlineEnabled` alone (the header button
-  // turns the panel on/off via that flag). Overlay keeps a transient `outlinePanelOpen`
-  // for the drawer's open/close within an enabled session.
-  const showPersistentOutline = fileKind === 'markdown' && outlineEnabled && outlineDisplayMode === 'persistent' && activeTab && !rinActive;
+  // The header button opens and closes it through the transient `outlinePanelOpen`.
+  const showPersistentOutline = fileKind === 'markdown' && outlineEnabled && outlinePanelOpen && outlineDisplayMode === 'persistent' && activeTab && !rinActive;
   const showOverlayOutline = fileKind === 'markdown' && outlineEnabled && outlineDisplayMode === 'overlay' && activeTab && !rinActive;
 
   const showPersistentFolderTree =

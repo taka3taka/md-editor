@@ -240,30 +240,6 @@ export const storeApi = {
     }
   },
 
-  // Save view mode setting
-  async saveViewMode(viewMode: 'split' | 'editor' | 'preview'): Promise<void> {
-    try {
-      const storeInstance = await getStore();
-      await storeInstance.set('viewMode', viewMode);
-      await storeInstance.save();
-    } catch (error) {
-      console.error('Failed to save view mode:', error);
-      throw error;
-    }
-  },
-
-  // Load view mode setting
-  async loadViewMode(): Promise<'split' | 'editor' | 'preview'> {
-    try {
-      const storeInstance = await getStore();
-      const viewMode = await storeInstance.get('viewMode') as 'split' | 'editor' | 'preview';
-      return viewMode || 'split';
-    } catch (error) {
-      console.error('Failed to load view mode:', error);
-      return 'split';
-    }
-  },
-
   // Create initial state
   createInitialState(): AppState {
     return {

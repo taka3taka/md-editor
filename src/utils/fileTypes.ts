@@ -7,7 +7,8 @@
  * src-tauri/src/commands.rs, which enforces the same list on read and save.
  */
 const LANGUAGES: Record<string, string> = {
-  md: 'markdown', markdown: 'markdown', txt: 'markdown',
+  md: 'markdown', markdown: 'markdown',
+  txt: 'plaintext',
   html: 'html', htm: 'html',
   css: 'css', scss: 'scss', less: 'less',
   js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',

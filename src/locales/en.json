@@ -400,7 +400,7 @@
       "outlineDisplayMode": "Outline Panel",
       "outlineDisplayModeDescription": "Choose how the outline panel is displayed.",
       "outlineDisplayModePersistent": "Always visible",
-      "outlineDisplayModePersistentDescription": "The outline panel is always shown as part of the layout.",
+      "outlineDisplayModePersistentDescription": "Show the outline panel beside the editor. Open and close it with the icon at the top right; it starts closed.",
       "outlineDisplayModeOverlay": "Overlay",
       "outlineDisplayModeOverlayDescription": "The outline panel slides in from the right as an overlay.",
       "outlineDisplayModeOff": "Off",

@@ -25,8 +25,6 @@ interface UseSettingsParams {
   currentZoom: number;
   zoomIn: () => void;
   zoomOut: () => void;
-  viewMode: 'split' | 'editor' | 'preview';
-  setViewMode: (mode: 'split' | 'editor' | 'preview') => void;
 }
 
 export const useSettings = ({
@@ -34,8 +32,6 @@ export const useSettings = ({
   currentZoom,
   zoomIn,
   zoomOut,
-  viewMode,
-  setViewMode,
 }: UseSettingsParams) => {
   const { i18n } = useTranslation();
 
@@ -104,12 +100,6 @@ export const useSettings = ({
         setTabLayout(settings.interface.tabLayout);
         setTabSidebarPinned(settings.interface.tabSidebarPinned);
         setTabSidebarWidth(clampSidebarWidth(settings.interface.tabSidebarWidth));
-
-        // Restore the view mode used at the previous session's exit. Defaults to
-        // 'split' on first launch (see storeApi.loadViewMode). Must run before
-        // setIsSettingsLoaded so the save effect doesn't fire on the stale 'split'.
-        const savedViewMode = await storeApi.loadViewMode();
-        setViewMode(savedViewMode);
 
         setIsSettingsLoaded(true);
       } catch (error) {
@@ -204,19 +194,6 @@ export const useSettings = ({
     }, SIDEBAR_WIDTH_SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [tabSidebarWidth, isSettingsLoaded]);
-
-  // Save view mode setting
-  useEffect(() => {
-    if (!isSettingsLoaded) return;
-    const saveViewMode = async () => {
-      try {
-        await storeApi.saveViewMode(viewMode);
-      } catch (error) {
-        console.error('Failed to save view mode:', error);
-      }
-    };
-    saveViewMode();
-  }, [viewMode, isSettingsLoaded]);
 
   const handleLanguageChange = (newLanguage: string) => {
     setLanguage(newLanguage);

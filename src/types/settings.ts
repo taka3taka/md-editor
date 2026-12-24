@@ -38,8 +38,9 @@ export interface InterfaceSettings {
   zoomLevel: number;
   outlineDisplayMode: OutlineDisplayMode;
   // Master on/off for the outline panel, persisted across restarts.
-  // When false the panel never shows at launch and the header button is dimmed
-  // (still clickable — clicking restores the panel using `outlineDisplayMode`).
+  // When false the panel is off until the header button is clicked, which turns it
+  // on again using `outlineDisplayMode`. Whether it is open is not saved: every
+  // launch starts with the panel closed.
   // `outlineDisplayMode` keeps the last chosen style so off→on returns to it.
   outlineEnabled: boolean;
   folderTreeDisplayMode: FolderTreeDisplayMode;

@@ -289,29 +289,6 @@ describe('storeApi.loadTabSidebarPinned', () => {
 });
 
 // ---------------------------------------------------------------------------
-// saveViewMode / loadViewMode
-// ---------------------------------------------------------------------------
-describe('storeApi.saveViewMode', () => {
-  it('stores view mode and persists to disk', async () => {
-    await storeApi.saveViewMode('preview');
-    expect(mockStore.set).toHaveBeenCalledWith('viewMode', 'preview');
-    expect(mockStore.save).toHaveBeenCalled();
-  });
-});
-
-describe('storeApi.loadViewMode', () => {
-  it('returns stored mode', async () => {
-    mockStore.get.mockResolvedValue('preview');
-    expect(await storeApi.loadViewMode()).toBe('preview');
-  });
-
-  it('returns "split" as default', async () => {
-    mockStore.get.mockResolvedValue(null);
-    expect(await storeApi.loadViewMode()).toBe('split');
-  });
-});
-
-// ---------------------------------------------------------------------------
 // createInitialState
 // ---------------------------------------------------------------------------
 describe('storeApi.createInitialState', () => {

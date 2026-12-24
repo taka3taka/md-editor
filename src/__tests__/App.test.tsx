@@ -17,6 +17,8 @@ vi.mock('../hooks/useAppState', () => ({
     exitRin: vi.fn(),
     showUnlockAnimation: false,
     editorStatus: { line: 1, column: 1, totalCharacters: 0, selectedCharacters: 0, totalWords: 0, selectedWords: 0 },
+    deleteRequest: [],
+    deleteClosesUnsaved: false,
     renameDialog: { open: false, filePath: '', currentName: '' },
     appSettings: {
       editor: { fontSize: 14, showLineNumbers: true, tabSize: 2, wordWrap: true, minimap: false, showFormattingBar: true },

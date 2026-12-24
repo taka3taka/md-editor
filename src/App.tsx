@@ -187,10 +187,8 @@ function AppDesktop() {
   const [rinFullWidth, setRinFullWidth] = useState(false);
 
   // Whether the outline is currently showing — drives the header button's lit/dimmed
-  // state. Persistent: governed by the master switch. Overlay: also needs the drawer open.
-  const outlineActive =
-    appSettings.interface.outlineEnabled &&
-    (appSettings.interface.outlineDisplayMode === 'overlay' ? outlinePanelOpen : true);
+  // state. `outlineEnabled` is the master switch in the settings.
+  const outlineActive = appSettings.interface.outlineEnabled && outlinePanelOpen;
 
   // Register menu / file-association / drag-drop listeners once and learn when
   // they are ready. Handlers are read via a live ref inside the hook.

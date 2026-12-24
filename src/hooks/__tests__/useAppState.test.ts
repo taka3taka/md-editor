@@ -443,7 +443,7 @@ describe('useAppState', () => {
   });
 
   // T-AS-11: exitRin while inactive must be a no-op — it must NOT restore the
-  // (stale, default 'split') snapshot over the user's current view mode.
+  // (stale, default 'editor') snapshot over the user's current view mode.
   it('T-AS-11: exitRin is a no-op when Rin is not active', () => {
     const { result } = renderHook(() => useAppState());
 
@@ -526,47 +526,17 @@ describe('useAppState', () => {
     expect(result.current.outlinePanelOpen).toBe(true);
   });
 
-  // T-AS-14: outline on + persistent -> the toggle turns the outline OFF via
-  // settings (the only way to hide the docked panel); the transient
-  // outlinePanelOpen state is not touched.
-  it('T-AS-14: handleOutlineToggle disables outline when on in persistent mode', () => {
+  // T-AS-14/15: outline on -> the toggle only opens and closes the panel, in
+  // either display style; settings are never written.
+  it.each(['persistent', 'overlay'] as const)('T-AS-14/15: handleOutlineToggle opens and closes the panel (%s)', (mode) => {
     h.appSettings.interface.outlineEnabled = true;
-    h.appSettings.interface.outlineDisplayMode = 'persistent';
+    h.appSettings.interface.outlineDisplayMode = mode;
     const { result } = renderHook(() => useAppState());
 
-    act(() => {
-      result.current.handleOutlineToggle();
-    });
-
-    expect(h.handleAppSettingsChange).toHaveBeenCalledTimes(1);
-    expect(h.handleAppSettingsChange).toHaveBeenCalledWith(
-      expect.objectContaining({
-        interface: expect.objectContaining({ outlineEnabled: false }),
-      })
-    );
-    expect(result.current.outlinePanelOpen).toBe(true); // unchanged
-  });
-
-  // T-AS-15: outline on + overlay -> the toggle only opens/closes the
-  // transient drawer (outlinePanelOpen flips each press); settings are never
-  // written because turning overlay mode off lives in Settings, not here.
-  it('T-AS-15: handleOutlineToggle toggles the drawer in overlay mode without touching settings', () => {
-    h.appSettings.interface.outlineEnabled = true;
-    h.appSettings.interface.outlineDisplayMode = 'overlay';
-    const { result } = renderHook(() => useAppState());
-
-    expect(result.current.outlinePanelOpen).toBe(true); // initial state
-
-    act(() => {
-      result.current.handleOutlineToggle();
-    });
-    expect(result.current.outlinePanelOpen).toBe(false);
-
-    act(() => {
-      result.current.handleOutlineToggle();
-    });
+    act(() => result.current.handleOutlineToggle());
     expect(result.current.outlinePanelOpen).toBe(true);
-
+    act(() => result.current.handleOutlineToggle());
+    expect(result.current.outlinePanelOpen).toBe(false);
     expect(h.handleAppSettingsChange).not.toHaveBeenCalled();
   });
 
@@ -702,5 +672,11 @@ describe('useAppState', () => {
     expect(h.followMove).toHaveBeenCalledWith('/p/a', '/p/c/a');
     expect(h.folderTreeReload).toHaveBeenCalledWith([{ from: '/p/a', to: '/p/c/a' }]);
     expect(result.current.snackbar).toMatchObject({ message: 'folderTree.moveErrorExists', severity: 'error' });
+  });
+
+  it('starts with the preview and the outline hidden', () => {
+    const { result } = renderHook(() => useAppState());
+    expect(result.current.viewMode).toBe('editor');
+    expect(result.current.outlinePanelOpen).toBe(false);
   });
 });
