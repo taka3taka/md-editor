@@ -14,6 +14,7 @@ import {
   MenuItem,
   SvgIcon,
 } from '@mui/material';
+import type { Theme } from '@mui/material/styles';
 import type { SvgIconProps } from '@mui/material';
 import { Close, Add, PushPin } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
@@ -186,10 +187,10 @@ const SortableTab: React.FC<{
               py: 0.25,
               px: 2,
               '&.Mui-selected': {
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
+                bgcolor: (theme) => theme.palette.chrome?.activeTab ?? theme.palette.primary.main,
+                color: (theme) => theme.palette.chrome ? theme.palette.text.primary : theme.palette.primary.contrastText,
                 '&:hover': {
-                  bgcolor: 'primary.dark',
+                  bgcolor: (theme) => theme.palette.chrome?.activeTabHover ?? theme.palette.primary.dark,
                 },
               },
             }}
@@ -323,10 +324,12 @@ const SortableTab: React.FC<{
           borderTop: '2px solid',
           borderTopColor: tab.isPinned && !isActive ? 'primary.main' : 'transparent',
           ...(isActive && {
-            bgcolor: 'primary.main',
-            color: 'primary.contrastText',
+            bgcolor: (theme: Theme) => theme.palette.chrome?.activeTab ?? theme.palette.primary.main,
+            '&, &.Mui-selected': {
+              color: (theme: Theme) => theme.palette.chrome ? theme.palette.text.primary : theme.palette.primary.contrastText,
+            },
             '&:hover': {
-              bgcolor: 'primary.dark',
+              bgcolor: (theme: Theme) => theme.palette.chrome?.activeTabHover ?? theme.palette.primary.dark,
             },
           }),
           ...(!isActive && {

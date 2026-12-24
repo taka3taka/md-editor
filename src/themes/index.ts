@@ -8,6 +8,22 @@ import {
   isCustomThemeId,
 } from './customTheme';
 
+// ヘッダーとタブの配色（未指定のテーマは primary / paper のまま）
+export interface ChromeColors {
+  bar: string;
+  activeTab: string;
+  activeTabHover: string;
+}
+
+declare module '@mui/material/styles' {
+  interface Palette {
+    chrome?: ChromeColors;
+  }
+  interface PaletteOptions {
+    chrome?: ChromeColors;
+  }
+}
+
 export type ThemeName = 'default' | 'dark' | 'pastel' | 'vivid' | 'dawn' | 'twilight' | 'silk' | 'ink' | 'darcula' | 'as400';
 
 /**
@@ -44,6 +60,11 @@ const defaultTheme = createTheme({
     mode: 'light',
     primary: {
       main: '#1976d2',
+    },
+    chrome: {
+      bar: '#0b2447',
+      activeTab: '#e5e7eb',
+      activeTabHover: '#d9dce1',
     },
     secondary: {
       main: '#dc004e',

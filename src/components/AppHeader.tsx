@@ -87,7 +87,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
     onFileMenuClose();
   };
   return (
-    <AppBar position="static">
+    <AppBar position="static" sx={{ bgcolor: (theme) => theme.palette.chrome?.bar ?? undefined }}>
       {/* ヘッダーとボタンを小さくする */}
       <Toolbar
         variant="dense"
