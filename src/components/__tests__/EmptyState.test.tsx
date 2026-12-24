@@ -30,7 +30,7 @@ describe('EmptyState', () => {
   // T-ES-01: renders app icon
   it('T-ES-01: renders app icon', () => {
     render(<EmptyState {...createProps()} />);
-    const icon = screen.getByAltText('MD Viewer');
+    const icon = screen.getByAltText('MD Editor');
     expect(icon).toBeInTheDocument();
   });
 

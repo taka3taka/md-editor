@@ -18,6 +18,8 @@ export interface ClaudeOptions {
   addDirs: string;
   systemPrompt: string;
   extraArgs: string;
+  /** Let the Claude app on a phone follow and steer the session. */
+  remoteControl: boolean;
 }
 
 /** What it takes to bring a Claude Code terminal back. */
@@ -32,10 +34,13 @@ export interface TerminalTab {
   claude?: ClaudeSession;
 }
 
+/** Marks what belongs to Claude Code (with a neutral icon, not the trademarked logo). */
+export const CLAUDE_COLOR = '#d97757';
+
 const OPTIONS_KEY = 'mdviewer.claudeOptions';
 const SESSIONS_KEY = 'mdviewer.claudeTerminals';
 const NO_OPTIONS: ClaudeOptions = {
-  name: '', model: '', effort: '', permissionMode: '', addDirs: '', systemPrompt: '', extraArgs: '',
+  name: '', model: '', effort: '', permissionMode: '', addDirs: '', systemPrompt: '', extraArgs: '', remoteControl: false,
 };
 
 const readJson = <T,>(key: string, fallback: T): T => {

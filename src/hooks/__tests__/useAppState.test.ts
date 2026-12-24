@@ -44,6 +44,11 @@ const h = vi.hoisted(() => ({
   folderTreeRefreshTree: vi.fn(),
   folderTreeOpenFolder: vi.fn(),
 
+  followMove: vi.fn(),
+  folderTreeReload: vi.fn(),
+  trashPath: vi.fn(),
+  renamePath: vi.fn(),
+
   // Misc spies
   requestEditorFocus: vi.fn(),
 }));
@@ -56,6 +61,10 @@ vi.mock('react-i18next', () => ({
 // module graph free of Tauri runtime dependencies.
 vi.mock('../../utils/revealInFileManager', () => ({
   revealInFileManager: vi.fn().mockResolvedValue(undefined),
+}));
+
+vi.mock('../../api/desktopApi', () => ({
+  desktopApi: { trashPath: h.trashPath, renameFile: h.renamePath },
 }));
 
 vi.mock('../useTabsDesktop', () => ({
@@ -78,6 +87,7 @@ vi.mock('../useTabsDesktop', () => ({
     saveTabAs: h.saveTabAs,
     createNewTab: h.createNewTab,
     renameFile: h.renameFile,
+    followMove: h.followMove,
     updateTabTitle: h.updateTabTitle,
   }),
 }));
@@ -143,6 +153,7 @@ vi.mock('../useFolderTree', () => ({
     closeFolder: vi.fn(),
     toggleExpand: vi.fn(),
     refreshTree: h.folderTreeRefreshTree,
+    reloadQuietly: h.folderTreeReload,
   }),
 }));
 
@@ -661,5 +672,35 @@ describe('useAppState', () => {
     );
     expect(result.current.renameDialog.open).toBe(true); // stays open for correction
     expect(h.folderTreeRefreshTree).not.toHaveBeenCalled();
+  });
+
+  it('closes the tabs of removed items, but not of those that could not be removed', async () => {
+    h.tabs = [
+      makeTab({ id: 't1', filePath: '/p/a/x.md', isModified: true }),
+      makeTab({ id: 't2', filePath: '/p/ab.md' }),
+      makeTab({ id: 't3', filePath: '/p/locked.md' }),
+    ];
+    h.trashPath.mockImplementation(async (path: string) => {
+      if (path === '/p/locked.md') throw new Error('denied');
+    });
+    const { result } = renderHook(() => useAppState());
+    act(() => result.current.setDeleteRequest(['/p/a', '/p/locked.md']));
+    expect(result.current.deleteClosesUnsaved).toBe(true);
+    expect(h.trashPath).not.toHaveBeenCalled();
+    await act(() => result.current.handleDeleteConfirm());
+    expect(h.removeTabs).toHaveBeenCalledWith(['t1']);
+    expect(result.current.deleteRequest).toEqual([]);
+    expect(result.current.snackbar).toMatchObject({ message: 'folderTree.deleteFailed', severity: 'error' });
+  });
+
+  it('moves what it can and reports a name that is taken', async () => {
+    h.renamePath.mockImplementation(async (from: string) =>
+      (from === '/p/n.md' ? { success: false, error: 'A file with that name already exists' } : { success: true }));
+    const { result } = renderHook(() => useAppState());
+    await act(() => result.current.handleMovePaths(['/p/a', '/p/n.md'], '/p/c'));
+    expect(h.followMove).toHaveBeenCalledTimes(1);
+    expect(h.followMove).toHaveBeenCalledWith('/p/a', '/p/c/a');
+    expect(h.folderTreeReload).toHaveBeenCalledWith([{ from: '/p/a', to: '/p/c/a' }]);
+    expect(result.current.snackbar).toMatchObject({ message: 'folderTree.moveErrorExists', severity: 'error' });
   });
 });

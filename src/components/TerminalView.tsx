@@ -6,6 +6,7 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import '@xterm/xterm/css/xterm.css';
 import type { ClaudeSession } from '../utils/terminalStore';
+import { getPlatform } from '../utils/platform';
 
 interface TerminalViewProps {
   cwd?: string;
@@ -18,6 +19,14 @@ interface TerminalViewProps {
   onExit: () => void;
 }
 
+// macOS: same look as Terminal.app. Its own "SF Mono Terminal" is private to that
+// app; ui-monospace is SF Mono, which has the same glyph widths. xterm.js spaces
+// Japanese glyphs out to two cells, so the font itself need not be 1:2.
+// Others: BIZ UD Gothic / MS Gothic (Windows built-ins) are exactly 1:2.
+const TERMINAL_FONT = getPlatform() === 'mac'
+  ? { fontFamily: "ui-monospace, 'Hiragino Sans', monospace", fontSize: 12 }
+  : { fontFamily: "'BIZ UDGothic', 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', monospace", fontSize: 13 };
+
 /** One shell or Claude Code: an xterm.js screen connected to a session on the Rust side. */
 const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focused, onExit }) => {
   const hostRef = useRef<HTMLDivElement>(null);
@@ -29,11 +38,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
     const host = hostRef.current;
     if (!host) return;
     const term = new Terminal({
-      // Latin:Japanese width must be exactly 1:2 or the cursor drifts left of
-      // Japanese text. BIZ UD Gothic / MS Gothic (Windows built-ins) satisfy this;
-      // Cascadia/Consolas do not.
-      fontFamily: "'BIZ UDGothic', 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', monospace",
-      fontSize: 13,
+      ...TERMINAL_FONT,
       cursorBlink: true,
       theme: { background: '#1e1e1e' },
     });

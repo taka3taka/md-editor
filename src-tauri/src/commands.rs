@@ -492,6 +492,44 @@ pub async fn list_system_fonts() -> Vec<FontFamilyInfo> {
     }))
 }
 
+// Tauri command: Create an empty file or a folder. Never touches an existing one.
+#[tauri::command]
+pub async fn create_path(path: String, is_directory: bool) -> Result<(), String> {
+    let target = Path::new(&path);
+    // Same rule as rename_file: the app never lists hidden files, so it does not make them.
+    if target.file_name().is_none_or(|n| n.to_string_lossy().starts_with('.')) {
+        return Err("Hidden files cannot be created".to_string());
+    }
+    let result = if is_directory {
+        fs::create_dir(target)
+    } else {
+        fs::OpenOptions::new().write(true).create_new(true).open(target).map(|_| ())
+    };
+    result.map_err(|e| match e.kind() {
+        std::io::ErrorKind::AlreadyExists => "already exists".to_string(),
+        _ => format!("Failed to create: {}", e),
+    })
+}
+
+// Tauri command: Move a file or folder to the Trash / Recycle Bin (never a permanent delete)
+#[tauri::command]
+pub async fn trash_path(path: String) -> Result<(), String> {
+    let target = Path::new(&path);
+    // Same rule as rename_file: hidden files are never listed, so never removed either.
+    if target.file_name().is_none_or(|n| n.to_string_lossy().starts_with('.')) {
+        return Err("Hidden files cannot be removed".to_string());
+    }
+    #[allow(unused_mut)]
+    let mut context = trash::TrashContext::default();
+    // The default asks Finder over AppleScript, which needs an extra permission.
+    #[cfg(target_os = "macos")]
+    {
+        use trash::macos::{DeleteMethod, TrashContextExtMacos};
+        context.set_delete_method(DeleteMethod::NsFileManager);
+    }
+    context.delete(target).map_err(|e| format!("Failed to move to the trash: {}", e))
+}
+
 // Tauri command: Rename file
 #[tauri::command]
 pub async fn rename_file(old_path: String, new_path: String) -> Result<(), String> {

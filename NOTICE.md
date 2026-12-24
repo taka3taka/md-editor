@@ -1,6 +1,6 @@
 # NOTICE
 
-MD Viewer は Bokuchi 1.2.1（https://github.com/Bokuchi-Editor/bokuchi）を基に改変したものです。
+MD Editor は Bokuchi 1.2.1（https://github.com/Bokuchi-Editor/bokuchi）を基に改変したものです。
 Bokuchi は MIT License です。著作権表示と条文は LICENSE（インストール先では LICENSE-Bokuchi.txt）を参照してください。
 
 ## 本家からの変更点

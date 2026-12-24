@@ -23,6 +23,8 @@ pub struct ClaudeLaunch {
     pub effort: String,
     pub permission_mode: String,
     pub name: String,
+    /// Let the Claude app on a phone follow and steer the session.
+    pub remote_control: bool,
     /// One folder per line.
     pub add_dirs: String,
     pub system_prompt: String,
@@ -60,10 +62,16 @@ fn split_args(text: &str) -> Vec<String> {
 }
 
 fn build_args(launch: &ClaudeLaunch, session_id: &str, resume: bool, settings: Option<String>) -> Vec<String> {
-    let mut args = vec![
-        if resume { "--resume" } else { "--session-id" }.to_string(),
-        session_id.to_string(),
-    ];
+    let mut args = Vec::new();
+    if launch.remote_control {
+        // The flag takes an optional name, so another flag must follow it directly.
+        args.push("--remote-control".to_string());
+        if !launch.name.trim().is_empty() {
+            args.push(launch.name.trim().to_string());
+        }
+    }
+    args.push(if resume { "--resume" } else { "--session-id" }.to_string());
+    args.push(session_id.to_string());
     for (flag, value) in [
         ("--model", &launch.model),
         ("--effort", &launch.effort),
@@ -217,6 +225,17 @@ mod tests {
             ]
         );
         assert_eq!(build_args(&ClaudeLaunch::default(), ID, true, None), ["--resume", ID]);
+    }
+
+    #[test]
+    fn remote_control_never_swallows_the_extra_arguments() {
+        let mut launch = ClaudeLaunch { remote_control: true, extra_args: "hello".into(), ..Default::default() };
+        assert_eq!(build_args(&launch, ID, true, None), ["--remote-control", "--resume", ID, "hello"]);
+        launch.name = " my work ".into();
+        assert_eq!(
+            build_args(&launch, ID, false, None),
+            ["--remote-control", "my work", "--session-id", ID, "--name", "my work", "hello"]
+        );
     }
 
     #[test]

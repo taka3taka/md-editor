@@ -531,4 +531,25 @@ describe('TabBar', () => {
     const revealItem = screen.getByText('tabs.revealInFinder');
     expect(revealItem.closest('li')).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it.each(['horizontal', 'vertical'] as const)('closes all or only the saved tabs from the menu (%s)', (layout) => {
+    const onCloseAllTabs = vi.fn();
+    const onCloseSavedTabs = vi.fn();
+    render(<TabBar {...defaultProps()} layout={layout} onCloseAllTabs={onCloseAllTabs} onCloseSavedTabs={onCloseSavedTabs} />);
+    fireEvent.click(screen.getByLabelText('tabs.moreActions'));
+    fireEvent.click(screen.getByText('tabs.closeAll'));
+    expect(onCloseAllTabs).toHaveBeenCalledTimes(1);
+    expect(onCloseSavedTabs).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByLabelText('tabs.moreActions'));
+    fireEvent.click(screen.getByText('tabs.closeSaved'));
+    expect(onCloseSavedTabs).toHaveBeenCalledTimes(1);
+  });
+
+  it('disables the menu items that would close nothing', () => {
+    const tabs = [{ ...sampleTabs[0], isPinned: true }, sampleTabs[1]];
+    render(<TabBar {...defaultProps()} tabs={tabs} onCloseAllTabs={vi.fn()} onCloseSavedTabs={vi.fn()} />);
+    fireEvent.click(screen.getByLabelText('tabs.moreActions'));
+    expect(screen.getByText('tabs.closeAll')).not.toHaveAttribute('aria-disabled');
+    expect(screen.getByText('tabs.closeSaved')).toHaveAttribute('aria-disabled', 'true');
+  });
 });

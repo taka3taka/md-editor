@@ -483,6 +483,16 @@ export const desktopApi = {
     }
   },
 
+  // Create an empty file or a folder; rejects when the name is taken
+  async createPath(path: string, isDirectory: boolean): Promise<void> {
+    await invoke('create_path', { path, isDirectory });
+  },
+
+  // Move a file or folder to the Trash / Recycle Bin
+  async trashPath(path: string): Promise<void> {
+    await invoke('trash_path', { path });
+  },
+
   // Read directory entries (via Rust command)
   async readDirectory(path: string, showAllFiles: boolean): Promise<DirEntry[]> {
     try {

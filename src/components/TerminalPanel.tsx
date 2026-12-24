@@ -2,9 +2,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Box, IconButton, Menu, MenuItem, Tooltip } from '@mui/material';
 import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, AutoAwesome, OpenInFull, CloseFullscreen } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
 import ClaudeLaunchDialog from './ClaudeLaunchDialog';
-import { SPLITS, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
+import { CLAUDE_COLOR, SPLITS, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
 const SIZES = {
@@ -20,11 +21,10 @@ const LIST_WIDTH = 140;
 const storedSize = (position: keyof typeof SIZES) =>
   Number(localStorage.getItem(SIZES[position].key)) || SIZES[position].initial;
 
-const folderName = (cwd?: string) => cwd?.split(/[\\/]/).filter(Boolean).pop() ?? 'PowerShell';
+const folderName = (cwd?: string) => cwd?.split(/[\\/]/).filter(Boolean).pop();
 
-/** Claude Code terminals get their own icon (not the trademarked logo). */
-const CLAUDE_COLOR = '#d97757';
-const tabName = (tab: TerminalTab) => tab.claude?.name || folderName(tab.cwd);
+const tabName = (tab: TerminalTab, shellName: string) =>
+  tab.claude?.name || folderName(tab.cwd) || (tab.claude ? 'Claude Code' : shellName);
 const TabIcon: React.FC<{ tab: TerminalTab; size?: number }> = ({ tab, size = 14 }) => tab.claude
   ? <AutoAwesome titleAccess="Claude Code" sx={{ fontSize: size, color: CLAUDE_COLOR }} />
   : <TerminalIcon sx={{ fontSize: size, opacity: 0.8 }} />;
@@ -46,6 +46,11 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   const active = tabs.find((tab) => tab.key === activeKey);
   const panelRef = useRef<HTMLDivElement>(null);
   const shown = visible && !hidden;
+  const [shellName, setShellName] = useState('');
+
+  useEffect(() => {
+    void invoke<string>('terminal_shell_name').then(setShellName).catch(() => {});
+  }, []);
 
   // Ctrl+` (Ctrl+@ on Japanese keyboards) shows or hides the panel
   useEffect(() => {
@@ -217,7 +222,7 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
                 {split > 1 && (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, fontSize: '0.7rem', lineHeight: '18px', flexShrink: 0, borderTop: 2, borderColor: marked ? 'primary.main' : 'transparent', opacity: marked ? 1 : 0.6 }}>
                     <TabIcon tab={tab} size={12} />
-                    {index + 1}: {tabName(tab)}
+                    {index + 1}: {tabName(tab, shellName)}
                   </Box>
                 )}
                 <Box sx={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
@@ -253,7 +258,7 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
             >
               <TabIcon tab={tab} />
               <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {index + 1}: {tabName(tab)}
+                {index + 1}: {tabName(tab, shellName)}
               </Box>
               <IconButton
                 size="small"

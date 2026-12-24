@@ -46,3 +46,107 @@ body {
   font-size: 11px;
   line-height: 1.4;
 }
+
+/* Compact menus, including the drop-downs of form fields. */
+.MuiMenu-paper .MuiMenu-list {
+  padding: 4px 0;
+}
+.MuiMenu-paper .MuiMenu-list .MuiMenuItem-root {
+  min-height: 24px;
+  padding: 2px 12px;
+  font-size: 0.8125rem;
+}
+.MuiMenu-paper .MuiMenu-list .MuiMenuItem-root .MuiTypography-root {
+  font-size: inherit;
+}
+.MuiMenu-paper .MuiMenu-list .MuiMenuItem-root .MuiSvgIcon-root {
+  font-size: 16px;
+}
+.MuiMenu-paper .MuiMenu-list .MuiMenuItem-root .MuiListItemIcon-root {
+  min-width: 24px;
+}
+.MuiMenu-paper .MuiMenu-list .MuiDivider-root {
+  margin: 4px 0;
+}
+
+/* Compact dialogs: 13px text instead of the library's 16px. */
+.MuiDialog-paper .MuiDialogTitle-root {
+  padding: 10px 16px;
+  font-size: 0.9375rem;
+}
+.MuiDialog-paper .MuiDialogTitle-root .MuiTypography-root {
+  font-size: inherit;
+}
+.MuiDialog-paper .MuiDialogContent-root {
+  padding: 4px 16px 12px;
+}
+.MuiDialog-paper .MuiDialogActions-root {
+  padding: 8px 16px 12px;
+}
+.MuiDialog-paper .MuiTypography-h5 {
+  font-size: 1rem;
+}
+.MuiDialog-paper .MuiTypography-h6,
+.MuiDialog-paper .MuiTypography-subtitle1 {
+  font-size: 0.875rem;
+}
+.MuiDialog-paper .MuiTypography-body1,
+.MuiDialog-paper .MuiInputBase-root,
+.MuiDialog-paper .MuiInputLabel-root,
+.MuiDialog-paper .MuiButton-root,
+.MuiAutocomplete-popper .MuiAutocomplete-option {
+  font-size: 0.8125rem;
+}
+.MuiDialog-paper .MuiTypography-body2 {
+  font-size: 0.75rem;
+}
+.MuiDialog-paper .MuiFormHelperText-root {
+  font-size: 0.6875rem;
+}
+.MuiDialog-paper .MuiButton-root {
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.MuiDialog-paper .MuiButton-root .MuiSvgIcon-root,
+.MuiDialog-paper .MuiCheckbox-root .MuiSvgIcon-root {
+  font-size: 1rem;
+}
+.MuiDialog-paper .MuiCheckbox-root {
+  padding: 4px 8px;
+}
+
+/* Radio dots are drawn from two stacked icons, so both need the same size. */
+.MuiDialog-paper .MuiRadio-root {
+  padding: 5px 8px;
+}
+.MuiDialog-paper .MuiRadio-root .MuiSvgIcon-root {
+  font-size: 1.125rem;
+}
+
+/* Outlined fields: 30px high. The label shrinks less, to stay readable at 11px. */
+.MuiDialog-paper .MuiOutlinedInput-root .MuiOutlinedInput-input {
+  padding-top: 5.5px;
+  padding-bottom: 5.5px;
+}
+.MuiDialog-paper .MuiOutlinedInput-root.MuiInputBase-multiline {
+  padding: 5.5px 14px;
+}
+.MuiDialog-paper .MuiOutlinedInput-root.MuiInputBase-multiline .MuiOutlinedInput-input {
+  padding: 0;
+}
+.MuiDialog-paper .MuiAutocomplete-root .MuiOutlinedInput-root.MuiInputBase-sizeSmall {
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+.MuiDialog-paper .MuiAutocomplete-root .MuiOutlinedInput-root .MuiAutocomplete-input {
+  padding: 3.5px 4px 3.5px 8px;
+}
+.MuiDialog-paper .MuiInputLabel-outlined:not(.MuiInputLabel-shrink) {
+  transform: translate(14px, 6px) scale(1);
+}
+.MuiDialog-paper .MuiInputLabel-outlined.MuiInputLabel-shrink {
+  transform: translate(14px, -8px) scale(0.85);
+}
+.MuiDialog-paper .MuiOutlinedInput-notchedOutline legend {
+  font-size: 0.85em;
+}

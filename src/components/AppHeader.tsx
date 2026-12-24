@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { AppBar, Toolbar, Typography, IconButton, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { AppBar, Box, Toolbar, IconButton, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { FolderOpen, Save, SaveAlt, Add, Settings as SettingsIcon2, HelpOutline, Schedule, AccountTree, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, FolderOutlined, TocOutlined, MoreHoriz } from '@mui/icons-material';
 
 import { RecentFile } from '../types/recentFiles';
@@ -7,8 +7,8 @@ import { storeApi } from '../api/storeApi';
 import { Tab } from '../types/tab';
 import { FolderTreeDisplayMode } from '../types/folderTree';
 import { formatKeyboardShortcut } from '../utils/platform';
-import { TerminalOutlined } from '@mui/icons-material';
-import { terminalStore, useTerminalState } from '../utils/terminalStore';
+import { AutoAwesome, TerminalOutlined } from '@mui/icons-material';
+import { CLAUDE_COLOR, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
@@ -101,9 +101,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           '& .MuiToggleButton-root': { py: '2px', px: '6px' },
         }}
       >
-        <Typography variant="subtitle1" component="div" sx={{ flexGrow: 1 }}>
-          {t('app.title')}
-        </Typography>
+        <Box sx={{ flexGrow: 1 }} />
 
         <ToggleButtonGroup
           value={viewMode}
@@ -161,6 +159,17 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           </IconButton>
         </Tooltip>
 
+        <Tooltip title={t('claude.title')}>
+          <IconButton
+            color="inherit"
+            aria-label={t('claude.title')}
+            onClick={() => terminalStore.askClaude()}
+            sx={{ mr: 0.5 }}
+          >
+            <AutoAwesome sx={{ color: CLAUDE_COLOR }} />
+          </IconButton>
+        </Tooltip>
+
         <Tooltip title={t('outline.toggleOutline')}>
           <IconButton
             color="inherit"
@@ -191,7 +200,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <MenuItem onClick={() => { onNewTab(); onFileMenuClose(); }}>
           <Add sx={{ mr: 1 }} />
           <span>{t('buttons.newFile')}</span>
-          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.7 }}>
+          <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
             {formatKeyboardShortcut('N')}
           </span>
         </MenuItem>
@@ -199,7 +208,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <MenuItem onClick={() => { onOpenFile(); onFileMenuClose(); }}>
           <FolderOpen sx={{ mr: 1 }} />
           <span>{t('buttons.openFile')}</span>
-          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.7 }}>
+          <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
             {formatKeyboardShortcut('O')}
           </span>
         </MenuItem>
@@ -220,15 +229,9 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           <MenuItem
             key={file.id}
             onClick={() => handleRecentFileSelect(file.filePath)}
-            sx={{
-              pl: 4,
-              '& .MuiMenuItem-root': {
-                fontSize: '0.875rem',
-                lineHeight: 1.2,
-              }
-            }}
+            style={{ paddingLeft: 36 }}
           >
-            <span style={{ fontSize: '0.875rem', lineHeight: 1.2 }}>
+            <span style={{ lineHeight: 1.2 }}>
               {file.fileName}
             </span>
           </MenuItem>
@@ -240,7 +243,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         >
           <Save sx={{ mr: 1 }} />
           <span>{t('buttons.save')}</span>
-          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.7 }}>
+          <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
             {formatKeyboardShortcut('S')}
           </span>
         </MenuItem>
@@ -251,7 +254,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         >
           <SaveAlt sx={{ mr: 1 }} />
           <span>{t('buttons.saveAs')}</span>
-          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.7 }}>
+          <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
             {formatKeyboardShortcut('S', true)}
           </span>
         </MenuItem>
@@ -267,7 +270,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <MenuItem onClick={() => { onSettingsOpen(); onFileMenuClose(); }}>
           <SettingsIcon2 sx={{ mr: 1 }} />
           {t('buttons.settings')}
-          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.7 }}>
+          <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
             {formatKeyboardShortcut(',')}
           </span>
         </MenuItem>
@@ -275,7 +278,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         <MenuItem onClick={() => { onHelpOpen(); onFileMenuClose(); }}>
           <HelpOutline sx={{ mr: 1 }} />
           {t('help.title')}
-          <span style={{ marginLeft: 'auto', fontSize: '0.75rem', opacity: 0.7 }}>
+          <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
             F1
           </span>
         </MenuItem>

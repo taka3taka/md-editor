@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Viewer",
+    "title": "MD Editor",
     "loading": "Laden...",
     "noTabsOpen": "Keine Tabs geöffnet. Erstellen Sie einen neuen Tab, um zu beginnen."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Erste Schritte",
       "basicUsage": "Grundlegende Verwendung",
-      "basicUsageDescription": "MD Viewer ist ein leistungsstarker Markdown-Editor mit Echtzeit-Vorschau. Sie können Markdown-Inhalte im Editor schreiben und das gerenderte Ergebnis sofort im Vorschau-Bereich sehen.",
+      "basicUsageDescription": "MD Editor ist ein leistungsstarker Markdown-Editor mit Echtzeit-Vorschau. Sie können Markdown-Inhalte im Editor schreiben und das gerenderte Ergebnis sofort im Vorschau-Bereich sehen.",
       "fileOperations": "Dateioperationen",
       "newFile": "Neue Datei",
       "newFileDescription": "Erstellen Sie eine neue leere Datei, um mit dem Schreiben zu beginnen.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Funktionen",
-      "description": "MD Viewer bietet mehrere leistungsstarke Funktionen, um Ihre Markdown-Bearbeitungserfahrung zu verbessern.",
+      "description": "MD Editor bietet mehrere leistungsstarke Funktionen, um Ihre Markdown-Bearbeitungserfahrung zu verbessern.",
       "explorer": {
         "title": "Explorer (Ordnerbaum)",
         "description": "Durchsuchen und öffnen Sie Dateien direkt über die Ordnerbaum-Seitenleiste. Öffnen Sie einen Ordner, um seine Verzeichnisstruktur anzuzeigen und schnell zwischen Dateien zu navigieren.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Tastenkürzel",
-      "description": "Hier sind alle in MD Viewer verfügbaren Tastenkürzel:",
+      "description": "Hier sind alle in MD Editor verfügbaren Tastenkürzel:",
       "categories": {
         "fileOperations": "Dateioperationen",
         "navigation": "Navigation",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Schnellstart-Anleitung",
-      "description": "Beginnen Sie mit MD Viewer in nur wenigen Schritten:",
+      "description": "Beginnen Sie mit MD Editor in nur wenigen Schritten:",
       "step1": {
         "title": "Schritt 1: Erstellen Sie Ihr erstes Dokument",
         "description": "Beginnen Sie sofort mit dem Schreiben",
@@ -249,7 +249,7 @@
         "tip3": "Verwenden Sie die geteilte Ansicht, um Ihr Markdown und die Vorschau nebeneinander zu sehen"
       }
     },
-    "starOnGitHub": "MD Viewer auf GitHub einen Stern geben"
+    "starOnGitHub": "MD Editor auf GitHub einen Stern geben"
   },
   "settings": {
     "title": "Einstellungen",
@@ -569,6 +569,25 @@
     "toggleOutline": "Gliederung umschalten (Ctrl+Shift+O)"
   },
   "folderTree": {
+    "delete": "Delete",
+    "deleteTitle": "Move to Trash",
+    "deleteMessage": "Move \"{{name}}\" to the trash?",
+    "deleteMessageMany": "Move the {{count}} selected items to the trash?",
+    "deleteUnsaved": "An open tab has unsaved changes. It will be closed and those changes will be lost.",
+    "deleteConfirm": "Move to Trash",
+    "deleteSuccess": "Moved to the trash",
+    "deleteFailed": "Some items could not be moved to the trash",
+    "dragCount": "{{count}} items",
+    "moveSuccess": "Moved to \"{{folder}}\"",
+    "moveErrorExists": "\"{{name}}\" already exists in the destination",
+    "moveFailed": "Could not move \"{{name}}\"",
+    "newFile": "New File",
+    "newFolder": "New Folder",
+    "collapseAll": "Collapse All Folders",
+    "expandAll": "Reopen Folders",
+    "createErrorExists": "A file or folder with that name already exists",
+    "createErrorHidden": "Names cannot start with a dot",
+    "createFailed": "Could not create it",
     "explorer": "Explorer",
     "openFolder": "Ordner öffnen",
     "closeFolder": "Ordner schließen",
@@ -615,6 +634,9 @@
     "closeTabsToRight": "Tabs rechts schließen",
     "closeTabsBelow": "Tabs darunter schließen",
     "closeAllTabs": "Alle Tabs schließen",
+    "moreActions": "Tab-Aktionen",
+    "closeAll": "Alle schließen",
+    "closeSaved": "Gespeicherte schließen",
     "pathCopied": "Pfad in die Zwischenablage kopiert",
     "fileNameCopied": "Dateiname in die Zwischenablage kopiert",
     "copyFailed": "Kopieren in die Zwischenablage fehlgeschlagen"
@@ -655,8 +677,8 @@
     }
   },
   "starPrompt": {
-    "title": "Gefällt Ihnen MD Viewer?",
-    "body": "MD Viewer ist Open Source. Wenn es Ihnen geholfen hat, hilft ein GitHub-Stern anderen, es zu finden.",
+    "title": "Gefällt Ihnen MD Editor?",
+    "body": "MD Editor ist Open Source. Wenn es Ihnen geholfen hat, hilft ein GitHub-Stern anderen, es zu finden.",
     "star": "Stern auf GitHub vergeben",
     "later": "Später",
     "never": "Nicht mehr anzeigen",
@@ -665,11 +687,11 @@
   "milestone": {
     "close": "Danke",
     "thankYou": {
-      "title": "MD Viewer 1.0.0 ist da",
-      "body1": "Vielen herzlichen Dank, dass Sie MD Viewer immer wieder verwenden.",
-      "body2": "Dank der vielen Downloads, gemeldeten Probleme und Pull Requests von allen ist MD Viewer bis hierher gewachsen.",
-      "body3": "Wir werden MD Viewer weiter verbessern, und Ihre anhaltende Unterstützung bedeutet uns sehr viel.",
-      "body4": "Wir würden uns sehr freuen, wenn Sie MD Viewer Ihren Kolleginnen, Kollegen und Freunden weiterempfehlen.",
+      "title": "MD Editor 1.0.0 ist da",
+      "body1": "Vielen herzlichen Dank, dass Sie MD Editor immer wieder verwenden.",
+      "body2": "Dank der vielen Downloads, gemeldeten Probleme und Pull Requests von allen ist MD Editor bis hierher gewachsen.",
+      "body3": "Wir werden MD Editor weiter verbessern, und Ihre anhaltende Unterstützung bedeutet uns sehr viel.",
+      "body4": "Wir würden uns sehr freuen, wenn Sie MD Editor Ihren Kolleginnen, Kollegen und Freunden weiterempfehlen.",
       "body5": "Vielen Dank, und wir freuen uns auf Ihre weitere Unterstützung."
     }
   },
@@ -722,6 +744,8 @@
     "addDirs": "Additional Folders (one per line)",
     "systemPrompt": "Additional System Prompt",
     "extraArgs": "Additional Arguments",
+    "remoteControl": "Control from phone",
+    "remoteControlHelp": "View and reply in the Claude app. While connected, the conversation is stored on Anthropic's servers.",
     "default": "Default (Claude Code settings)",
     "cancel": "Cancel",
     "launch": "Start"

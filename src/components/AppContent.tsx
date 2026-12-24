@@ -88,10 +88,14 @@ interface AppContentProps {
   onFolderTreeOpenFolder: () => void;
   onFolderTreeCloseFolder: () => void;
   onFolderTreeRefresh: () => void;
+  onFolderTreeToggleAll?: () => void;
+  onFolderTreeCreate?: (parentPath: string, name: string, isDirectory: boolean) => Promise<string>;
   onFolderTreePanelClose: () => void;
   onRenameRequest?: (filePath: string) => void;
   onRevealRequest?: (filePath: string) => void;
   onCopyPaths?: (paths: string[]) => void;
+  onDeleteRequest?: (paths: string[]) => void;
+  onMovePaths?: (paths: string[], targetDir: string) => void;
   folderTreeRootPath?: string | null;
   onTabRename?: (tabId: string) => void;
   onToggleTabPinned?: (tabId: string) => void;
@@ -101,6 +105,7 @@ interface AppContentProps {
   onCloseOtherTabs?: (tabId: string) => void;
   onCloseTabsToRight?: (tabId: string) => void;
   onCloseAllTabs?: () => void;
+  onCloseSavedTabs?: () => void;
   tabCloseButtonPosition?: 'left' | 'right';
   tabNewButtonPosition?: 'top' | 'bottom';
 
@@ -159,10 +164,14 @@ const AppContent: React.FC<AppContentProps> = ({
   onFolderTreeOpenFolder,
   onFolderTreeCloseFolder,
   onFolderTreeRefresh,
+  onFolderTreeToggleAll,
+  onFolderTreeCreate,
   onFolderTreePanelClose,
   onRenameRequest,
   onRevealRequest,
   onCopyPaths,
+  onDeleteRequest,
+  onMovePaths,
   folderTreeRootPath,
   onTabRename,
   onToggleTabPinned,
@@ -172,6 +181,7 @@ const AppContent: React.FC<AppContentProps> = ({
   onCloseOtherTabs,
   onCloseTabsToRight,
   onCloseAllTabs,
+  onCloseSavedTabs,
   tabCloseButtonPosition,
   tabNewButtonPosition,
   onTabChange,
@@ -381,6 +391,7 @@ const AppContent: React.FC<AppContentProps> = ({
         onCloseOtherTabs={onCloseOtherTabs}
         onCloseTabsToRight={onCloseTabsToRight}
         onCloseAllTabs={onCloseAllTabs}
+        onCloseSavedTabs={onCloseSavedTabs}
         closeButtonPosition={tabCloseButtonPosition}
         newButtonPosition={tabNewButtonPosition}
         layout="vertical"
@@ -428,6 +439,9 @@ const AppContent: React.FC<AppContentProps> = ({
             onOpenFolder={onFolderTreeOpenFolder}
             onCloseFolder={onFolderTreeCloseFolder}
             onRefresh={onFolderTreeRefresh}
+            rootPath={folderTreeRootPath}
+            onToggleAll={onFolderTreeToggleAll}
+            onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             onHeaderClick={handleExplorerHeaderClick}
             collapsed={explorerCollapsed}
@@ -435,6 +449,8 @@ const AppContent: React.FC<AppContentProps> = ({
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
             onCopyPaths={onCopyPaths}
+            onDeleteRequest={onDeleteRequest}
+            onMovePaths={onMovePaths}
           />
         </Box>
       </>
@@ -483,6 +499,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onCloseOtherTabs={onCloseOtherTabs}
             onCloseTabsToRight={onCloseTabsToRight}
             onCloseAllTabs={onCloseAllTabs}
+            onCloseSavedTabs={onCloseSavedTabs}
             closeButtonPosition={tabCloseButtonPosition}
             newButtonPosition={tabNewButtonPosition}
             layout={tabLayout}
@@ -560,11 +577,16 @@ const AppContent: React.FC<AppContentProps> = ({
             onOpenFolder={onFolderTreeOpenFolder}
             onCloseFolder={onFolderTreeCloseFolder}
             onRefresh={onFolderTreeRefresh}
+            rootPath={folderTreeRootPath}
+            onToggleAll={onFolderTreeToggleAll}
+            onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             width={tabSidebarWidth}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
             onCopyPaths={onCopyPaths}
+            onDeleteRequest={onDeleteRequest}
+            onMovePaths={onMovePaths}
           />
           {/* Straddles the border so it does not cover the list's scrollbar. */}
           <Box
@@ -607,6 +629,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onCloseOtherTabs={onCloseOtherTabs}
             onCloseTabsToRight={onCloseTabsToRight}
             onCloseAllTabs={onCloseAllTabs}
+            onCloseSavedTabs={onCloseSavedTabs}
             closeButtonPosition={tabCloseButtonPosition}
             layout={tabLayout}
           />
@@ -824,11 +847,16 @@ const AppContent: React.FC<AppContentProps> = ({
             onOpenFolder={onFolderTreeOpenFolder}
             onCloseFolder={onFolderTreeCloseFolder}
             onRefresh={onFolderTreeRefresh}
+            rootPath={folderTreeRootPath}
+            onToggleAll={onFolderTreeToggleAll}
+            onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             width={DRAWER_WIDTH_PX}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
             onCopyPaths={onCopyPaths}
+            onDeleteRequest={onDeleteRequest}
+            onMovePaths={onMovePaths}
           />
         </Drawer>
       )}

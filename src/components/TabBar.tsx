@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useCallback } from 'react';
+import React, { useEffect, useRef, useCallback, useState } from 'react';
 import {
   Box,
   Tabs,
@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import type { SvgIconProps } from '@mui/material';
-import { Close, Add, PushPin } from '@mui/icons-material';
+import { Close, Add, MoreHoriz, PushPin } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { getActiveTabStyle } from '../themes';
 import { Tab as TabType } from '../types/tab';
@@ -72,6 +72,7 @@ interface TabBarProps {
   onCloseOtherTabs?: (tabId: string) => void;
   onCloseTabsToRight?: (tabId: string) => void;
   onCloseAllTabs?: () => void;
+  onCloseSavedTabs?: () => void;
   closeButtonPosition?: 'left' | 'right';
   layout?: 'horizontal' | 'vertical';
   // Vertical-tab sidebar: where the new-tab (+) button sits ('top' header, or
@@ -362,6 +363,7 @@ const TabBar: React.FC<TabBarProps> = ({
   onCloseOtherTabs,
   onCloseTabsToRight,
   onCloseAllTabs,
+  onCloseSavedTabs,
   closeButtonPosition = 'right',
   layout = 'horizontal',
   newButtonPosition = 'top',
@@ -443,6 +445,8 @@ const TabBar: React.FC<TabBarProps> = ({
 
   const contextTab = contextMenu ? tabs.find(t => t.id === contextMenu.tabId) : null;
 
+  const [moreAnchor, setMoreAnchor] = useState<HTMLElement | null>(null);
+
   const handleTabClick = (_event: React.SyntheticEvent, tabIndex: number) => {
     const tab = tabs[tabIndex];
     if (tab) {
@@ -465,6 +469,26 @@ const TabBar: React.FC<TabBarProps> = ({
       const reorderedTabs = arrayMove(tabs, oldIndex, newIndex);
       onTabReorder(reorderedTabs);
     }
+  };
+
+  // Pinned tabs stay open, so they do not count as closable
+  const closable = tabs.filter((tab) => !tab.isPinned);
+  const moreButton = onCloseAllTabs && (
+    <Tooltip title={t('tabs.moreActions')}>
+      <IconButton
+        size="small"
+        aria-label={t('tabs.moreActions')}
+        aria-haspopup="menu"
+        onClick={(event) => setMoreAnchor(event.currentTarget)}
+        sx={{ p: 0.25 }}
+      >
+        <MoreHoriz fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  );
+  const runMore = (action?: () => void) => {
+    setMoreAnchor(null);
+    action?.();
   };
 
   let content: React.ReactNode;
@@ -547,6 +571,7 @@ const TabBar: React.FC<TabBarProps> = ({
                   </Box>
                 )}
                 {newTabButton}
+                {moreButton}
               </>
             )}
           </Box>
@@ -599,6 +624,7 @@ const TabBar: React.FC<TabBarProps> = ({
               }}
             >
               {newTabButton}
+              {moreButton}
             </Box>
           )}
         </Box>
@@ -683,6 +709,7 @@ const TabBar: React.FC<TabBarProps> = ({
             <Add />
           </IconButton>
         </Tooltip>
+        {moreButton && <Box sx={{ mr: 1, display: 'flex' }}>{moreButton}</Box>}
       </Box>
     </Box>
     );
@@ -691,6 +718,20 @@ const TabBar: React.FC<TabBarProps> = ({
   return (
     <>
       {content}
+      <Menu
+        anchorEl={moreAnchor}
+        open={Boolean(moreAnchor)}
+        onClose={() => setMoreAnchor(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem dense disabled={closable.length === 0} onClick={() => runMore(onCloseAllTabs)}>
+          {t('tabs.closeAll')}
+        </MenuItem>
+        <MenuItem dense disabled={closable.every((tab) => tab.isModified)} onClick={() => runMore(onCloseSavedTabs)}>
+          {t('tabs.closeSaved')}
+        </MenuItem>
+      </Menu>
       <Menu
         open={contextMenu !== null}
         onClose={handleContextMenuClose}

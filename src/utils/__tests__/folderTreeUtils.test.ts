@@ -1,3 +1,4 @@
+import { joinPath, movablePaths, movedPath, topmostPaths } from '../folderTreeUtils';
 import { describe, it, expect } from 'vitest';
 import { findNodeInTree, updateTreeNode, toggleNodeExpand } from '../folderTreeUtils';
 import type { FolderTreeNode } from '../../types/folderTree';
@@ -109,5 +110,24 @@ describe('toggleNodeExpand', () => {
     ], false);
     const result = toggleNodeExpand(node);
     expect(result.isExpanded).toBe(true);
+  });
+});
+
+describe('moving and removing paths', () => {
+  it('keeps only the topmost of nested paths, without mixing up similar names', () => {
+    expect(topmostPaths(['/p/a', '/p/a/x.md', '/p/ab', 'C:\\w', 'C:\\w\\n.md'])).toEqual(['/p/a', '/p/ab', 'C:\\w']);
+  });
+
+  it('does not move a folder into itself or below, nor what is already there', () => {
+    expect(movablePaths(['/p/a'], '/p/a')).toEqual([]);
+    expect(movablePaths(['/p/a'], '/p/a/b')).toEqual([]);
+    expect(movablePaths(['/p/a'], '/p')).toEqual([]);
+    expect(movablePaths(['/p/a', '/p/n.md'], '/p/ab')).toEqual(['/p/a', '/p/n.md']);
+  });
+
+  it('follows a moved folder, leaving other paths alone', () => {
+    expect(movedPath('/p/a/x.md', '/p/a', '/p/b/a')).toBe('/p/b/a/x.md');
+    expect(movedPath('/p/ab/x.md', '/p/a', '/p/b/a')).toBe('/p/ab/x.md');
+    expect(joinPath('C:\\w', 'n.md')).toBe('C:\\w\\n.md');
   });
 });

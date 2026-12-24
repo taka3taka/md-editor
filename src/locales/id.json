@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Viewer",
+    "title": "MD Editor",
     "loading": "Memuat...",
     "noTabsOpen": "Tidak ada tab yang terbuka. Buat tab baru untuk memulai."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Memulai",
       "basicUsage": "Penggunaan Dasar",
-      "basicUsageDescription": "MD Viewer adalah editor Markdown yang powerful dengan pratinjau real-time. Anda dapat menulis konten Markdown di editor dan melihat hasil yang dirender secara instan di panel pratinjau.",
+      "basicUsageDescription": "MD Editor adalah editor Markdown yang powerful dengan pratinjau real-time. Anda dapat menulis konten Markdown di editor dan melihat hasil yang dirender secara instan di panel pratinjau.",
       "fileOperations": "Operasi File",
       "newFile": "File Baru",
       "newFileDescription": "Buat file kosong baru untuk mulai menulis.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Fitur",
-      "description": "MD Viewer menyediakan beberapa fitur canggih untuk meningkatkan pengalaman pengeditan Markdown Anda.",
+      "description": "MD Editor menyediakan beberapa fitur canggih untuk meningkatkan pengalaman pengeditan Markdown Anda.",
       "explorer": {
         "title": "Penjelajah (Pohon Folder)",
         "description": "Jelajahi dan buka file langsung dari sidebar pohon folder. Buka folder untuk menampilkan struktur direktorinya dan navigasi cepat antar file.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Pintasan Keyboard",
-      "description": "Berikut adalah semua pintasan keyboard yang tersedia di MD Viewer:",
+      "description": "Berikut adalah semua pintasan keyboard yang tersedia di MD Editor:",
       "categories": {
         "fileOperations": "Operasi File",
         "navigation": "Navigasi",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Panduan Cepat",
-      "description": "Mulai dengan MD Viewer hanya dalam beberapa langkah:",
+      "description": "Mulai dengan MD Editor hanya dalam beberapa langkah:",
       "step1": {
         "title": "Langkah 1: Buat Dokumen Pertama Anda",
         "description": "Mulai menulis segera",
@@ -249,7 +249,7 @@
         "tip3": "Gunakan tampilan terbagi untuk melihat Markdown dan pratinjau Anda berdampingan"
       }
     },
-    "starOnGitHub": "Beri MD Viewer bintang di GitHub"
+    "starOnGitHub": "Beri MD Editor bintang di GitHub"
   },
   "settings": {
     "title": "Pengaturan",
@@ -569,6 +569,25 @@
     "toggleOutline": "Beralih kerangka (Ctrl+Shift+O)"
   },
   "folderTree": {
+    "delete": "Delete",
+    "deleteTitle": "Move to Trash",
+    "deleteMessage": "Move \"{{name}}\" to the trash?",
+    "deleteMessageMany": "Move the {{count}} selected items to the trash?",
+    "deleteUnsaved": "An open tab has unsaved changes. It will be closed and those changes will be lost.",
+    "deleteConfirm": "Move to Trash",
+    "deleteSuccess": "Moved to the trash",
+    "deleteFailed": "Some items could not be moved to the trash",
+    "dragCount": "{{count}} items",
+    "moveSuccess": "Moved to \"{{folder}}\"",
+    "moveErrorExists": "\"{{name}}\" already exists in the destination",
+    "moveFailed": "Could not move \"{{name}}\"",
+    "newFile": "New File",
+    "newFolder": "New Folder",
+    "collapseAll": "Collapse All Folders",
+    "expandAll": "Reopen Folders",
+    "createErrorExists": "A file or folder with that name already exists",
+    "createErrorHidden": "Names cannot start with a dot",
+    "createFailed": "Could not create it",
     "explorer": "Penjelajah",
     "openFolder": "Buka Folder",
     "closeFolder": "Tutup Folder",
@@ -615,6 +634,9 @@
     "closeTabsToRight": "Tutup tab di sebelah kanan",
     "closeTabsBelow": "Tutup tab di bawah",
     "closeAllTabs": "Tutup semua tab",
+    "moreActions": "Tab Actions",
+    "closeAll": "Close All",
+    "closeSaved": "Close Saved",
     "pathCopied": "Path disalin ke clipboard",
     "fileNameCopied": "Nama file disalin ke clipboard",
     "copyFailed": "Gagal menyalin ke clipboard"
@@ -655,8 +677,8 @@
     }
   },
   "starPrompt": {
-    "title": "Suka dengan MD Viewer?",
-    "body": "MD Viewer bersifat sumber terbuka. Jika bermanfaat, bintang di GitHub membantu orang lain menemukannya.",
+    "title": "Suka dengan MD Editor?",
+    "body": "MD Editor bersifat sumber terbuka. Jika bermanfaat, bintang di GitHub membantu orang lain menemukannya.",
     "star": "Beri Bintang di GitHub",
     "later": "Nanti",
     "never": "Jangan tampilkan lagi",
@@ -665,11 +687,11 @@
   "milestone": {
     "close": "Terima kasih",
     "thankYou": {
-      "title": "MD Viewer 1.0.0 telah hadir",
-      "body1": "Terima kasih banyak telah selalu menggunakan MD Viewer.",
-      "body2": "Berkat unduhan, isu, dan pull request dari semua orang, MD Viewer bisa tumbuh sejauh ini.",
+      "title": "MD Editor 1.0.0 telah hadir",
+      "body1": "Terima kasih banyak telah selalu menggunakan MD Editor.",
+      "body2": "Berkat unduhan, isu, dan pull request dari semua orang, MD Editor bisa tumbuh sejauh ini.",
       "body3": "Kami akan terus menyempurnakannya, jadi dukungan Anda yang berkelanjutan sangat berarti bagi kami.",
-      "body4": "Kami akan sangat senang jika Anda merekomendasikan MD Viewer kepada rekan dan teman Anda.",
+      "body4": "Kami akan sangat senang jika Anda merekomendasikan MD Editor kepada rekan dan teman Anda.",
       "body5": "Terima kasih, dan kami menantikan dukungan Anda selanjutnya."
     }
   },
@@ -722,6 +744,8 @@
     "addDirs": "Additional Folders (one per line)",
     "systemPrompt": "Additional System Prompt",
     "extraArgs": "Additional Arguments",
+    "remoteControl": "Control from phone",
+    "remoteControlHelp": "View and reply in the Claude app. While connected, the conversation is stored on Anthropic's servers.",
     "default": "Default (Claude Code settings)",
     "cancel": "Cancel",
     "launch": "Start"

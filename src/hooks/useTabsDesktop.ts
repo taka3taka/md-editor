@@ -1,6 +1,7 @@
 import { useReducer, useCallback, useEffect, useState } from 'react';
 import { tabReducer, initialTabState } from '../reducers/tabReducer';
 import { Tab, AppState } from '../types/tab';
+import { isSameOrInside, movedPath } from '../utils/folderTreeUtils';
 import { desktopApi } from '../api/desktopApi';
 import { storeApi } from '../api/storeApi';
 import { detectFileChange } from '../utils/fileChangeDetection';
@@ -361,6 +362,13 @@ export const useTabsDesktop = () => {
     return newPath;
   }, [state.tabs, setTabFilePath, updateTabTitle, updateTabFileHash]);
 
+  // Point open tabs at the new place after their file, or a folder above it, was moved
+  const followMove = useCallback((from: string, to: string) => {
+    state.tabs.forEach((tab) => {
+      if (tab.filePath && isSameOrInside(tab.filePath, from)) setTabFilePath(tab.id, movedPath(tab.filePath, from, to));
+    });
+  }, [state.tabs, setTabFilePath]);
+
   const reorderTabs = useCallback((reorderedTabs: Tab[]) => {
     dispatch({ type: 'REORDER_TABS', payload: { tabs: reorderedTabs } });
   }, []);
@@ -484,5 +492,6 @@ export const useTabsDesktop = () => {
     saveTabAs,
     createNewTab,
     renameFile,
+    followMove,
   };
 };

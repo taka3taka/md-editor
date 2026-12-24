@@ -8,6 +8,7 @@ import AppDialogs from './components/AppDialogs';
 import StarPromptCard from './components/StarPromptCard';
 import StatusBar from './components/StatusBar';
 import RecentFilesDialog from './components/RecentFilesDialog';
+import DeleteDialog from './components/DeleteDialog';
 import RenameDialog from './components/RenameDialog';
 import RinControls from './components/RinControls';
 import KonamiUnlockOverlay from './components/KonamiUnlockOverlay';
@@ -118,6 +119,7 @@ function AppDesktop() {
     handleCloseOtherTabs,
     handleCloseTabsToRight,
     handleCloseAllTabs,
+    handleCloseSavedTabs,
     handleCheckForUpdate,
     handleDismissUpdate,
     handleWhatsNewClose,
@@ -157,6 +159,13 @@ function AppDesktop() {
     folderTreeCloseFolder,
     folderTreeToggleExpand,
     folderTreeRefreshTree,
+    folderTreeToggleAll,
+    folderTreeCreateEntry,
+    deleteRequest,
+    deleteClosesUnsaved,
+    setDeleteRequest,
+    handleDeleteConfirm,
+    handleMovePaths,
 
     // Rename
     renameDialog,
@@ -341,10 +350,14 @@ function AppDesktop() {
           onFolderTreeOpenFolder={handleOpenFolder}
           onFolderTreeCloseFolder={folderTreeCloseFolder}
           onFolderTreeRefresh={folderTreeRefreshTree}
+          onFolderTreeToggleAll={folderTreeToggleAll}
+          onFolderTreeCreate={folderTreeCreateEntry}
           onFolderTreePanelClose={() => setFolderTreePanelOpen(false)}
           onRenameRequest={handleRenameRequest}
           onRevealRequest={handleRevealInFileManager}
           onCopyPaths={handleCopyPaths}
+          onDeleteRequest={setDeleteRequest}
+          onMovePaths={handleMovePaths}
           folderTreeRootPath={folderTreeRootPath}
           onTabRename={handleTabRenameRequest}
           onToggleTabPinned={handleToggleTabPinned}
@@ -354,6 +367,7 @@ function AppDesktop() {
           onCloseOtherTabs={handleCloseOtherTabs}
           onCloseTabsToRight={handleCloseTabsToRight}
           onCloseAllTabs={handleCloseAllTabs}
+          onCloseSavedTabs={handleCloseSavedTabs}
           tabCloseButtonPosition={appSettings.interface.tabCloseButtonPosition}
           tabNewButtonPosition={appSettings.interface.tabNewButtonPosition}
           onTabChange={handleTabChange}
@@ -444,6 +458,13 @@ function AppDesktop() {
           currentName={renameDialog.currentName}
           onConfirm={handleRenameConfirm}
           onCancel={handleRenameCancel}
+        />
+
+        <DeleteDialog
+          paths={deleteRequest}
+          closesUnsaved={deleteClosesUnsaved}
+          onConfirm={handleDeleteConfirm}
+          onCancel={() => setDeleteRequest([])}
         />
 
       {/* Status bar (hidden in 臨 focus mode) */}

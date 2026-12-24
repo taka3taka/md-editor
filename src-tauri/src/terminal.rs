@@ -34,6 +34,25 @@ fn size(cols: u16, rows: u16) -> PtySize {
     PtySize { rows: rows.max(1), cols: cols.max(1), pixel_width: 0, pixel_height: 0 }
 }
 
+#[cfg(not(windows))]
+fn shell_program() -> String {
+    std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string())
+}
+
+/// Name of the shell that `shell` starts, shown on terminals without a folder.
+#[tauri::command]
+pub fn terminal_shell_name() -> String {
+    #[cfg(windows)]
+    {
+        "PowerShell".to_string()
+    }
+    #[cfg(not(windows))]
+    {
+        let program = shell_program();
+        Path::new(&program).file_name().map_or(program.clone(), |name| name.to_string_lossy().into_owned())
+    }
+}
+
 fn shell() -> CommandBuilder {
     #[cfg(windows)]
     {
@@ -43,8 +62,7 @@ fn shell() -> CommandBuilder {
     }
     #[cfg(not(windows))]
     {
-        let program = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string());
-        let mut command = CommandBuilder::new(program);
+        let mut command = CommandBuilder::new(shell_program());
         command.arg("-l");
         command.env("TERM", "xterm-256color");
         command

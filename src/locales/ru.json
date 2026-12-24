@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Viewer",
+    "title": "MD Editor",
     "loading": "Загрузка...",
     "noTabsOpen": "Нет открытых вкладок. Создайте новую вкладку для начала работы."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Начало работы",
       "basicUsage": "Основное использование",
-      "basicUsageDescription": "MD Viewer — это мощный редактор Markdown с предпросмотром в реальном времени. Вы можете писать содержимое Markdown в редакторе и мгновенно видеть отрендеренный результат в панели предпросмотра.",
+      "basicUsageDescription": "MD Editor — это мощный редактор Markdown с предпросмотром в реальном времени. Вы можете писать содержимое Markdown в редакторе и мгновенно видеть отрендеренный результат в панели предпросмотра.",
       "fileOperations": "Операции с файлами",
       "newFile": "Новый файл",
       "newFileDescription": "Создайте новый пустой файл для начала написания.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Функции",
-      "description": "MD Viewer предоставляет несколько мощных функций для улучшения вашего опыта редактирования Markdown.",
+      "description": "MD Editor предоставляет несколько мощных функций для улучшения вашего опыта редактирования Markdown.",
       "explorer": {
         "title": "Проводник (Дерево папок)",
         "description": "Просматривайте и открывайте файлы прямо из боковой панели дерева папок. Откройте папку, чтобы отобразить её структуру каталогов и быстро переходить между файлами.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Горячие клавиши",
-      "description": "Вот все горячие клавиши, доступные в MD Viewer:",
+      "description": "Вот все горячие клавиши, доступные в MD Editor:",
       "categories": {
         "fileOperations": "Операции с файлами",
         "navigation": "Навигация",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Руководство по быстрому старту",
-      "description": "Начните работу с MD Viewer всего за несколько шагов:",
+      "description": "Начните работу с MD Editor всего за несколько шагов:",
       "step1": {
         "title": "Шаг 1: Создайте ваш первый документ",
         "description": "Начните писать немедленно",
@@ -249,7 +249,7 @@
         "tip3": "Используйте разделенный вид, чтобы видеть ваш Markdown и предпросмотр рядом"
       }
     },
-    "starOnGitHub": "Поставить MD Viewer звезду на GitHub"
+    "starOnGitHub": "Поставить MD Editor звезду на GitHub"
   },
   "settings": {
     "title": "Настройки",
@@ -569,6 +569,25 @@
     "toggleOutline": "Переключить структуру (Ctrl+Shift+O)"
   },
   "folderTree": {
+    "delete": "Delete",
+    "deleteTitle": "Move to Trash",
+    "deleteMessage": "Move \"{{name}}\" to the trash?",
+    "deleteMessageMany": "Move the {{count}} selected items to the trash?",
+    "deleteUnsaved": "An open tab has unsaved changes. It will be closed and those changes will be lost.",
+    "deleteConfirm": "Move to Trash",
+    "deleteSuccess": "Moved to the trash",
+    "deleteFailed": "Some items could not be moved to the trash",
+    "dragCount": "{{count}} items",
+    "moveSuccess": "Moved to \"{{folder}}\"",
+    "moveErrorExists": "\"{{name}}\" already exists in the destination",
+    "moveFailed": "Could not move \"{{name}}\"",
+    "newFile": "New File",
+    "newFolder": "New Folder",
+    "collapseAll": "Collapse All Folders",
+    "expandAll": "Reopen Folders",
+    "createErrorExists": "A file or folder with that name already exists",
+    "createErrorHidden": "Names cannot start with a dot",
+    "createFailed": "Could not create it",
     "explorer": "Проводник",
     "openFolder": "Открыть папку",
     "closeFolder": "Закрыть папку",
@@ -615,6 +634,9 @@
     "closeTabsToRight": "Закрыть вкладки справа",
     "closeTabsBelow": "Закрыть вкладки ниже",
     "closeAllTabs": "Закрыть все вкладки",
+    "moreActions": "Tab Actions",
+    "closeAll": "Close All",
+    "closeSaved": "Close Saved",
     "pathCopied": "Путь скопирован в буфер обмена",
     "fileNameCopied": "Имя файла скопировано в буфер обмена",
     "copyFailed": "Не удалось скопировать в буфер обмена"
@@ -655,8 +677,8 @@
     }
   },
   "starPrompt": {
-    "title": "Нравится MD Viewer?",
-    "body": "MD Viewer — проект с открытым исходным кодом. Если он оказался полезным, звезда на GitHub поможет другим его найти.",
+    "title": "Нравится MD Editor?",
+    "body": "MD Editor — проект с открытым исходным кодом. Если он оказался полезным, звезда на GitHub поможет другим его найти.",
     "star": "Поставить звезду на GitHub",
     "later": "Позже",
     "never": "Больше не показывать",
@@ -665,11 +687,11 @@
   "milestone": {
     "close": "Спасибо",
     "thankYou": {
-      "title": "MD Viewer 1.0.0 уже здесь",
-      "body1": "Большое спасибо, что всегда пользуетесь MD Viewer.",
-      "body2": "Благодаря вашим загрузкам, обращениям и pull-запросам MD Viewer вырос до нынешнего уровня.",
+      "title": "MD Editor 1.0.0 уже здесь",
+      "body1": "Большое спасибо, что всегда пользуетесь MD Editor.",
+      "body2": "Благодаря вашим загрузкам, обращениям и pull-запросам MD Editor вырос до нынешнего уровня.",
       "body3": "Мы продолжим совершенствовать его, и ваша неизменная поддержка очень много для нас значит.",
-      "body4": "Мы будем рады, если вы порекомендуете MD Viewer своим коллегам и друзьям.",
+      "body4": "Мы будем рады, если вы порекомендуете MD Editor своим коллегам и друзьям.",
       "body5": "Благодарим вас и надеемся на дальнейшую поддержку."
     }
   },
@@ -722,6 +744,8 @@
     "addDirs": "Additional Folders (one per line)",
     "systemPrompt": "Additional System Prompt",
     "extraArgs": "Additional Arguments",
+    "remoteControl": "Control from phone",
+    "remoteControlHelp": "View and reply in the Claude app. While connected, the conversation is stored on Anthropic's servers.",
     "default": "Default (Claude Code settings)",
     "cancel": "Cancel",
     "launch": "Start"

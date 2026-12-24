@@ -133,9 +133,12 @@ pub fn run() {
             set_frontend_ready_command,
             read_directory,
             rename_file,
+            create_path,
+            trash_path,
             list_system_fonts,
             pdf_export::export_pdf,
             terminal::terminal_open,
+            terminal::terminal_shell_name,
             terminal::terminal_write,
             terminal::terminal_resize,
             terminal::terminal_close

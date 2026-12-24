@@ -2,7 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { FolderTreeNode } from '../types/folderTree';
 import { desktopApi } from '../api/desktopApi';
 import { storeApi } from '../api/storeApi';
-import { findNodeInTree, updateTreeNode, toggleNodeExpand } from '../utils/folderTreeUtils';
+import { collapseAll, joinPath, movedPath, findNodeInTree, updateTreeNode, toggleNodeExpand } from '../utils/folderTreeUtils';
 import { extractFolderNameFromPath } from '../utils/pathUtils';
 
 /** Paths of the folders currently shown as expanded. */
@@ -19,6 +19,8 @@ export const useFolderTree = (showAllFiles: boolean) => {
   // the saved state has been read, so startup cannot overwrite it with nothing.
   const expandedRef = useRef<string[]>([]);
   const restoredRef = useRef(false);
+  // What was open before everything was closed, for opening it again
+  const lastExpandedRef = useRef<string[]>([]);
 
   // Load a single directory level and return nodes
   const loadDirectory = useCallback(async (dirPath: string): Promise<FolderTreeNode[]> => {
@@ -107,6 +109,35 @@ export const useFolderTree = (showAllFiles: boolean) => {
     }
   }, [rootPath, loadTree]);
 
+  // Close all folders, or open again those that were open (the top level if none were)
+  const toggleAll = useCallback(async () => {
+    const open = expandedPaths(tree);
+    if (open.length > 0) {
+      lastExpandedRef.current = open;
+      setTree(collapseAll(tree));
+      return;
+    }
+    const last = lastExpandedRef.current;
+    expandedRef.current = last.length > 0 ? last : tree.filter((node) => node.isDirectory).map((node) => node.path);
+    setTree(await reopen(tree));
+  }, [tree, reopen]);
+
+  // Reload without the spinner. Moved folders stay open at their new place.
+  const reloadQuietly = useCallback(async (moves: { from: string; to: string }[] = []) => {
+    if (!rootPath) return;
+    expandedRef.current = expandedRef.current.map((path) =>
+      moves.reduce((current, { from, to }) => movedPath(current, from, to), path));
+    setTree(await reopen(await loadDirectory(rootPath)));
+  }, [rootPath, reopen, loadDirectory]);
+
+  // Create an empty file or folder in `parentPath` and show it. Returns its path.
+  const createEntry = useCallback(async (parentPath: string, name: string, isDirectory: boolean): Promise<string> => {
+    const path = joinPath(parentPath, name);
+    await desktopApi.createPath(path, isDirectory);
+    await reloadQuietly();
+    return path;
+  }, [reloadQuietly]);
+
   useEffect(() => {
     if (!restoredRef.current || isLoading) return;
     expandedRef.current = expandedPaths(tree);
@@ -146,5 +177,8 @@ export const useFolderTree = (showAllFiles: boolean) => {
     closeFolder,
     toggleExpand,
     refreshTree,
+    toggleAll,
+    createEntry,
+    reloadQuietly,
   };
 };

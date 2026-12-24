@@ -1,4 +1,4 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 import type { FolderTreeNode } from '../../types/folderTree';
 
@@ -237,5 +237,74 @@ describe('FolderTreePanel', () => {
     expect(screen.queryByText('folderTree.rename')).toBeNull();
     fireEvent.click(screen.getByText(/recentFiles\.copyPath/));
     expect(onCopyPaths).toHaveBeenCalledWith(['/project/src']);
+  });
+
+  const typeName = (name: string) => {
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: name } });
+    return input;
+  };
+
+  it('creates a file at the top when nothing is selected, and opens it', async () => {
+    const onCreate = vi.fn().mockResolvedValue('/project/memo.md');
+    renderPanel({ rootPath: '/project', onCreate });
+    fireEvent.click(screen.getByTitle('folderTree.newFile'));
+    fireEvent.keyDown(typeName('memo'), { key: 'Enter' });
+    await waitFor(() => expect(onFileClick).toHaveBeenCalledWith('/project/memo.md'));
+    expect(onCreate).toHaveBeenCalledWith('/project', 'memo.md', false);
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('creates inside the folder of the selected file', async () => {
+    const onCreate = vi.fn().mockResolvedValue('/project/src/lib');
+    renderPanel({ rootPath: '/project', onCreate });
+    fireEvent.click(screen.getByText('index.ts'));
+    onFileClick.mockClear();
+    fireEvent.click(screen.getByTitle('folderTree.newFolder'));
+    fireEvent.keyDown(typeName('lib'), { key: 'Enter' });
+    await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    expect(onCreate).toHaveBeenCalledWith('/project/src', 'lib', true);
+    expect(onFileClick).not.toHaveBeenCalled();
+  });
+
+  it('keeps the name field open with a message when the name is taken or not allowed', async () => {
+    const onCreate = vi.fn().mockRejectedValue('already exists');
+    renderPanel({ rootPath: '/project', onCreate });
+    fireEvent.click(screen.getByTitle('folderTree.newFile'));
+    fireEvent.keyDown(typeName('README.md'), { key: 'Enter' });
+    expect(await screen.findByText('folderTree.createErrorExists')).toBeInTheDocument();
+    fireEvent.keyDown(typeName('a/b'), { key: 'Enter' });
+    expect(await screen.findByText('folderTree.renameErrorInvalidChar')).toBeInTheDocument();
+    expect(onCreate).toHaveBeenCalledTimes(1);
+  });
+
+  it('ignores the Enter that confirms Japanese input, and Escape cancels', () => {
+    const onCreate = vi.fn();
+    renderPanel({ rootPath: '/project', onCreate });
+    fireEvent.click(screen.getByTitle('folderTree.newFile'));
+    const input = typeName('議事録');
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    expect(onCreate).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Escape' });
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('offers to close the folders while one is open, and to open them otherwise', () => {
+    const onToggleAll = vi.fn();
+    const { rerender } = render(<FolderTreePanel {...defaultProps()} onToggleAll={onToggleAll} />);
+    fireEvent.click(screen.getByTitle('folderTree.collapseAll'));
+    expect(onToggleAll).toHaveBeenCalledTimes(1);
+    rerender(<FolderTreePanel {...defaultProps()} tree={sampleTree.map((n) => ({ ...n, isExpanded: false }))} onToggleAll={onToggleAll} />);
+    expect(screen.getByTitle('folderTree.expandAll')).toBeInTheDocument();
+  });
+
+  it('asks to remove the selection, without the items inside a selected folder', () => {
+    const onDeleteRequest = vi.fn();
+    renderPanel({ onDeleteRequest });
+    fireEvent.click(screen.getByText('src'));
+    fireEvent.click(screen.getByText('README.md'), { shiftKey: true });
+    fireEvent.contextMenu(screen.getByText('README.md'));
+    fireEvent.click(screen.getByText(/folderTree\.delete/));
+    expect(onDeleteRequest).toHaveBeenCalledWith(['/project/src', '/project/README.md']);
   });
 });

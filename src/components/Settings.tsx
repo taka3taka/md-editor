@@ -140,20 +140,21 @@ const Settings: React.FC<SettingsProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            p: 2,
+            px: 1.5,
+            minHeight: 40,
             borderBottom: 1,
             borderColor: 'divider',
             bgcolor: 'background.paper',
           }}
         >
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <SettingsIcon color="primary" />
-            <Typography variant="h5" component="h2">
+            <SettingsIcon color="primary" sx={{ fontSize: 18 }} />
+            <Typography variant="subtitle1" component="h2">
               {t('settings.title')}
             </Typography>
           </Box>
-          <IconButton onClick={onClose} size="large">
-            <Close />
+          <IconButton onClick={onClose} size="small">
+            <Close sx={{ fontSize: 18 }} />
           </IconButton>
         </Box>
 
@@ -165,6 +166,11 @@ const Settings: React.FC<SettingsProps> = ({
               onChange={(_, newValue) => setActiveTab(newValue)}
               variant="scrollable"
               scrollButtons="auto"
+              sx={{
+                minHeight: 36,
+                '& .MuiTab-root': { minHeight: 36, py: 0, px: 1.5, fontSize: '0.8125rem' },
+                '& .MuiTab-icon': { fontSize: 16 },
+              }}
             >
               <Tab icon={<Palette />} label={t('settings.appearance.title')} iconPosition="start" />
               <Tab icon={<Edit />} label={t('settings.editor.title')} iconPosition="start" />

@@ -760,6 +760,50 @@ fn test_rename_file_destination_exists() {
     assert_eq!(std::fs::read_to_string(&new_path).unwrap(), "destination");
 }
 
+// Creating never replaces what is already there, and hidden names are refused.
+#[test]
+fn test_create_path() {
+    let dir = TempDir::new().unwrap();
+    let at = |name: &str| dir.path().join(name).to_string_lossy().to_string();
+    assert!(pollster::block_on(create_path(at("new.md"), false)).is_ok());
+    assert_eq!(std::fs::read_to_string(at("new.md")).unwrap(), "");
+    assert!(pollster::block_on(create_path(at("sub"), true)).is_ok());
+    assert!(dir.path().join("sub").is_dir());
+
+    let taken = create_temp_file(&dir, "taken.md", "keep me");
+    for is_directory in [false, true] {
+        assert!(pollster::block_on(create_path(taken.clone(), is_directory)).unwrap_err().contains("already exists"));
+        assert!(pollster::block_on(create_path(at("sub"), is_directory)).unwrap_err().contains("already exists"));
+        assert!(pollster::block_on(create_path(at(".zshenv"), is_directory)).is_err());
+    }
+    assert_eq!(std::fs::read_to_string(&taken).unwrap(), "keep me");
+    assert!(!dir.path().join(".zshenv").exists());
+}
+
+// Hidden and missing paths are refused before anything is touched.
+#[test]
+fn test_trash_path_refuses() {
+    let dir = TempDir::new().unwrap();
+    let hidden = create_temp_file(&dir, ".keep", "keep me");
+    assert!(pollster::block_on(trash_path(hidden.clone())).is_err());
+    assert!(std::path::Path::new(&hidden).exists());
+    assert!(pollster::block_on(trash_path(dir.path().join("none.md").to_string_lossy().to_string())).is_err());
+}
+
+// Puts a file and a folder into the real trash, so it only runs on request.
+#[test]
+#[ignore]
+fn test_trash_path_moves_to_the_trash() {
+    let dir = TempDir::new().unwrap();
+    let file = create_temp_file(&dir, "md-editor-trash-test.md", "x");
+    let folder = dir.path().join("md-editor-trash-test-folder");
+    std::fs::create_dir(&folder).unwrap();
+    for path in [file, folder.to_string_lossy().to_string()] {
+        pollster::block_on(trash_path(path.clone())).unwrap();
+        assert!(!std::path::Path::new(&path).exists());
+    }
+}
+
 // R-CMD-32: renaming onto a hidden dotfile is refused — otherwise IPC calls
 // could route user-controlled .md content into shell/config files (write
 // evil.md via save_file, then rename it to ~/.zshenv), bypassing save_file's

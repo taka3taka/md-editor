@@ -14,6 +14,7 @@ vi.mock('../../utils/platform', () => ({
 
 import AppHeader from '../AppHeader';
 import { storeApi } from '../../api/storeApi';
+import { terminalStore } from '../../utils/terminalStore';
 import type { Tab } from '../../types/tab';
 import type { FolderTreeDisplayMode } from '../../types/folderTree';
 
@@ -51,10 +52,18 @@ describe('AppHeader', () => {
     vi.mocked(storeApi.loadRecentFiles).mockResolvedValue([]);
   });
 
-  // T-AH-01: renders app title
-  it('T-AH-01: renders app title', () => {
+  // T-AH-01: the name is already in the window title, so the header leaves it out
+  it('T-AH-01: does not repeat the app title', () => {
     render(<AppHeader {...props} />);
-    expect(screen.getByText('app.title')).toBeInTheDocument();
+    expect(screen.queryByText('app.title')).not.toBeInTheDocument();
+  });
+
+  it('opens the Claude Code launch settings', () => {
+    terminalStore.reset();
+    render(<AppHeader {...props} />);
+    fireEvent.click(screen.getByLabelText('claude.title'));
+    expect(terminalStore.get().claudeDialog).not.toBeNull();
+    terminalStore.reset();
   });
 
   // T-AH-02: renders view mode toggle buttons

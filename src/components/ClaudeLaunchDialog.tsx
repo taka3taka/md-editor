@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Autocomplete, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, TextField } from '@mui/material';
+import { Autocomplete, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, MenuItem, Stack, TextField } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
   EFFORTS, MODELS, PERMISSION_MODES, loadClaudeOptions, saveClaudeOptions, terminalStore, useTerminalState,
@@ -19,7 +19,7 @@ const ClaudeLaunchDialog: React.FC = () => {
     setCwd(claudeDialog.cwd ?? '');
   }, [claudeDialog]);
 
-  const field = (key: keyof ClaudeOptions) => ({
+  const field = (key: Exclude<keyof ClaudeOptions, 'remoteControl'>) => ({
     label: t(`claude.${key}`),
     value: options[key],
     size: 'small' as const,
@@ -45,7 +45,7 @@ const ClaudeLaunchDialog: React.FC = () => {
       <form onSubmit={launch}>
         <DialogTitle>{t('claude.title')}</DialogTitle>
         <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
             <TextField label={t('claude.cwd')} value={cwd} onChange={(e) => setCwd(e.target.value)} size="small" fullWidth />
             <TextField {...field('name')} />
             <Autocomplete
@@ -62,6 +62,19 @@ const ClaudeLaunchDialog: React.FC = () => {
             <TextField {...field('addDirs')} multiline minRows={2} />
             <TextField {...field('systemPrompt')} multiline minRows={2} />
             <TextField {...field('extraArgs')} placeholder="--chrome" />
+            <div>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    size="small"
+                    checked={options.remoteControl}
+                    onChange={(e) => setOptions((current) => ({ ...current, remoteControl: e.target.checked }))}
+                  />
+                }
+                label={t('claude.remoteControl')}
+              />
+              <FormHelperText sx={{ mt: 0, ml: 2.625 }}>{t('claude.remoteControlHelp')}</FormHelperText>
+            </div>
           </Stack>
         </DialogContent>
         <DialogActions>

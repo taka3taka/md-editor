@@ -1,3 +1,5 @@
+import { desktopApi } from '../api/desktopApi';
+import { baseName, isSameOrInside, joinPath, movablePaths } from '../utils/folderTreeUtils';
 import { storeApi } from '../api/storeApi';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -109,6 +111,7 @@ export const useAppState = () => {
     saveTabAs,
     createNewTab,
     renameFile,
+    followMove,
     updateTabTitle,
   } = useTabsDesktop();
 
@@ -173,6 +176,9 @@ export const useAppState = () => {
     closeFolder: folderTreeCloseFolder,
     toggleExpand: folderTreeToggleExpand,
     refreshTree: folderTreeRefreshTree,
+    toggleAll: folderTreeToggleAll,
+    createEntry: folderTreeCreateEntry,
+    reloadQuietly: folderTreeReload,
   } = useFolderTree(appSettings.interface.folderTreeFileFilter === 'all');
 
   // File change detection
@@ -368,6 +374,50 @@ export const useAppState = () => {
     }
   }, [t]);
 
+  // Files and folders waiting for the user to confirm their removal
+  const [deleteRequest, setDeleteRequest] = useState<string[]>([]);
+  const tabsInside = useCallback(
+    (paths: string[]) => tabs.filter(tab => tab.filePath && paths.some(path => isSameOrInside(tab.filePath!, path))),
+    [tabs],
+  );
+
+  const handleDeleteConfirm = useCallback(async () => {
+    const paths = deleteRequest;
+    setDeleteRequest([]);
+    const removed: string[] = [];
+    for (const path of paths) {
+      try {
+        await desktopApi.trashPath(path);
+        removed.push(path);
+      } catch (error) {
+        console.error('Failed to move to the trash:', error);
+      }
+    }
+    const tabIds = tabsInside(removed).map(tab => tab.id);
+    if (tabIds.length > 0) removeTabs(tabIds);
+    await folderTreeReload();
+    const ok = removed.length === paths.length;
+    setSnackbar({ open: true, message: t(ok ? 'folderTree.deleteSuccess' : 'folderTree.deleteFailed'), severity: ok ? 'success' : 'error' });
+  }, [deleteRequest, tabsInside, removeTabs, folderTreeReload, t]);
+
+  const handleMovePaths = useCallback(async (paths: string[], targetDir: string) => {
+    const moves: { from: string; to: string }[] = [];
+    let failure = '';
+    for (const from of movablePaths(paths, targetDir)) {
+      const to = joinPath(targetDir, baseName(from));
+      const result = await desktopApi.renameFile(from, to);
+      if (result.success) {
+        moves.push({ from, to });
+        followMove(from, to);
+      } else {
+        failure = t(result.error?.includes('already exists') ? 'folderTree.moveErrorExists' : 'folderTree.moveFailed', { name: baseName(from) });
+      }
+    }
+    if (moves.length > 0) await folderTreeReload(moves);
+    if (failure) setSnackbar({ open: true, message: failure, severity: 'error' });
+    else if (moves.length > 0) setSnackbar({ open: true, message: t('folderTree.moveSuccess', { folder: baseName(targetDir) }), severity: 'success' });
+  }, [followMove, folderTreeReload, t]);
+
   const handleRevealInFileManager = useCallback(async (filePath: string) => {
     try {
       await revealInFileManager(filePath);
@@ -433,6 +483,13 @@ export const useAppState = () => {
       startCloseQueue(dirtyIds);
     }
   }, [tabs, removeTabs, startCloseQueue]);
+
+  const handleCloseSavedTabs = useCallback(() => {
+    const savedIds = tabs.filter(tab => !tab.isPinned && !tab.isModified).map(tab => tab.id);
+    if (savedIds.length > 0) {
+      removeTabs(savedIds);
+    }
+  }, [tabs, removeTabs]);
 
   const handleFolderTreeFileClick = useCallback(async (filePath: string) => {
     try {
@@ -718,6 +775,13 @@ export const useAppState = () => {
     folderTreeCloseFolder,
     folderTreeToggleExpand,
     folderTreeRefreshTree,
+    folderTreeToggleAll,
+    folderTreeCreateEntry,
+    deleteRequest,
+    deleteClosesUnsaved: tabsInside(deleteRequest).some(tab => tab.isModified),
+    setDeleteRequest,
+    handleDeleteConfirm,
+    handleMovePaths,
     renameDialog,
     handleRenameRequest,
     handleRenameConfirm,
@@ -732,6 +796,7 @@ export const useAppState = () => {
     handleCloseOtherTabs,
     handleCloseTabsToRight,
     handleCloseAllTabs,
+    handleCloseSavedTabs,
     setGlobalVariables,
     setTabLayout,
     setViewMode,
