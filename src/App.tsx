@@ -112,6 +112,8 @@ function AppDesktop() {
     handleCopyFilePath,
     handleCopyFileName,
     handleRevealInFileManager,
+    handleCopyPaths,
+    folderTreeRootPath,
     handleTabRevealInFileManager,
     handleCloseOtherTabs,
     handleCloseTabsToRight,
@@ -342,6 +344,8 @@ function AppDesktop() {
           onFolderTreePanelClose={() => setFolderTreePanelOpen(false)}
           onRenameRequest={handleRenameRequest}
           onRevealRequest={handleRevealInFileManager}
+          onCopyPaths={handleCopyPaths}
+          folderTreeRootPath={folderTreeRootPath}
           onTabRename={handleTabRenameRequest}
           onToggleTabPinned={handleToggleTabPinned}
           onCopyFilePath={handleCopyFilePath}

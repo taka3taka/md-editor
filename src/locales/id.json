@@ -266,6 +266,7 @@
         "twilight": "Twilight",
         "silk": "Silk",
         "ink": "Ink",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "Prasetel",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "Panel explorer disembunyikan.",
       "folderTreeFileFilter": "Filter File Explorer",
       "folderTreeFileFilterDescription": "Pilih file mana yang ditampilkan di explorer.",
-      "folderTreeFileFilterMarkdown": "Hanya file Markdown (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "Hanya file Markdown (.md, .html, .txt, ...)",
       "folderTreeFileFilterAll": "Semua file",
       "scrollSyncMode": "Sinkronisasi Gulir (Tampilan terbagi)",
       "scrollSyncModeDescription": "Pilih cara panel editor dan pratinjau bergulir bersama dalam tampilan terbagi.",
@@ -694,5 +695,35 @@
   "tabSidebar": {
     "pin": "Sematkan bilah sisi",
     "unpin": "Lepas sematan bilah sisi"
+  },
+  "terminal": {
+    "toggle": "Toggle Terminal",
+    "new": "New Terminal",
+    "hide": "Hide Panel",
+    "close": "Close Terminal",
+    "openHere": "Open Terminal Here",
+    "split": "Split View",
+    "splitNone": "No Split",
+    "splitCount": "Split into {{count}}",
+    "title": "Terminal",
+    "moveRight": "Move to Right",
+    "moveBottom": "Move to Bottom",
+    "hideViewer": "Hide File View",
+    "showViewer": "Show File View"
+  },
+  "claude": {
+    "title": "Start Claude Code",
+    "openHere": "Open Claude Code Here",
+    "cwd": "Start Folder",
+    "name": "Name",
+    "model": "Model",
+    "effort": "Effort",
+    "permissionMode": "Permission Mode",
+    "addDirs": "Additional Folders (one per line)",
+    "systemPrompt": "Additional System Prompt",
+    "extraArgs": "Additional Arguments",
+    "default": "Default (Claude Code settings)",
+    "cancel": "Cancel",
+    "launch": "Start"
   }
 }

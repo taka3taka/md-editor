@@ -109,8 +109,9 @@ interface UseSidebarWidthDragParams {
    * Fired once when the drag crosses SIDEBAR_COLLAPSE_THRESHOLD_PX: the drag
    * ends and the caller is expected to unpin the sidebar (hover/auto-hide).
    * The width state keeps its last valid (>= MIN) value so re-pinning restores it.
+   * Without it the drag simply stops at the minimum width.
    */
-  onCollapse: () => void;
+  onCollapse?: () => void;
 }
 
 interface UseSidebarWidthDragResult {
@@ -131,7 +132,13 @@ export function useSidebarWidthDrag({ width, onWidthChange, onCollapse }: UseSid
     const startWidth = width;
     setIsResizingWidth(true);
 
+    // An iframe (HTML / Marp preview) would swallow the mouse events once the
+    // pointer moves over it, leaving the drag stuck.
+    const frames = Array.from(document.querySelectorAll('iframe'));
+    frames.forEach((frame) => { frame.style.pointerEvents = 'none'; });
+
     const cleanup = () => {
+      frames.forEach((frame) => { frame.style.pointerEvents = ''; });
       setIsResizingWidth(false);
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
@@ -141,7 +148,7 @@ export function useSidebarWidthDrag({ width, onWidthChange, onCollapse }: UseSid
 
     const onMouseMove = (ev: MouseEvent) => {
       const rawWidth = startWidth + (ev.clientX - startX);
-      if (rawWidth < SIDEBAR_COLLAPSE_THRESHOLD_PX) {
+      if (onCollapse && rawWidth < SIDEBAR_COLLAPSE_THRESHOLD_PX) {
         cleanup();
         onCollapse();
         return;

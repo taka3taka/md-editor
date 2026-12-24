@@ -68,7 +68,7 @@ pub fn handle_open_file_event(app_handle: &tauri::AppHandle, file_path: String) 
     if Path::new(&file_path).exists() {
         if let Some(ext) = Path::new(&file_path).extension() {
             let ext_str = ext.to_string_lossy().to_lowercase();
-            if ext_str == "md" || ext_str == "txt" {
+            if crate::commands::is_text_extension(ext) {
                 println!("Valid file type, attempting to emit open-file event");
 
                 // Check if frontend is ready before emitting

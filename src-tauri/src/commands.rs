@@ -130,6 +130,38 @@ fn panic_message(payload: &Box<dyn std::any::Any + Send>) -> String {
     }
 }
 
+/// Extensions the app reads and saves as text documents. Windows shell script
+/// types (bat, cmd, ps1, vbs) are deliberately left out so a compromised
+/// webview cannot drop something that runs on double-click.
+/// Keep in sync with src/utils/fileTypes.ts.
+pub(crate) const TEXT_EXTENSIONS: &[&str] = &[
+    "md", "markdown", "txt", "html", "htm", "css", "scss", "less", "js", "mjs", "cjs", "jsx",
+    "ts", "tsx", "json", "jsonl", "yaml", "yml", "toml", "ini", "cfg", "conf", "properties",
+    "xml", "svg", "csv", "tsv", "log", "py", "rs", "go", "java", "kt", "swift", "c", "h", "cpp",
+    "hpp", "cs", "rb", "php", "sql",
+];
+
+pub(crate) fn is_text_extension(ext: &std::ffi::OsStr) -> bool {
+    let ext = ext.to_string_lossy().to_lowercase();
+    TEXT_EXTENSIONS.contains(&ext.as_str())
+}
+
+const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
+
+/// Decode Shift_JIS (CP932) bytes, but only when the text survives being
+/// encoded again, so that saving can never change a character. The bytes may
+/// differ: CP932 has two codes for characters such as "髙", and saving uses
+/// the one Windows writes. NUL bytes mean a binary file, not text.
+fn decode_shift_jis(bytes: &[u8]) -> Option<String> {
+    if bytes.contains(&0) {
+        return None;
+    }
+    let text = encoding_rs::SHIFT_JIS.decode_without_bom_handling_and_without_replacement(bytes)?;
+    let (encoded, _, had_errors) = encoding_rs::SHIFT_JIS.encode(&text);
+    let again = encoding_rs::SHIFT_JIS.decode_without_bom_handling_and_without_replacement(&encoded);
+    (!had_errors && again.as_deref() == Some(&*text)).then(|| text.into_owned())
+}
+
 // Tauri command: Read file
 #[tauri::command]
 pub async fn read_file(path: String) -> Result<String, String> {
@@ -141,14 +173,23 @@ pub async fn read_file(path: String) -> Result<String, String> {
 
     // File extension check
     if let Some(ext) = Path::new(&path).extension() {
-        let ext_str = ext.to_string_lossy().to_lowercase();
-        if ext_str != "md" && ext_str != "txt" {
-            return Err("Unsupported file type. Only .md and .txt files are supported".to_string());
+        if !is_text_extension(ext) {
+            return Err("Unsupported file type".to_string());
         }
     }
 
-    // Read file
-    fs::read_to_string(&path).map_err(|_| "Failed to read file".to_string())
+    // Read file. UTF-8 first, then Shift_JIS. Anything else is refused rather
+    // than decoded lossily, because saving it back would destroy the original.
+    let bytes = fs::read(&path).map_err(|_| "Failed to read file".to_string())?;
+    match String::from_utf8(bytes) {
+        Ok(content) => Ok(content
+            .strip_prefix('\u{feff}')
+            .map(str::to_string)
+            .unwrap_or(content)),
+        Err(e) => decode_shift_jis(e.as_bytes()).ok_or_else(|| {
+            "Failed to read file: only UTF-8 or Shift_JIS text is supported".to_string()
+        }),
+    }
 }
 
 // Tauri command: Save file
@@ -166,11 +207,8 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
     let path_ref = Path::new(&path);
     match path_ref.extension() {
         Some(ext) => {
-            let ext_str = ext.to_string_lossy().to_lowercase();
-            if ext_str != "md" && ext_str != "txt" {
-                return Err(
-                    "Unsupported file type. Only .md and .txt files are supported".to_string(),
-                );
+            if !is_text_extension(ext) {
+                return Err("Unsupported file type".to_string());
             }
         }
         None => {
@@ -192,7 +230,28 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
     // Save file. Surface the OS-level error kind so the user sees the
     // underlying cause (PermissionDenied, sharing violation from a syncing
     // cloud drive, etc.) rather than a generic "Failed to save file".
-    fs::write(&path, content)
+    // Keep the existing file's encoding: Shift_JIS stays Shift_JIS, and a
+    // UTF-8 BOM is preserved (Excel needs it to read Japanese CSV).
+    let existing = fs::read(&path).unwrap_or_default();
+    let was_shift_jis =
+        std::str::from_utf8(&existing).is_err() && decode_shift_jis(&existing).is_some();
+    let bytes = if was_shift_jis {
+        let (encoded, _, had_errors) = encoding_rs::SHIFT_JIS.encode(&content);
+        if had_errors {
+            return Err(
+                "Failed to save file: some characters cannot be written in Shift_JIS".to_string(),
+            );
+        }
+        encoded.into_owned()
+    } else {
+        let mut bytes = content.into_bytes();
+        if existing.starts_with(UTF8_BOM) && !bytes.starts_with(UTF8_BOM) {
+            bytes.splice(0..0, UTF8_BOM.iter().copied());
+        }
+        bytes
+    };
+
+    fs::write(&path, bytes)
         .map_err(|e| format!("Failed to save file: {} ({:?})", e, e.kind()))
 }
 
@@ -377,11 +436,8 @@ pub async fn read_directory(path: String, show_all_files: bool) -> Result<Vec<cr
         } else {
             // Filter files based on show_all_files flag
             if !show_all_files {
-                let ext = Path::new(&file_name)
-                    .extension()
-                    .map(|e| e.to_string_lossy().to_lowercase())
-                    .unwrap_or_default();
-                if ext != "md" && ext != "txt" {
+                // The default filter lists what the app can open.
+                if !Path::new(&file_name).extension().is_some_and(is_text_extension) {
                     continue;
                 }
             }

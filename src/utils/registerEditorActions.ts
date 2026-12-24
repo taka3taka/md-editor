@@ -77,6 +77,12 @@ export function registerEditorActions(
   };
 
   const updateEditingContext = () => {
+    // Table / list smart editing is Markdown-only.
+    const languageId = ed.getModel()?.getLanguageId?.();
+    if (languageId && languageId !== 'markdown') {
+      clearEditingContext();
+      return;
+    }
     if (isComposing) {
       clearEditingContext();
       return;

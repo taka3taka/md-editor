@@ -18,6 +18,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SvgIconProps } from '@mui/material';
 import { Close, Add, PushPin } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import { getActiveTabStyle } from '../themes';
 import { Tab as TabType } from '../types/tab';
 import { getTabDisplayTitle, formatFilePathForDisplay } from '../utils/pathUtils';
 import { getRevealMenuLabelKey } from '../utils/revealInFileManager';
@@ -186,12 +187,14 @@ const SortableTab: React.FC<{
             sx={{
               py: 0.25,
               px: 2,
-              '&.Mui-selected': {
-                bgcolor: (theme) => theme.palette.chrome?.activeTab ?? theme.palette.primary.main,
-                color: (theme) => theme.palette.chrome ? theme.palette.text.primary : theme.palette.primary.contrastText,
-                '&:hover': {
-                  bgcolor: (theme) => theme.palette.chrome?.activeTabHover ?? theme.palette.primary.dark,
-                },
+              '&.Mui-selected': (theme) => {
+                const active = getActiveTabStyle(theme);
+                return {
+                  background: active.background,
+                  color: active.color,
+                  boxShadow: active.underline ? `inset 0 -2px 0 ${active.underline}` : 'none',
+                  '&:hover': { background: active.hover },
+                };
               },
             }}
           >
@@ -317,27 +320,26 @@ const SortableTab: React.FC<{
             {!isLeft && horizontalActionButton}
           </Box>
         }
-        sx={{
+        sx={[{
           '& .MuiTab-iconWrapper': {
             display: 'none',
           },
           borderTop: '2px solid',
           borderTopColor: tab.isPinned && !isActive ? 'primary.main' : 'transparent',
-          ...(isActive && {
-            bgcolor: (theme: Theme) => theme.palette.chrome?.activeTab ?? theme.palette.primary.main,
-            '&, &.Mui-selected': {
-              color: (theme: Theme) => theme.palette.chrome ? theme.palette.text.primary : theme.palette.primary.contrastText,
-            },
-            '&:hover': {
-              bgcolor: (theme: Theme) => theme.palette.chrome?.activeTabHover ?? theme.palette.primary.dark,
-            },
-          }),
           ...(!isActive && {
             '&:hover': {
               bgcolor: 'action.hover',
             },
           }),
-        }}
+        }, isActive && ((theme: Theme) => {
+          const active = getActiveTabStyle(theme);
+          return {
+            background: active.background,
+            boxShadow: active.underline ? `inset 0 -2px 0 ${active.underline}` : 'none',
+            '&, &.Mui-selected': { color: active.color },
+            '&:hover': { background: active.hover },
+          };
+        })]}
       />
     </Tooltip>
   );

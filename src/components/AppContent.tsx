@@ -12,6 +12,11 @@ import { FolderTreeDisplayMode, FolderTreeNode } from '../types/folderTree';
 import { RenderingSettings, PreviewSettings, PreviewDirection, ScrollSyncMode } from '../types/settings';
 import type { SettingsFocusTarget } from '../types/settingsFocus';
 import { useOutlineHeadings } from '../hooks/useOutlineHeadings';
+import { getFileKind } from '../utils/fileTypes';
+import HtmlPreview from './HtmlPreview';
+import TerminalPanel from './TerminalPanel';
+import { terminalStore, useTerminalState } from '../utils/terminalStore';
+import { dirnameOf } from '../utils/imagePathResolver';
 import { useResizableSidebar, useSidebarWidthDrag } from '../hooks/useResizableSidebar';
 import { DRAWER_WIDTH_PX, LAYOUT_SETTLE_DELAY_MS, SIDEBAR_DIVIDER_HEIGHT_PX } from '../constants/layout';
 import { isDarkTheme, ThemeName } from '../themes';
@@ -86,6 +91,8 @@ interface AppContentProps {
   onFolderTreePanelClose: () => void;
   onRenameRequest?: (filePath: string) => void;
   onRevealRequest?: (filePath: string) => void;
+  onCopyPaths?: (paths: string[]) => void;
+  folderTreeRootPath?: string | null;
   onTabRename?: (tabId: string) => void;
   onToggleTabPinned?: (tabId: string) => void;
   onCopyFilePath?: (tabId: string) => void;
@@ -155,6 +162,8 @@ const AppContent: React.FC<AppContentProps> = ({
   onFolderTreePanelClose,
   onRenameRequest,
   onRevealRequest,
+  onCopyPaths,
+  folderTreeRootPath,
   onTabRename,
   onToggleTabPinned,
   onCopyFilePath,
@@ -192,7 +201,13 @@ const AppContent: React.FC<AppContentProps> = ({
   // Whether the auto-hide vertical sidebar overlay is currently slid in (hover).
   const [sidebarOverlayOpen, setSidebarOverlayOpen] = useState(false);
 
-  const headings = useOutlineHeadings(activeTab?.content);
+  const { position: terminalPosition, viewerHidden: viewerPutAway } = useTerminalState();
+  const viewerHidden = viewerPutAway && !rinActive;
+  const fileKind = getFileKind(activeTab?.filePath);
+  // Plain text files have nothing to preview, so they always show the editor
+  // without changing the user's chosen view mode.
+  const effectiveViewMode = fileKind === 'text' ? 'editor' : viewMode;
+  const headings = useOutlineHeadings(fileKind === 'markdown' ? activeTab?.content : undefined);
 
   // Restore scroll position when switching tabs
   useEffect(() => {
@@ -246,8 +261,8 @@ const AppContent: React.FC<AppContentProps> = ({
   // Persistent visibility is governed by `outlineEnabled` alone (the header button
   // turns the panel on/off via that flag). Overlay keeps a transient `outlinePanelOpen`
   // for the drawer's open/close within an enabled session.
-  const showPersistentOutline = outlineEnabled && outlineDisplayMode === 'persistent' && activeTab && !rinActive;
-  const showOverlayOutline = outlineEnabled && outlineDisplayMode === 'overlay' && activeTab && !rinActive;
+  const showPersistentOutline = fileKind === 'markdown' && outlineEnabled && outlineDisplayMode === 'persistent' && activeTab && !rinActive;
+  const showOverlayOutline = fileKind === 'markdown' && outlineEnabled && outlineDisplayMode === 'overlay' && activeTab && !rinActive;
 
   const showPersistentFolderTree =
     folderTreeDisplayMode === 'persistent' &&
@@ -304,13 +319,42 @@ const AppContent: React.FC<AppContentProps> = ({
     />
   );
 
+  // Same drag for the folder panel shown beside horizontal tabs. It shares the
+  // saved sidebar width, and stops at the minimum instead of collapsing.
+  const folderPanelResize = useSidebarWidthDrag({
+    width: tabSidebarWidth,
+    onWidthChange: onTabSidebarWidthChange,
+  });
+
+  // New terminals start in the open folder, else next to the active file
+  const activePath = activeTab?.filePath;
+  useEffect(() => {
+    terminalStore.setDefaultCwd(folderTreeRootPath ?? (activePath ? dirnameOf(activePath) : undefined));
+  }, [folderTreeRootPath, activePath]);
+
+  // Opening or switching files, or changing the view mode, brings the file view back.
+  // The tabs restored at startup do not count.
+  const seenView = useRef<string | null>(null);
+  useEffect(() => {
+    if (!isInitialized || !isSettingsLoaded) return;
+    const view = `${activeTabId}|${viewMode}`;
+    if (seenView.current !== null && seenView.current !== view) terminalStore.setViewerHidden(false);
+    seenView.current = view;
+  }, [isInitialized, isSettingsLoaded, activeTabId, viewMode]);
+
+  // Picking the file that is already open changes nothing above, so ask for it here
+  const openFromTree = (filePath: string) => {
+    terminalStore.setViewerHidden(false);
+    onFolderTreeFileClick(filePath);
+  };
+
   // Force Monaco Editor to recalculate layout when persistent panels toggle
   useEffect(() => {
     const timer = setTimeout(() => {
       window.dispatchEvent(new Event('resize'));
     }, LAYOUT_SETTLE_DELAY_MS);
     return () => clearTimeout(timer);
-  }, [outlineEnabled, outlinePanelOpen, outlineDisplayMode, folderTreePanelOpen, folderTreeDisplayMode]);
+  }, [outlineEnabled, outlinePanelOpen, outlineDisplayMode, folderTreePanelOpen, folderTreeDisplayMode, viewerHidden]);
 
   // Vertical sidebar body, shared by the fixed sidebar and the hover overlay so the
   // pin/hover behavior is identical whether or not the folder tree is merged in.
@@ -377,7 +421,7 @@ const AppContent: React.FC<AppContentProps> = ({
             isLoading={folderTreeIsLoading}
             activeFilePath={activeTab?.filePath}
             onFileClick={(filePath) => {
-              onFolderTreeFileClick(filePath);
+              openFromTree(filePath);
               afterSelect?.();
             }}
             onToggleExpand={onFolderTreeToggleExpand}
@@ -390,6 +434,7 @@ const AppContent: React.FC<AppContentProps> = ({
             width={tabSidebarWidth}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
+            onCopyPaths={onCopyPaths}
           />
         </Box>
       </>
@@ -504,23 +549,48 @@ const AppContent: React.FC<AppContentProps> = ({
 
       {/* Standalone persistent folder tree (horizontal tab mode) */}
       {showPersistentFolderTree && tabLayout === 'horizontal' && (
-        <FolderTreePanel
-          rootFolderName={folderTreeRootFolderName}
-          tree={folderTree}
-          isLoading={folderTreeIsLoading}
-          activeFilePath={activeTab?.filePath}
-          onFileClick={onFolderTreeFileClick}
-          onToggleExpand={onFolderTreeToggleExpand}
-          onOpenFolder={onFolderTreeOpenFolder}
-          onCloseFolder={onFolderTreeCloseFolder}
-          onRefresh={onFolderTreeRefresh}
-          onClose={onFolderTreePanelClose}
-          onRenameRequest={onRenameRequest}
-          onRevealRequest={onRevealRequest}
-        />
+        <Box sx={{ position: 'relative', display: 'flex', flexShrink: 0 }}>
+          <FolderTreePanel
+            rootFolderName={folderTreeRootFolderName}
+            tree={folderTree}
+            isLoading={folderTreeIsLoading}
+            activeFilePath={activeTab?.filePath}
+            onFileClick={openFromTree}
+            onToggleExpand={onFolderTreeToggleExpand}
+            onOpenFolder={onFolderTreeOpenFolder}
+            onCloseFolder={onFolderTreeCloseFolder}
+            onRefresh={onFolderTreeRefresh}
+            onClose={onFolderTreePanelClose}
+            width={tabSidebarWidth}
+            onRenameRequest={onRenameRequest}
+            onRevealRequest={onRevealRequest}
+            onCopyPaths={onCopyPaths}
+          />
+          {/* Straddles the border so it does not cover the list's scrollbar. */}
+          <Box
+            data-testid="folder-panel-width-resize-handle"
+            onMouseDown={folderPanelResize.handleWidthResizeMouseDown}
+            sx={{
+              position: 'absolute',
+              top: 0,
+              bottom: 0,
+              right: -3,
+              width: 6,
+              cursor: 'col-resize',
+              zIndex: 10,
+              bgcolor: folderPanelResize.isResizingWidth ? 'primary.main' : 'transparent',
+              '&:hover': { bgcolor: 'primary.main' },
+              transition: 'background-color 0.15s',
+            }}
+          />
+        </Box>
       )}
 
-      <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      {/* The terminal sits below or beside the editor. Only the direction
+          changes, so moving it does not restart the shells. */}
+      <Box sx={{ display: 'flex', flexDirection: terminalPosition === 'right' ? 'row' : 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
+      {/* Hidden rather than removed, so the editor keeps its state */}
+      <Box data-testid="file-view" sx={{ display: viewerHidden ? 'none' : 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
         {tabLayout === 'horizontal' && !rinActive && (
           <TabBar
             tabs={tabs}
@@ -563,7 +633,7 @@ const AppContent: React.FC<AppContentProps> = ({
             </Box>
           ) : (
             <>
-              {viewMode === 'split' && (
+              {effectiveViewMode === 'split' && (
                 <>
                   <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden', borderRight: 1, borderColor: 'divider', boxSizing: 'border-box' }}>
                     <Editor
@@ -603,6 +673,9 @@ const AppContent: React.FC<AppContentProps> = ({
                     />
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden', borderLeft: 1, borderColor: 'divider', boxSizing: 'border-box' }}>
+                    {fileKind === 'html' ? (
+                      <HtmlPreview key={activeTab.id} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
+                    ) : (
                     <Preview
                       content={activeTab.content}
                       darkMode={isDarkTheme(theme as ThemeName)}
@@ -620,10 +693,11 @@ const AppContent: React.FC<AppContentProps> = ({
                       viewMode="split"
                       onOpenSettings={onOpenSettings}
                     />
+                    )}
                   </Box>
                 </>
               )}
-              {viewMode === 'editor' && (
+              {effectiveViewMode === 'editor' && (
                 <Box sx={{
                   flex: 1,
                   minWidth: 0,
@@ -668,7 +742,12 @@ const AppContent: React.FC<AppContentProps> = ({
                   />
                 </Box>
               )}
-              {viewMode === 'preview' && (
+              {effectiveViewMode === 'preview' && fileKind === 'html' && (
+                <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                  <HtmlPreview key={activeTab.id} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
+                </Box>
+              )}
+              {effectiveViewMode === 'preview' && fileKind !== 'html' && (
                 <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                   <Preview
                     content={activeTab.content}
@@ -720,6 +799,8 @@ const AppContent: React.FC<AppContentProps> = ({
           )}
         </Box>
       </Box>
+        <TerminalPanel hidden={rinActive} />
+      </Box>
 
       {/* Overlay folder tree drawer */}
       {showOverlayFolderTree && (
@@ -736,7 +817,7 @@ const AppContent: React.FC<AppContentProps> = ({
             isLoading={folderTreeIsLoading}
             activeFilePath={activeTab?.filePath}
             onFileClick={(filePath) => {
-              onFolderTreeFileClick(filePath);
+              openFromTree(filePath);
               onFolderTreePanelClose();
             }}
             onToggleExpand={onFolderTreeToggleExpand}
@@ -747,6 +828,7 @@ const AppContent: React.FC<AppContentProps> = ({
             width={DRAWER_WIDTH_PX}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
+            onCopyPaths={onCopyPaths}
           />
         </Drawer>
       )}

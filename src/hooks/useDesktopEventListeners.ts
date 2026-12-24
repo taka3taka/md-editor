@@ -130,8 +130,16 @@ export function useDesktopEventListeners(handlers: DesktopEventHandlers): boolea
         }
         fileOpenDebounce.lastFileOpenTime = now;
         fileOpenDebounce.lastFilePath = currentFilePath;
-        await handlersRef.current.openFile(currentFilePath);
-        handlersRef.current.requestEditorFocus();
+        try {
+          await handlersRef.current.openFile(currentFilePath);
+          handlersRef.current.requestEditorFocus();
+        } catch {
+          handlersRef.current.setSnackbar({
+            open: true,
+            message: handlersRef.current.t('fileOperations.fileLoadFailed'),
+            severity: 'error',
+          });
+        }
       });
 
       // Drag and drop event listener (uses Tauri API to get file paths)

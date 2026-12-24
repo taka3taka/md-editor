@@ -314,7 +314,7 @@ export const useTabsDesktop = () => {
 
     try {
       // Save As always opens a dialog (ignores existing file path)
-      const result = await desktopApi.saveFileAs(tab.content);
+      const result = await desktopApi.saveFileAs(tab.content, tab.filePath);
 
       if (result.success && result.filePath) {
         setTabFilePath(id, result.filePath);

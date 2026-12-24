@@ -1,3 +1,4 @@
+import { storeApi } from '../api/storeApi';
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTabsDesktop } from './useTabsDesktop';
@@ -66,6 +67,21 @@ export const useAppState = () => {
   const [viewMode, setViewMode] = useState<'split' | 'editor' | 'preview'>('split');
   const [outlinePanelOpen, setOutlinePanelOpen] = useState(true);
   const [folderTreePanelOpen, setFolderTreePanelOpen] = useState(false);
+
+  // Reopen the folder panel as it was when the app was closed
+  const folderPanelRestoredRef = useRef(false);
+  useEffect(() => {
+    void (async () => {
+      const view = await storeApi.loadFolderTreeView?.();
+      if (view?.open) setFolderTreePanelOpen(true);
+      folderPanelRestoredRef.current = true;
+    })();
+  }, []);
+  useEffect(() => {
+    if (folderPanelRestoredRef.current) {
+      void storeApi.saveFolderTreeView?.({ open: folderTreePanelOpen });
+    }
+  }, [folderTreePanelOpen]);
 
   // 臨 (Rin) focus mode — session-only (never persisted). Hides all chrome and
   // shows only the current file's editor. Forces Editor view-mode while active
@@ -342,6 +358,15 @@ export const useAppState = () => {
       setSnackbar({ open: true, message: t('tabs.copyFailed'), severity: 'error' });
     }
   }, [tabs, t]);
+
+  const handleCopyPaths = useCallback(async (paths: string[]) => {
+    try {
+      await navigator.clipboard.writeText(paths.join('\n'));
+      setSnackbar({ open: true, message: t('tabs.pathCopied'), severity: 'success' });
+    } catch {
+      setSnackbar({ open: true, message: t('tabs.copyFailed'), severity: 'error' });
+    }
+  }, [t]);
 
   const handleRevealInFileManager = useCallback(async (filePath: string) => {
     try {
@@ -702,6 +727,7 @@ export const useAppState = () => {
     handleCopyFilePath,
     handleCopyFileName,
     handleRevealInFileManager,
+    handleCopyPaths,
     handleTabRevealInFileManager,
     handleCloseOtherTabs,
     handleCloseTabsToRight,

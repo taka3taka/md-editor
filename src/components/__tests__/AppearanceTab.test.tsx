@@ -62,7 +62,7 @@ describe('AppearanceTab', () => {
   // T-AT-01: all 9 visible presets render as cards
   it('T-AT-01: renders 9 preset cards by default', () => {
     renderTab();
-    const presets = ['default', 'dark', 'pastel', 'vivid', 'dawn', 'twilight', 'silk', 'ink', 'darcula'];
+    const presets = ['default', 'navy', 'dark', 'pastel', 'vivid', 'dawn', 'twilight', 'silk', 'ink', 'darcula'];
     for (const name of presets) {
       expect(screen.getByTestId(`theme-card-${name}`)).toBeInTheDocument();
     }

@@ -207,4 +207,35 @@ describe('FolderTreePanel', () => {
     fireEvent.click(screen.getByText('tabs.revealInFinder'));
     expect(onRevealRequest).toHaveBeenCalledWith('/project/README.md');
   });
+
+  it('copies the paths selected with Ctrl+click, in tree order', () => {
+    const onCopyPaths = vi.fn();
+    renderPanel({ onCopyPaths });
+    fireEvent.click(screen.getByText('README.md'));
+    fireEvent.click(screen.getByText('index.ts'), { ctrlKey: true });
+    fireEvent.contextMenu(screen.getByText('index.ts'));
+    fireEvent.click(screen.getByText(/recentFiles\.copyPath/));
+    expect(onCopyPaths).toHaveBeenCalledWith(['/project/src/index.ts', '/project/README.md']);
+    // Ctrl+click only selects; it does not open
+    expect(onFileClick).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects a range with Shift+click', () => {
+    const onCopyPaths = vi.fn();
+    renderPanel({ onCopyPaths });
+    fireEvent.click(screen.getByText('src'));
+    fireEvent.click(screen.getByText('README.md'), { shiftKey: true });
+    fireEvent.contextMenu(screen.getByText('README.md'));
+    fireEvent.click(screen.getByText(/recentFiles\.copyPath/));
+    expect(onCopyPaths).toHaveBeenCalledWith(['/project/src', '/project/src/index.ts', '/project/README.md']);
+  });
+
+  it('copies a folder path from its context menu without rename items', () => {
+    const onCopyPaths = vi.fn();
+    renderPanel({ onCopyPaths });
+    fireEvent.contextMenu(screen.getByText('src'));
+    expect(screen.queryByText('folderTree.rename')).toBeNull();
+    fireEvent.click(screen.getByText(/recentFiles\.copyPath/));
+    expect(onCopyPaths).toHaveBeenCalledWith(['/project/src']);
+  });
 });

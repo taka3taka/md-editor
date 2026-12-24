@@ -7,6 +7,8 @@ import { storeApi } from '../api/storeApi';
 import { Tab } from '../types/tab';
 import { FolderTreeDisplayMode } from '../types/folderTree';
 import { formatKeyboardShortcut } from '../utils/platform';
+import { TerminalOutlined } from '@mui/icons-material';
+import { terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
@@ -65,6 +67,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   t,
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
+  const { visible: terminalVisible } = useTerminalState();
 
   // Load recent files
   useEffect(() => {
@@ -87,7 +90,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
     onFileMenuClose();
   };
   return (
-    <AppBar position="static" sx={{ bgcolor: (theme) => theme.palette.chrome?.bar ?? undefined }}>
+    <AppBar position="static">
       {/* ヘッダーとボタンを小さくする */}
       <Toolbar
         variant="dense"
@@ -144,6 +147,17 @@ const AppHeader: React.FC<AppHeaderProps> = ({
             }}
           >
             <FolderOutlined />
+          </IconButton>
+        </Tooltip>
+
+        <Tooltip title={t('terminal.toggle')}>
+          <IconButton
+            color="inherit"
+            aria-label={t('terminal.toggle')}
+            onClick={() => terminalStore.toggle()}
+            sx={{ mr: 0.5, opacity: terminalVisible ? 1 : 0.5 }}
+          >
+            <TerminalOutlined />
           </IconButton>
         </Tooltip>
 

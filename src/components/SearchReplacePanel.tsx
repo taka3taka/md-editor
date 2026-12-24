@@ -142,6 +142,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
+      if ((e.target as Element | null)?.closest?.('.terminal-panel')) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();

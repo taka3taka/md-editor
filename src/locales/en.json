@@ -266,6 +266,7 @@
         "twilight": "Twilight",
         "silk": "Silk",
         "ink": "Ink",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "Presets",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "The explorer panel is hidden.",
       "folderTreeFileFilter": "Explorer File Filter",
       "folderTreeFileFilterDescription": "Choose which files to display in the explorer.",
-      "folderTreeFileFilterMarkdown": "Markdown files only (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "Files the app can open (Markdown, HTML, text, ...)",
       "folderTreeFileFilterAll": "All files",
       "scrollSyncMode": "Scroll Sync (Split view)",
       "scrollSyncModeDescription": "Choose how the editor and preview panes scroll together in split view.",
@@ -481,9 +482,9 @@
   },
   "fileOperations": {
     "fileLoaded": "File loaded successfully",
-    "fileLoadFailed": "Failed to load file",
+    "fileLoadFailed": "Failed to load file (only UTF-8 or Shift_JIS text is supported)",
     "fileSaved": "File saved successfully",
-    "fileSaveFailed": "Failed to save file",
+    "fileSaveFailed": "Failed to save file (a Shift_JIS file cannot hold emoji and other characters outside Shift_JIS)",
     "fileNotFound": "File not found.",
     "closeTab": "Close Tab",
     "noMarkdownFiles": "Please drop a Markdown file (.md or .markdown)",
@@ -735,5 +736,35 @@
   "tabSidebar": {
     "pin": "Pin sidebar",
     "unpin": "Unpin sidebar"
+  },
+  "terminal": {
+    "toggle": "Toggle Terminal",
+    "new": "New Terminal",
+    "hide": "Hide Panel",
+    "close": "Close Terminal",
+    "openHere": "Open Terminal Here",
+    "split": "Split View",
+    "splitNone": "No Split",
+    "splitCount": "Split into {{count}}",
+    "title": "Terminal",
+    "moveRight": "Move to Right",
+    "moveBottom": "Move to Bottom",
+    "hideViewer": "Hide File View",
+    "showViewer": "Show File View"
+  },
+  "claude": {
+    "title": "Start Claude Code",
+    "openHere": "Open Claude Code Here",
+    "cwd": "Start Folder",
+    "name": "Name",
+    "model": "Model",
+    "effort": "Effort",
+    "permissionMode": "Permission Mode",
+    "addDirs": "Additional Folders (one per line)",
+    "systemPrompt": "Additional System Prompt",
+    "extraArgs": "Additional Arguments",
+    "default": "Default (Claude Code settings)",
+    "cancel": "Cancel",
+    "launch": "Start"
   }
 }

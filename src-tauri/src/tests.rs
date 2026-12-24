@@ -533,15 +533,13 @@ fn test_read_file_utf8_content() {
 }
 
 // R-CMD-24: read_file must return a clean error (not panic) for files that
-// are not valid UTF-8 — e.g. Shift-JIS encoded .txt files that Japanese
-// users commonly open. fs::read_to_string fails on invalid UTF-8 and the
-// command maps it to "Failed to read file".
+// are neither valid UTF-8 nor valid Shift_JIS.
 #[test]
 fn test_read_file_invalid_utf8() {
     let dir = TempDir::new().unwrap();
     let path = dir.path().join("sjis.md");
-    // "日本語" encoded as Shift-JIS; invalid as UTF-8.
-    std::fs::write(&path, [0x93u8, 0xFA, 0x96, 0x7B, 0x8C, 0xEA]).unwrap();
+    // A lone lead byte: invalid in both encodings.
+    std::fs::write(&path, [0x61u8, 0x82]).unwrap();
     let result = pollster::block_on(read_file(path.to_string_lossy().to_string()));
     assert!(result.is_err());
     assert!(result.unwrap_err().contains("Failed to read file"));
@@ -581,8 +579,8 @@ fn test_save_file_creates_parent_dirs() {
 #[test]
 fn test_save_file_unsupported_ext() {
     let dir = TempDir::new().unwrap();
-    let path = dir.path().join("test.html").to_string_lossy().to_string();
-    let result = pollster::block_on(save_file(path, "html content".to_string()));
+    let path = dir.path().join("test.bat").to_string_lossy().to_string();
+    let result = pollster::block_on(save_file(path, "echo".to_string()));
     assert!(result.is_err());
     assert!(result.unwrap_err().contains("Unsupported file type"));
 }
@@ -671,21 +669,16 @@ fn test_read_directory_hidden_files_excluded() {
     assert_eq!(entries[0].name, "visible.md");
 }
 
-// R-CMD-17
+// R-CMD-17: the default filter lists every file the app can open.
 #[test]
-fn test_read_directory_filter_md_txt() {
+fn test_read_directory_filter_openable() {
     let dir = TempDir::new().unwrap();
-    create_temp_file(&dir, "doc.md", "");
-    create_temp_file(&dir, "note.txt", "");
-    create_temp_file(&dir, "readme.markdown", "");
-    create_temp_file(&dir, "image.png", "");
-    create_temp_file(&dir, "script.js", "");
+    for name in ["doc.md", "note.txt", "page.HTML", "data.csv", "image.png", "run.bat", "README"] {
+        create_temp_file(&dir, name, "");
+    }
     let entries = pollster::block_on(read_directory(dir.path().to_string_lossy().to_string(), false)).unwrap();
-    assert_eq!(entries.len(), 2); // .md, .txt only
     let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
-    assert!(names.contains(&"doc.md"));
-    assert!(names.contains(&"note.txt"));
-    assert!(!names.contains(&"readme.markdown"));
+    assert_eq!(names, ["data.csv", "doc.md", "note.txt", "page.HTML"]);
 }
 
 // R-CMD-18
@@ -1332,4 +1325,57 @@ fn test_pdf_compress_recompresses_grayscale() {
     assert!(
         matches!(image.dict.get(b"Filter"), Ok(lopdf::Object::Name(n)) if n.as_slice() == b"DCTDecode")
     );
+}
+
+#[test]
+fn test_save_and_read_html_and_json() {
+    let dir = TempDir::new().unwrap();
+    for name in ["page.html", "data.json"] {
+        let path = dir.path().join(name).to_string_lossy().to_string();
+        pollster::block_on(save_file(path.clone(), "x".to_string())).unwrap();
+        assert_eq!(pollster::block_on(read_file(path)).unwrap(), "x");
+    }
+}
+
+#[test]
+fn test_utf8_bom_is_hidden_on_read_and_kept_on_save() {
+    let dir = TempDir::new().unwrap();
+    let path = create_temp_file(&dir, "excel.csv", "\u{feff}a,b");
+    assert_eq!(pollster::block_on(read_file(path.clone())).unwrap(), "a,b");
+    pollster::block_on(save_file(path.clone(), "c,d".to_string())).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"\xEF\xBB\xBFc,d");
+}
+
+#[test]
+fn test_shift_jis_is_read_and_saved_as_shift_jis() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("sjis.csv").to_string_lossy().to_string();
+    // "あ,髙" in CP932
+    std::fs::write(&path, b"\x82\xa0,\xfb\xfc\r\n").unwrap();
+    assert_eq!(pollster::block_on(read_file(path.clone())).unwrap(), "あ,髙\r\n");
+    assert!(calculate_file_hash(&path).is_ok());
+    pollster::block_on(save_file(path.clone(), "い,髙\r\n".to_string())).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"\x82\xa2,\xfb\xfc\r\n");
+    // A character Shift_JIS cannot hold must not be replaced silently.
+    assert!(pollster::block_on(save_file(path.clone(), "🙂".to_string())).is_err());
+    assert_eq!(std::fs::read(&path).unwrap(), b"\x82\xa2,\xfb\xfc\r\n");
+}
+
+#[test]
+fn test_binary_file_is_refused() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("bin.log");
+    std::fs::write(&path, b"\x82\x00\xff\xfe").unwrap();
+    assert!(pollster::block_on(read_file(path.to_string_lossy().to_string())).is_err());
+}
+
+#[test]
+fn test_shift_jis_second_code_for_a_character_is_accepted() {
+    let dir = TempDir::new().unwrap();
+    let path = dir.path().join("nec.csv").to_string_lossy().to_string();
+    // "髙" written as 0xEEE0 by some tools; Windows writes 0xFBFC.
+    std::fs::write(&path, b"\xee\xe0").unwrap();
+    assert_eq!(pollster::block_on(read_file(path.clone())).unwrap(), "髙");
+    pollster::block_on(save_file(path.clone(), "髙".to_string())).unwrap();
+    assert_eq!(std::fs::read(&path).unwrap(), b"\xfb\xfc");
 }

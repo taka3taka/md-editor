@@ -1,0 +1,44 @@
+/**
+ * File types the app opens as documents. Markdown keeps the full editing and
+ * preview features, HTML gets a rendered preview, everything else is edited as
+ * plain text with syntax highlighting only.
+ *
+ * Keep TEXT_EXTENSIONS in sync with `TEXT_EXTENSIONS` in
+ * src-tauri/src/commands.rs, which enforces the same list on read and save.
+ */
+const LANGUAGES: Record<string, string> = {
+  md: 'markdown', markdown: 'markdown', txt: 'markdown',
+  html: 'html', htm: 'html',
+  css: 'css', scss: 'scss', less: 'less',
+  js: 'javascript', mjs: 'javascript', cjs: 'javascript', jsx: 'javascript',
+  ts: 'typescript', tsx: 'typescript',
+  json: 'json', jsonl: 'plaintext',
+  yaml: 'yaml', yml: 'yaml',
+  toml: 'ini', ini: 'ini', cfg: 'ini', conf: 'ini', properties: 'ini',
+  xml: 'xml', svg: 'xml',
+  csv: 'plaintext', tsv: 'plaintext', log: 'plaintext',
+  py: 'python', rs: 'rust', go: 'go', java: 'java', kt: 'kotlin', swift: 'swift',
+  c: 'cpp', h: 'cpp', cpp: 'cpp', hpp: 'cpp', cs: 'csharp',
+  rb: 'ruby', php: 'php', sql: 'sql',
+};
+
+export const TEXT_EXTENSIONS = Object.keys(LANGUAGES);
+
+export type FileKind = 'markdown' | 'html' | 'text';
+
+const extensionOf = (path: string): string => {
+  const name = path.split(/[\\/]/).pop() ?? '';
+  const dot = name.lastIndexOf('.');
+  return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
+};
+
+/** Untitled and extension-less documents are treated as Markdown, as before. */
+export const getEditorLanguage = (path: string | undefined): string => {
+  const ext = path ? extensionOf(path) : '';
+  return ext ? LANGUAGES[ext] ?? 'plaintext' : 'markdown';
+};
+
+export const getFileKind = (path: string | undefined): FileKind => {
+  const language = getEditorLanguage(path);
+  return language === 'markdown' || language === 'html' ? language : 'text';
+};

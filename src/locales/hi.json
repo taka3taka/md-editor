@@ -266,6 +266,7 @@
         "twilight": "Twilight",
         "silk": "Silk",
         "ink": "Ink",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "प्रीसेट",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "एक्सप्लोरर पैनल छिपा हुआ है।",
       "folderTreeFileFilter": "एक्सप्लोरर फ़ाइल फ़िल्टर",
       "folderTreeFileFilterDescription": "एक्सप्लोरर में कौन सी फ़ाइलें प्रदर्शित करनी हैं, चुनें।",
-      "folderTreeFileFilterMarkdown": "केवल Markdown फ़ाइलें (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "केवल Markdown फ़ाइलें (.md, .html, .txt, ...)",
       "folderTreeFileFilterAll": "सभी फ़ाइलें",
       "scrollSyncMode": "स्क्रॉल सिंक (विभाजित दृश्य)",
       "scrollSyncModeDescription": "विभाजित दृश्य में एडिटर और प्रीव्यू पैनल कैसे एक साथ स्क्रॉल करें यह चुनें।",
@@ -694,5 +695,35 @@
   "tabSidebar": {
     "pin": "साइडबार पिन करें",
     "unpin": "साइडबार अनपिन करें"
+  },
+  "terminal": {
+    "toggle": "Toggle Terminal",
+    "new": "New Terminal",
+    "hide": "Hide Panel",
+    "close": "Close Terminal",
+    "openHere": "Open Terminal Here",
+    "split": "Split View",
+    "splitNone": "No Split",
+    "splitCount": "Split into {{count}}",
+    "title": "Terminal",
+    "moveRight": "Move to Right",
+    "moveBottom": "Move to Bottom",
+    "hideViewer": "Hide File View",
+    "showViewer": "Show File View"
+  },
+  "claude": {
+    "title": "Start Claude Code",
+    "openHere": "Open Claude Code Here",
+    "cwd": "Start Folder",
+    "name": "Name",
+    "model": "Model",
+    "effort": "Effort",
+    "permissionMode": "Permission Mode",
+    "addDirs": "Additional Folders (one per line)",
+    "systemPrompt": "Additional System Prompt",
+    "extraArgs": "Additional Arguments",
+    "default": "Default (Claude Code settings)",
+    "cancel": "Cancel",
+    "launch": "Start"
   }
 }

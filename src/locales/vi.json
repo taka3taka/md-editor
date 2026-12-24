@@ -266,6 +266,7 @@
         "twilight": "Twilight",
         "silk": "Silk",
         "ink": "Ink",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "Cài sẵn",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "Bảng điều khiển explorer bị ẩn.",
       "folderTreeFileFilter": "Bộ lọc tệp Explorer",
       "folderTreeFileFilterDescription": "Chọn tệp nào để hiển thị trong explorer.",
-      "folderTreeFileFilterMarkdown": "Chỉ tệp Markdown (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "Chỉ tệp Markdown (.md, .html, .txt, ...)",
       "folderTreeFileFilterAll": "Tất cả tệp",
       "scrollSyncMode": "Đồng bộ cuộn (Chế độ chia đôi)",
       "scrollSyncModeDescription": "Chọn cách trình soạn thảo và bảng xem trước cuộn cùng nhau trong chế độ chia đôi.",
@@ -694,5 +695,35 @@
   "tabSidebar": {
     "pin": "Ghim thanh bên",
     "unpin": "Bỏ ghim thanh bên"
+  },
+  "terminal": {
+    "toggle": "Toggle Terminal",
+    "new": "New Terminal",
+    "hide": "Hide Panel",
+    "close": "Close Terminal",
+    "openHere": "Open Terminal Here",
+    "split": "Split View",
+    "splitNone": "No Split",
+    "splitCount": "Split into {{count}}",
+    "title": "Terminal",
+    "moveRight": "Move to Right",
+    "moveBottom": "Move to Bottom",
+    "hideViewer": "Hide File View",
+    "showViewer": "Show File View"
+  },
+  "claude": {
+    "title": "Start Claude Code",
+    "openHere": "Open Claude Code Here",
+    "cwd": "Start Folder",
+    "name": "Name",
+    "model": "Model",
+    "effort": "Effort",
+    "permissionMode": "Permission Mode",
+    "addDirs": "Additional Folders (one per line)",
+    "systemPrompt": "Additional System Prompt",
+    "extraArgs": "Additional Arguments",
+    "default": "Default (Claude Code settings)",
+    "cancel": "Cancel",
+    "launch": "Start"
   }
 }

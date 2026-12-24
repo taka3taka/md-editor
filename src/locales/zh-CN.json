@@ -266,6 +266,7 @@
         "twilight": "Twilight",
         "silk": "Silk",
         "ink": "Ink",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "预设",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "资源管理器面板被隐藏。",
       "folderTreeFileFilter": "资源管理器文件过滤器",
       "folderTreeFileFilterDescription": "选择在资源管理器中显示哪些文件。",
-      "folderTreeFileFilterMarkdown": "仅 Markdown 文件 (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "仅 Markdown 文件 (.md, .html, .txt, ...)",
       "folderTreeFileFilterAll": "所有文件",
       "scrollSyncMode": "滚动同步（分屏视图）",
       "scrollSyncModeDescription": "选择分屏视图中编辑器与预览面板的滚动同步方式。",
@@ -734,5 +735,35 @@
   "tabSidebar": {
     "pin": "固定侧边栏",
     "unpin": "取消固定侧边栏"
+  },
+  "terminal": {
+    "toggle": "Toggle Terminal",
+    "new": "New Terminal",
+    "hide": "Hide Panel",
+    "close": "Close Terminal",
+    "openHere": "Open Terminal Here",
+    "split": "Split View",
+    "splitNone": "No Split",
+    "splitCount": "Split into {{count}}",
+    "title": "Terminal",
+    "moveRight": "Move to Right",
+    "moveBottom": "Move to Bottom",
+    "hideViewer": "Hide File View",
+    "showViewer": "Show File View"
+  },
+  "claude": {
+    "title": "Start Claude Code",
+    "openHere": "Open Claude Code Here",
+    "cwd": "Start Folder",
+    "name": "Name",
+    "model": "Model",
+    "effort": "Effort",
+    "permissionMode": "Permission Mode",
+    "addDirs": "Additional Folders (one per line)",
+    "systemPrompt": "Additional System Prompt",
+    "extraArgs": "Additional Arguments",
+    "default": "Default (Claude Code settings)",
+    "cancel": "Cancel",
+    "launch": "Start"
   }
 }

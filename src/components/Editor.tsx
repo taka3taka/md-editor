@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { getEditorLanguage } from '../utils/fileTypes';
 import Editor, { OnMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
 import { Box, Typography, IconButton, Tooltip } from '@mui/material';
@@ -112,6 +113,8 @@ const MarkdownEditor: React.FC<EditorProps> = ({
   onTabSwitch,
 }) => {
   const { t } = useTranslation();
+  const language = getEditorLanguage(filePath);
+  const isMarkdown = language === 'markdown';
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchAllTabsDefault, setSearchAllTabsDefault] = useState(false);
   const [showReplaceDefault, setShowReplaceDefault] = useState(false);
@@ -376,6 +379,7 @@ const MarkdownEditor: React.FC<EditorProps> = ({
 
     // Track Shift key state with keyboard event listeners
     const handleKeyDown = async (e: KeyboardEvent) => {
+      if ((e.target as Element | null)?.closest?.('.terminal-panel')) return;
       if (e.key === 'Shift') {
         isShiftPressed = true;
       }
@@ -428,6 +432,9 @@ const MarkdownEditor: React.FC<EditorProps> = ({
           }
           return;
         }
+
+        // Other file types keep Monaco's own paste (no image or table conversion).
+        if (getEditorLanguage(filePathRef.current) !== 'markdown') return;
 
         // Image paste: a screenshot / copied bitmap arrives as a file item on the
         // clipboard. Save it beside the document and insert a Markdown link.
@@ -492,6 +499,7 @@ const MarkdownEditor: React.FC<EditorProps> = ({
         if (payload.type === 'drop') {
           setIsImageDragOver(false);
           if (!editorRef.current) return;
+          if (getEditorLanguage(filePathRef.current) !== 'markdown') return;
           const imagePaths = payload.paths.filter(isImageFilePath);
           if (imagePaths.length === 0) return; // documents are handled elsewhere
           await insertImagesFromPaths(imagePaths, payload.position);
@@ -564,6 +572,15 @@ const MarkdownEditor: React.FC<EditorProps> = ({
     editor.setPosition({ lineNumber: revealLineRequest.lineNumber, column: 1 });
     editor.focus();
   }, [revealLineRequest?.requestId]);
+
+  // The model is created once per tab, so follow "Save As" / rename by hand.
+  useEffect(() => {
+    const monaco = (window as { monaco?: typeof import('monaco-editor') }).monaco;
+    const model = editorRef.current?.getModel();
+    if (model && monaco?.editor?.setModelLanguage) {
+      monaco.editor.setModelLanguage(model, language);
+    }
+  }, [language, activeTabId]);
 
   // Keep the Monaco skin in sync with the app theme (#525). The theme is
   // registered globally under a fixed name, so this runs before the editor
@@ -732,7 +749,7 @@ const MarkdownEditor: React.FC<EditorProps> = ({
         </Box>
       </Box>
 
-      {showFormattingBar && <MarkdownToolbar editorRef={editorRef} />}
+      {showFormattingBar && isMarkdown && <MarkdownToolbar editorRef={editorRef} />}
 
       <Box sx={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
         <SearchReplacePanel
@@ -804,7 +821,7 @@ const MarkdownEditor: React.FC<EditorProps> = ({
         ) : (
           <Editor
             height="100%"
-            defaultLanguage="markdown"
+            defaultLanguage={language}
             path={activeTabId || 'default'}
             keepCurrentModel
             // Uncontrolled: defaultValue seeds the model on creation, then the

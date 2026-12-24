@@ -452,6 +452,29 @@ export const storeApi = {
     }
   },
 
+  // Whether the folder panel was open, and which folders were expanded
+  async saveFolderTreeView(view: { open?: boolean; expanded?: string[] }): Promise<void> {
+    try {
+      const storeInstance = await getStore();
+      const current = (await storeInstance.get('folderTreeView')) as Record<string, unknown> | undefined;
+      await storeInstance.set('folderTreeView', { ...current, ...view });
+      await storeInstance.save();
+    } catch (error) {
+      console.error('Failed to save folder tree view:', error);
+    }
+  },
+
+  async loadFolderTreeView(): Promise<{ open: boolean; expanded: string[] }> {
+    try {
+      const storeInstance = await getStore();
+      const view = (await storeInstance.get('folderTreeView')) as { open?: boolean; expanded?: string[] } | undefined;
+      return { open: view?.open ?? false, expanded: view?.expanded ?? [] };
+    } catch (error) {
+      console.error('Failed to load folder tree view:', error);
+      return { open: false, expanded: [] };
+    }
+  },
+
   // Save easter egg flags
   async saveEasterEggFlags(flags: Record<string, boolean>): Promise<void> {
     try {

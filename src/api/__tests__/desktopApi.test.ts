@@ -72,7 +72,7 @@ describe('desktopApi.setFrontendReady', () => {
 describe('desktopApi.openFile', () => {
   it('returns file content on success', async () => {
     vi.mocked(open).mockResolvedValue('/test.md');
-    vi.mocked(readTextFile).mockResolvedValue('# Hello');
+    vi.mocked(invoke).mockResolvedValue('# Hello');
 
     const result = await desktopApi.openFile();
     expect(result).toEqual({ content: '# Hello', filePath: '/test.md' });
@@ -85,6 +85,7 @@ describe('desktopApi.openFile', () => {
     expect(open).toHaveBeenCalledWith(expect.objectContaining({
       filters: [
         { name: 'Markdown Files', extensions: ['md', 'txt'] },
+        { name: 'Text Files', extensions: expect.arrayContaining(['html', 'json', 'csv']) },
         { name: 'All Files', extensions: ['*'] },
       ],
     }));
@@ -112,7 +113,7 @@ describe('desktopApi.openFile', () => {
   it('returns generic error for non-Error exception', async () => {
     vi.mocked(open).mockRejectedValue('string error');
     const result = await desktopApi.openFile();
-    expect(result.error).toBe('Failed to open file');
+    expect(result.error).toBe('string error');
   });
 });
 
@@ -199,18 +200,17 @@ describe('desktopApi.readFileByPath', () => {
 // readFileFromPath
 // ---------------------------------------------------------------------------
 describe('desktopApi.readFileFromPath', () => {
-  // readFileFromPath deliberately goes through the FS *plugin* (readTextFile),
-  // unlike saveFileToPath which uses the Rust save_file command — this test
-  // pins that routing choice, not the (trivial) pass-through itself.
-  it('reads via readTextFile', async () => {
-    vi.mocked(readTextFile).mockResolvedValue('content');
+  // Reads go through the Rust `read_file` command, which refuses non-UTF-8
+  // files instead of decoding them lossily.
+  it('reads via read_file', async () => {
+    vi.mocked(invoke).mockResolvedValue('content');
     const result = await desktopApi.readFileFromPath('/file.md');
-    expect(readTextFile).toHaveBeenCalledWith('/file.md');
+    expect(invoke).toHaveBeenCalledWith('read_file', { path: '/file.md' });
     expect(result).toBe('content');
   });
 
   it('rethrows on error', async () => {
-    vi.mocked(readTextFile).mockRejectedValue(new Error('read error'));
+    vi.mocked(invoke).mockRejectedValue(new Error('read error'));
     await expect(desktopApi.readFileFromPath('/file.md')).rejects.toThrow('read error');
   });
 });
@@ -247,7 +247,7 @@ describe('desktopApi.saveFileToPath', () => {
 describe('desktopApi.openMultipleFiles', () => {
   it('reads all selected files', async () => {
     vi.mocked(open).mockResolvedValue(['/a.md', '/b.md'] as unknown as string);
-    vi.mocked(readTextFile)
+    vi.mocked(invoke)
       .mockResolvedValueOnce('content A')
       .mockResolvedValueOnce('content B');
 
@@ -271,7 +271,7 @@ describe('desktopApi.openMultipleFiles', () => {
 
   it('includes error for individual file read failures', async () => {
     vi.mocked(open).mockResolvedValue(['/a.md', '/bad.md'] as unknown as string);
-    vi.mocked(readTextFile)
+    vi.mocked(invoke)
       .mockResolvedValueOnce('content A')
       .mockRejectedValueOnce(new Error('permission denied'));
 

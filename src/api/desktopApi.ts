@@ -1,5 +1,6 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { TEXT_EXTENSIONS } from '../utils/fileTypes';
 import { invoke } from '@tauri-apps/api/core';
 
 export interface DirEntry {
@@ -25,6 +26,23 @@ export interface FileHashInfo {
   modified_time: number;
   file_size: number;
 }
+
+/**
+ * Save dialog filters. The document's own extension comes first so the dialog
+ * does not append `.md` to e.g. `data.json`.
+ */
+const saveFilters = (currentPath?: string) => {
+  const ext = currentPath?.match(/\.([^./\\]+)$/)?.[1].toLowerCase();
+  const own = ext && ext !== 'md' && TEXT_EXTENSIONS.includes(ext)
+    ? [{ name: `${ext.toUpperCase()} Files`, extensions: [ext] }]
+    : [];
+  return [
+    ...own,
+    { name: 'Markdown Files', extensions: ['md'] },
+    { name: 'Text Files', extensions: ['txt'] },
+    { name: 'All Files', extensions: ['*'] },
+  ];
+};
 
 export const desktopApi = {
   // Get pending file paths from Rust backend
@@ -66,6 +84,10 @@ export const desktopApi = {
             extensions: ['md', 'txt']
           },
           {
+            name: 'Text Files',
+            extensions: TEXT_EXTENSIONS
+          },
+          {
             name: 'All Files',
             extensions: ['*']
           }
@@ -76,11 +98,11 @@ export const desktopApi = {
         return { content: '', error: 'No file selected' };
       }
 
-      const content = await readTextFile(selected);
+      const content = await invoke<string>('read_file', { path: selected });
       return { content, filePath: selected };
     } catch (error: unknown) {
       console.error('Error opening file:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to open file';
+      const errorMessage = error instanceof Error ? error.message : String(error);
       return { content: '', error: errorMessage };
     }
   },
@@ -92,20 +114,7 @@ export const desktopApi = {
       // Always open dialog
       const selected = await save({
         defaultPath: currentPath, // Set existing path as default if available
-        filters: [
-          {
-            name: 'Markdown Files',
-            extensions: ['md']
-          },
-          {
-            name: 'Text Files',
-            extensions: ['txt']
-          },
-          {
-            name: 'All Files',
-            extensions: ['*']
-          }
-        ]
+        filters: saveFilters(currentPath)
       });
 
       if (!selected) {
@@ -127,24 +136,12 @@ export const desktopApi = {
   },
 
   // Save file as
-  async saveFileAs(content: string): Promise<SaveResponse> {
+  async saveFileAs(content: string, currentPath?: string): Promise<SaveResponse> {
     try {
 
       const selected = await save({
-        filters: [
-          {
-            name: 'Markdown Files',
-            extensions: ['md']
-          },
-          {
-            name: 'Text Files',
-            extensions: ['txt']
-          },
-          {
-            name: 'All Files',
-            extensions: ['*']
-          }
-        ]
+        defaultPath: currentPath,
+        filters: saveFilters(currentPath)
       });
 
       if (!selected) {
@@ -180,7 +177,7 @@ export const desktopApi = {
   // Read file from file path (for restoration)
   async readFileFromPath(filePath: string): Promise<string> {
     try {
-      const content = await readTextFile(filePath);
+      const content = await invoke<string>('read_file', { path: filePath });
       return content;
     } catch (error: unknown) {
       console.error('Error reading file from path:', error);
@@ -218,6 +215,10 @@ export const desktopApi = {
             extensions: ['md', 'txt']
           },
           {
+            name: 'Text Files',
+            extensions: TEXT_EXTENSIONS
+          },
+          {
             name: 'All Files',
             extensions: ['*']
           }
@@ -231,11 +232,11 @@ export const desktopApi = {
       const results: FileResponse[] = [];
       for (const filePath of selected) {
         try {
-          const content = await readTextFile(filePath);
+          const content = await invoke<string>('read_file', { path: filePath });
           results.push({ content, filePath });
         } catch (error: unknown) {
           console.error(`Error reading file ${filePath}:`, error);
-          const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+          const errorMessage = error instanceof Error ? error.message : String(error);
           results.push({ content: '', filePath, error: errorMessage });
         }
       }

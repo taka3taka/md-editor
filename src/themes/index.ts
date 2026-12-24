@@ -8,9 +8,8 @@ import {
   isCustomThemeId,
 } from './customTheme';
 
-// ヘッダーとタブの配色（未指定のテーマは primary / paper のまま）
+// 選択中タブを帯と別の色にするテーマだけが指定する（未指定は帯と同色）
 export interface ChromeColors {
-  bar: string;
   activeTab: string;
   activeTabHover: string;
 }
@@ -24,7 +23,7 @@ declare module '@mui/material/styles' {
   }
 }
 
-export type ThemeName = 'default' | 'dark' | 'pastel' | 'vivid' | 'dawn' | 'twilight' | 'silk' | 'ink' | 'darcula' | 'as400';
+export type ThemeName = 'default' | 'navy' | 'dark' | 'pastel' | 'vivid' | 'dawn' | 'twilight' | 'silk' | 'ink' | 'darcula' | 'as400';
 
 /**
  * Identifier accepted wherever a theme is referenced: either a preset
@@ -61,10 +60,26 @@ const defaultTheme = createTheme({
     primary: {
       main: '#1976d2',
     },
-    chrome: {
-      bar: '#0b2447',
-      activeTab: '#e5e7eb',
-      activeTabHover: '#d9dce1',
+    secondary: {
+      main: '#dc004e',
+    },
+    background: {
+      default: '#ffffff',
+      paper: '#ffffff',
+    },
+    text: {
+      primary: '#000000',
+      secondary: '#666666',
+    },
+  },
+});
+
+// Navy Theme: 濃紺の帯と薄い灰色の選択中タブ。それ以外は Default と同じ
+const navyTheme = createTheme({
+  palette: {
+    mode: 'light',
+    primary: {
+      main: '#1976d2',
     },
     secondary: {
       main: '#dc004e',
@@ -76,6 +91,20 @@ const defaultTheme = createTheme({
     text: {
       primary: '#000000',
       secondary: '#666666',
+    },
+    chrome: {
+      activeTab: '#e5e7eb',
+      activeTabHover: '#d9dce1',
+    },
+  },
+  components: {
+    MuiAppBar: {
+      styleOverrides: {
+        root: {
+          backgroundColor: '#0b2447',
+          color: '#ffffff',
+        },
+      },
     },
   },
 });
@@ -552,6 +581,12 @@ export const themes: ThemeConfig[] = [
     previewTableHeader: 'appBar',
   },
   {
+    name: 'navy',
+    displayName: 'Navy',
+    theme: navyTheme,
+    previewTableHeader: 'appBar',
+  },
+  {
     name: 'dark',
     displayName: 'Dark',
     theme: darkTheme,
@@ -676,6 +711,29 @@ export const getPreviewTableHeaderStyle = (themeId: ThemeId): TableHeaderStyle |
     background: root?.background ?? root?.backgroundColor ?? palette.primary.main,
     color: root?.color ?? palette.primary.contrastText,
   };
+};
+
+/** 選択中タブの配色。chrome 指定がなければ帯（AppBar）と同じ色にする。 */
+export const getActiveTabStyle = (theme: Theme) => {
+  const { palette } = theme;
+  if (palette.chrome) {
+    return {
+      background: palette.chrome.activeTab,
+      hover: palette.chrome.activeTabHover,
+      color: palette.text.primary,
+      underline: undefined,
+    };
+  }
+  const root = theme.components?.MuiAppBar?.styleOverrides?.root as
+    | { background?: string; backgroundColor?: string; color?: string }
+    | undefined;
+  const dark = palette.mode === 'dark';
+  // 暗いテーマの帯は、指定がなければ MUI が paper の色にする
+  const background =
+    root?.background ?? root?.backgroundColor ?? (dark ? palette.background.paper : palette.primary.main);
+  const color = root?.color ?? (dark ? palette.text.primary : palette.primary.contrastText);
+  // 暗いテーマは帯がタブの並びと近い色なので、下線で選択中を示す
+  return { background, hover: background, color, underline: dark ? palette.primary.main : undefined };
 };
 
 /**

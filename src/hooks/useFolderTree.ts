@@ -1,14 +1,24 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { FolderTreeNode } from '../types/folderTree';
 import { desktopApi } from '../api/desktopApi';
 import { storeApi } from '../api/storeApi';
 import { findNodeInTree, updateTreeNode, toggleNodeExpand } from '../utils/folderTreeUtils';
 import { extractFolderNameFromPath } from '../utils/pathUtils';
 
+/** Paths of the folders currently shown as expanded. */
+const expandedPaths = (nodes: FolderTreeNode[]): string[] =>
+  nodes.flatMap((node) =>
+    node.isDirectory && node.isExpanded ? [node.path, ...expandedPaths(node.children ?? [])] : [],
+  );
+
 export const useFolderTree = (showAllFiles: boolean) => {
   const [rootPath, setRootPath] = useState<string | null>(null);
   const [tree, setTree] = useState<FolderTreeNode[]>([]);
   const [isLoading, setIsLoading] = useState(false);
+  // Folders to keep open across reloads and restarts. Saving starts only after
+  // the saved state has been read, so startup cannot overwrite it with nothing.
+  const expandedRef = useRef<string[]>([]);
+  const restoredRef = useRef(false);
 
   // Load a single directory level and return nodes
   const loadDirectory = useCallback(async (dirPath: string): Promise<FolderTreeNode[]> => {
@@ -23,11 +33,23 @@ export const useFolderTree = (showAllFiles: boolean) => {
     }));
   }, [showAllFiles]);
 
+  // Re-open the previously expanded folders below a freshly loaded level
+  const reopen = useCallback(async (nodes: FolderTreeNode[]): Promise<FolderTreeNode[]> =>
+    Promise.all(nodes.map(async (node) => {
+      if (!node.isDirectory || !expandedRef.current.includes(node.path)) return node;
+      try {
+        const children = await reopen(await loadDirectory(node.path));
+        return { ...node, children, isExpanded: true };
+      } catch {
+        return node; // the folder is gone or unreadable
+      }
+    })), [loadDirectory]);
+
   // Load tree from a root path
   const loadTree = useCallback(async (path: string) => {
     setIsLoading(true);
     try {
-      const nodes = await loadDirectory(path);
+      const nodes = await reopen(await loadDirectory(path));
       setTree(nodes);
     } catch (error) {
       console.error('Failed to load folder tree:', error);
@@ -35,7 +57,7 @@ export const useFolderTree = (showAllFiles: boolean) => {
     } finally {
       setIsLoading(false);
     }
-  }, [loadDirectory]);
+  }, [loadDirectory, reopen]);
 
   // Open folder via dialog
   const openFolder = useCallback(async (): Promise<string | null> => {
@@ -85,14 +107,23 @@ export const useFolderTree = (showAllFiles: boolean) => {
     }
   }, [rootPath, loadTree]);
 
+  useEffect(() => {
+    if (!restoredRef.current || isLoading) return;
+    expandedRef.current = expandedPaths(tree);
+    void storeApi.saveFolderTreeView?.({ expanded: expandedRef.current });
+  }, [tree, isLoading]);
+
   // Restore root path on mount
   useEffect(() => {
     const restore = async () => {
       const savedRoot = await storeApi.loadFolderTreeRoot();
+      const view = await storeApi.loadFolderTreeView?.();
+      expandedRef.current = view?.expanded ?? [];
       if (savedRoot) {
         setRootPath(savedRoot);
         await loadTree(savedRoot);
       }
+      restoredRef.current = true;
     };
     restore();
   }, [loadTree]);

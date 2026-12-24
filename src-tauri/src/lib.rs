@@ -35,6 +35,8 @@ mod file_association;
 mod commands;
 pub mod pdf_compress;
 mod pdf_export;
+mod claude;
+mod terminal;
 
 // Re-export types
 pub use types::*;
@@ -82,6 +84,9 @@ fn workaround_webkit_dmabuf() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if claude::run_session_hook() {
+        return;
+    }
     #[cfg(target_os = "linux")]
     workaround_webkit_dmabuf();
 
@@ -129,7 +134,11 @@ pub fn run() {
             read_directory,
             rename_file,
             list_system_fonts,
-            pdf_export::export_pdf
+            pdf_export::export_pdf,
+            terminal::terminal_open,
+            terminal::terminal_write,
+            terminal::terminal_resize,
+            terminal::terminal_close
         ])
         .setup(|app| {
             // Get command line arguments

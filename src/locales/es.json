@@ -266,6 +266,7 @@
         "twilight": "Twilight",
         "silk": "Silk",
         "ink": "Ink",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "Predefinidos",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "El panel del explorador está oculto.",
       "folderTreeFileFilter": "Filtro de archivos del explorador",
       "folderTreeFileFilterDescription": "Elija qué archivos mostrar en el explorador.",
-      "folderTreeFileFilterMarkdown": "Solo archivos Markdown (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "Solo archivos Markdown (.md, .html, .txt, ...)",
       "folderTreeFileFilterAll": "Todos los archivos",
       "scrollSyncMode": "Sincronización de desplazamiento (Vista dividida)",
       "scrollSyncModeDescription": "Elija cómo se desplazan juntos los paneles del editor y la vista previa en la vista dividida.",
@@ -694,5 +695,35 @@
   "tabSidebar": {
     "pin": "Fijar barra lateral",
     "unpin": "Dejar de fijar la barra lateral"
+  },
+  "terminal": {
+    "toggle": "Toggle Terminal",
+    "new": "New Terminal",
+    "hide": "Hide Panel",
+    "close": "Close Terminal",
+    "openHere": "Open Terminal Here",
+    "split": "Split View",
+    "splitNone": "No Split",
+    "splitCount": "Split into {{count}}",
+    "title": "Terminal",
+    "moveRight": "Move to Right",
+    "moveBottom": "Move to Bottom",
+    "hideViewer": "Hide File View",
+    "showViewer": "Show File View"
+  },
+  "claude": {
+    "title": "Start Claude Code",
+    "openHere": "Open Claude Code Here",
+    "cwd": "Start Folder",
+    "name": "Name",
+    "model": "Model",
+    "effort": "Effort",
+    "permissionMode": "Permission Mode",
+    "addDirs": "Additional Folders (one per line)",
+    "systemPrompt": "Additional System Prompt",
+    "extraArgs": "Additional Arguments",
+    "default": "Default (Claude Code settings)",
+    "cancel": "Cancel",
+    "launch": "Start"
   }
 }

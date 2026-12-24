@@ -266,6 +266,7 @@
         "twilight": "黄昏",
         "silk": "絹",
         "ink": "墨",
+        "navy": "Navy",
         "darcula": "Darcula"
       },
       "presetSection": "プリセット",
@@ -414,7 +415,7 @@
       "folderTreeDisplayModeOffDescription": "エクスプローラーパネルを非表示にします。",
       "folderTreeFileFilter": "エクスプローラーファイルフィルター",
       "folderTreeFileFilterDescription": "エクスプローラーに表示するファイルの種類を選択してください。",
-      "folderTreeFileFilterMarkdown": "Markdownファイルのみ (.md, .txt)",
+      "folderTreeFileFilterMarkdown": "開ける形式のファイルのみ（Markdown、HTML、テキストなど）",
       "folderTreeFileFilterAll": "すべてのファイル",
       "scrollSyncMode": "スクロール同期 (分割モード)",
       "scrollSyncModeDescription": "分割モードでエディターとプレビューのスクロールを同期する方法を選択します。",
@@ -481,9 +482,9 @@
   },
   "fileOperations": {
     "fileLoaded": "ファイルが正常に読み込まれました",
-    "fileLoadFailed": "ファイルの読み込みに失敗しました",
+    "fileLoadFailed": "ファイルの読み込みに失敗しました（UTF-8かShift_JISのテキストのみ開けます）",
     "fileSaved": "ファイルが正常に保存されました",
-    "fileSaveFailed": "ファイルの保存に失敗しました",
+    "fileSaveFailed": "ファイルの保存に失敗しました（Shift_JISのファイルは、絵文字などShift_JISにない文字があると保存できません）",
     "fileNotFound": "ファイルが見つかりません。",
     "closeTab": "タブを閉じる",
     "noMarkdownFiles": "Markdownファイル（.md または .markdown）をドロップしてください",
@@ -735,5 +736,35 @@
   "tabSidebar": {
     "pin": "サイドバーを固定",
     "unpin": "サイドバーの固定を解除"
+  },
+  "terminal": {
+    "toggle": "ターミナルを表示・非表示",
+    "new": "新しいターミナル",
+    "hide": "パネルを隠す",
+    "close": "ターミナルを終了",
+    "openHere": "ここでターミナルを開く",
+    "split": "分割表示",
+    "splitNone": "分割なし",
+    "splitCount": "{{count}}分割",
+    "title": "ターミナル",
+    "moveRight": "右側に移動",
+    "moveBottom": "下側に移動",
+    "hideViewer": "ファイル表示を隠してターミナルを広げる",
+    "showViewer": "ファイル表示を戻す"
+  },
+  "claude": {
+    "title": "Claude Codeを起動",
+    "openHere": "ここでClaude Codeを開く",
+    "cwd": "開始フォルダ",
+    "name": "表示名",
+    "model": "モデル",
+    "effort": "effort",
+    "permissionMode": "許可モード",
+    "addDirs": "追加フォルダ（1行に1つ）",
+    "systemPrompt": "追加のシステム指示",
+    "extraArgs": "追加の引数",
+    "default": "指定しない（Claude Codeの設定どおり）",
+    "cancel": "キャンセル",
+    "launch": "起動"
   }
 }

@@ -41,9 +41,9 @@ pub fn calculate_file_hash(path: &str) -> Result<FileHashInfo, String> {
     }
 
     // Read file content and calculate hash
-    let content = fs::read_to_string(path).map_err(|_| "Failed to read file".to_string())?;
+    let content = fs::read(path).map_err(|_| "Failed to read file".to_string())?;
     let mut hasher = Sha256::new();
-    hasher.update(content.as_bytes());
+    hasher.update(&content);
     let hash = format!("{:x}", hasher.finalize());
 
     Ok(FileHashInfo {
