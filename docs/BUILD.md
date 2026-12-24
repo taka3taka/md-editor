@@ -1,13 +1,11 @@
 # GitHubでのビルド
 
-`.github/workflows/build.yml` が次の4種類を作ります。
+`.github/workflows/build.yml` が次の2種類を作ります。
 
 | 種類 | 実行環境 | 成果物 |
 |---|---|---|
 | Windows（x64） | windows-latest | `setup.exe` |
 | macOS（Appleシリコン） | macos-latest | `.dmg` |
-| macOS（Intel） | macos-latest | `.dmg` |
-| Linux（x64） | ubuntu-22.04 | `.AppImage`、`.deb` |
 
 ## 手動で実行する
 
@@ -31,7 +29,7 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
-4種類のビルドがすべて成功すると、下書きのリリースが作られます。内容を確認して公開します。
+2種類のビルドがどちらも成功すると、下書きのリリースが作られます。内容を確認して公開します。
 
 ## 注意
 

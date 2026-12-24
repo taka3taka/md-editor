@@ -17,7 +17,7 @@ PlantUMLとMarpは、設定で有効にすると使えます。
 
 - [使い方](docs/USER_GUIDE.md)
 - [開発](docs/DEVELOPMENT.md)
-- [GitHubでのビルド（Windows、macOS、Linux）](docs/BUILD.md)
+- [GitHubでのビルド（Windows、macOS Appleシリコン）](docs/BUILD.md)
 - [変更履歴](CHANGELOG.md)
 
 ## インストール

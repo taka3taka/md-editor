@@ -6,8 +6,6 @@
 |---|---|---|
 | Windows | `..._x64-setup.exe` | 実行する。SmartScreenの警告が出たら「詳細情報」から「実行」 |
 | macOS（Appleシリコン） | `..._aarch64.dmg` | 開いて、アプリをApplicationsへドラッグする |
-| macOS（Intel） | `..._x64.dmg` | 同上 |
-| Linux | `.AppImage` または `.deb` | AppImageは実行権限を付けて起動。debは `sudo apt install ./ファイル名.deb` |
 
 macOS版はAppleの公証を受けていません。起動を止められた場合は、「システム設定」の「プライバシーとセキュリティ」で許可するか、次のコマンドを実行します。
 
