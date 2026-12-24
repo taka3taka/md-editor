@@ -1,6 +1,6 @@
 name: build
 
-# 手動実行と v* タグのpushだけで動かす（Privateリポジトリの利用時間を抑える）
+# 手動実行と v* タグのpushだけで動かす
 on:
   workflow_dispatch:
   push:
