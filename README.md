@@ -1,6 +1,6 @@
 # MD Viewer
 
-Windows向けのMarkdownエディタです。[Bokuchi](https://github.com/Bokuchi-Editor/bokuchi) 1.2.1（MIT License）を基にしています。Tauri v2、React、TypeScript、Rustで作られています。
+WindowsとmacOS（Appleシリコン）向けのMarkdownエディタです。[Bokuchi](https://github.com/Bokuchi-Editor/bokuchi) 1.2.1（MIT License）を基にしています。Tauri v2、React、TypeScript、Rustで作られています。
 
 ## できること
 

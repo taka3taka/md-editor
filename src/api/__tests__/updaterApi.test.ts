@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { updaterApi } from '../updaterApi';
 
-// 社内版: 自動更新は無効
+// 自動更新は無効
 describe('updaterApi (auto update disabled)', () => {
   it('never reports an available update', async () => {
     await expect(updaterApi.checkForUpdate()).resolves.toEqual({ info: { available: false }, update: null });

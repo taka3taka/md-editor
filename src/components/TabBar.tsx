@@ -627,7 +627,7 @@ const TabBar: React.FC<TabBarProps> = ({
               scrollButtons="auto"
               sx={{
                 flex: 1,
-                // 社内版: タブの高さを約半分にする
+                // タブの高さを約半分にする
                 minHeight: 28,
                 '& .MuiTabs-indicator': {
                   display: 'none', // Hidden to use custom styling

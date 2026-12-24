@@ -88,7 +88,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   };
   return (
     <AppBar position="static">
-      {/* 社内版: ヘッダーとボタンを小さくする */}
+      {/* ヘッダーとボタンを小さくする */}
       <Toolbar
         variant="dense"
         sx={{

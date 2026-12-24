@@ -1,4 +1,4 @@
-// 社内版: 自動更新は無効（本家のリリースで上書きされないようにする）
+// 自動更新は無効（本家のリリースで上書きされないようにする）
 import type { Update } from '@tauri-apps/plugin-updater';
 
 export interface UpdateInfo {

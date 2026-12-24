@@ -180,7 +180,7 @@ describe('Settings', () => {
     expect(katexSwitch.checked).toBe(true);
   });
 
-  // T-SET-16: Mermaid toggle defaults to enabled (社内版の初期設定)
+  // T-SET-16: Mermaid toggle defaults to enabled (初期設定)
   it('T-SET-16: Mermaid toggle is checked by default', () => {
     render(<Settings {...defaultProps()} />);
     fireEvent.click(screen.getByText('settings.advanced.title'));

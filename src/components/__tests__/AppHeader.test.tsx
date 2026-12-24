@@ -195,7 +195,7 @@ describe('AppHeader', () => {
     expect(props.onFolderTreeToggle).not.toHaveBeenCalled();
   });
 
-  // T-AH-12: 社内版: 集中モード(臨)のボタンは表示しない
+  // T-AH-12: 集中モード(臨)のボタンは表示しない
   it('T-AH-12: does not show the Rin button', () => {
     render(<AppHeader {...props} />);
     expect(screen.queryByLabelText('rin.label')).toBeNull();
