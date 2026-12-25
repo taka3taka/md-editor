@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { GROUPINGS, groupId, type TerminalGrouping } from './terminalGroups';
 
 /**
  * State of the terminal panel. A tiny store rather than props, because the
@@ -11,11 +12,15 @@ export const PERMISSION_MODES = ['manual', 'acceptEdits', 'auto', 'plan', 'dontA
 
 export interface ClaudeOptions {
   name: string;
+  /** Groups the terminals in the list. */
+  project: string;
   model: string;
   effort: string;
   permissionMode: string;
   /** One folder per line. */
   addDirs: string;
+  /** Also load the CLAUDE.md files of those folders. */
+  addDirsMemory: boolean;
   systemPrompt: string;
   extraArgs: string;
   /** Let the Claude app on a phone follow and steer the session. */
@@ -39,8 +44,9 @@ export const CLAUDE_COLOR = '#d97757';
 
 const OPTIONS_KEY = 'mdviewer.claudeOptions';
 const SESSIONS_KEY = 'mdviewer.claudeTerminals';
+const PROJECTS_KEY = 'mdviewer.claudeProjects';
 const NO_OPTIONS: ClaudeOptions = {
-  name: '', model: '', effort: '', permissionMode: '', addDirs: '', systemPrompt: '', extraArgs: '', remoteControl: false,
+  name: '', project: '', model: '', effort: '', permissionMode: '', addDirs: '', addDirsMemory: false, systemPrompt: '', extraArgs: '', remoteControl: false,
 };
 
 const readJson = <T,>(key: string, fallback: T): T => {
@@ -53,6 +59,24 @@ const readJson = <T,>(key: string, fallback: T): T => {
 
 export const loadClaudeOptions = (): ClaudeOptions => ({ ...NO_OPTIONS, ...readJson(OPTIONS_KEY, {}) });
 export const saveClaudeOptions = (options: ClaudeOptions) => localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+
+/** The settings of an open terminal. Ones saved by an older version lack the newer settings. */
+export const claudeOptionsOf = (tab: TerminalTab): ClaudeOptions => ({ ...NO_OPTIONS, ...tab.claude });
+
+/** The name and project only matter to this app; the rest is given to `claude` when it starts. */
+export const needsRestart = (tab: TerminalTab, options: ClaudeOptions) => {
+  const current = claudeOptionsOf(tab);
+  return (Object.keys(NO_OPTIONS) as (keyof ClaudeOptions)[])
+    .some((key) => key !== 'name' && key !== 'project' && current[key] !== options[key]);
+};
+
+/** Projects used so far, kept after their terminals are closed. */
+export const loadProjects = () => readJson<string[]>(PROJECTS_KEY, []);
+export const deleteProject = (name: string) =>
+  localStorage.setItem(PROJECTS_KEY, JSON.stringify(loadProjects().filter((project) => project !== name)));
+const rememberProject = (name: string) => {
+  if (name) localStorage.setItem(PROJECTS_KEY, JSON.stringify([name, ...loadProjects().filter((project) => project !== name)]));
+};
 
 export type TerminalPosition = 'bottom' | 'right';
 
@@ -68,12 +92,19 @@ export interface TerminalState {
   viewerHidden: boolean;
   tabs: TerminalTab[];
   activeKey: number | null;
-  /** Open while the settings for a new Claude Code terminal are being chosen. */
-  claudeDialog: { cwd?: string } | null;
+  groupBy: TerminalGrouping;
+  /** Ids of the folded groups. */
+  folded: string[];
+  /** Open while the settings of a new Claude Code terminal, or of the open one in `tab`, are being chosen. */
+  claudeDialog: { cwd?: string; tab?: TerminalTab } | null;
 }
 
 const POSITION_KEY = 'mdviewer.terminalPosition';
 const VIEWER_KEY = 'mdviewer.viewerHidden';
+const GROUP_KEY = 'mdviewer.terminalGroupBy';
+/** Every terminal has a start folder, unlike a project. */
+const DEFAULT_GROUPING: TerminalGrouping = 'cwd';
+const FOLDED_KEY = 'mdviewer.terminalFoldedGroups';
 let nextKey = 1;
 
 /** The state at startup: the Claude Code terminals left open last time come back. */
@@ -88,6 +119,8 @@ export const initialState = (): TerminalState => {
     viewerHidden: tabs.length > 0 && localStorage.getItem(VIEWER_KEY) === 'true',
     tabs,
     activeKey: tabs[0]?.key ?? null,
+    groupBy: GROUPINGS.find((by) => by === localStorage.getItem(GROUP_KEY)) ?? DEFAULT_GROUPING,
+    folded: readJson<string[]>(FOLDED_KEY, []),
     claudeDialog: null,
   };
 };
@@ -100,12 +133,22 @@ const set = (next: TerminalState) => {
     const sessions = next.tabs.filter((tab) => tab.claude).map(({ cwd, claude }) => ({ cwd, claude }));
     localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
   }
+  if (next.folded !== state.folded) localStorage.setItem(FOLDED_KEY, JSON.stringify(next.folded));
   // Without the terminal there would be nothing left to look at
   const viewerHidden = next.visible && next.viewerHidden;
   if (viewerHidden !== state.viewerHidden) localStorage.setItem(VIEWER_KEY, String(viewerHidden));
   state = { ...next, viewerHidden };
   listeners.forEach((listener) => listener());
 };
+
+/** The folded groups without the one of `tab`, so that it can be seen in the list. */
+const unfoldFor = (tab: TerminalTab) => {
+  const id = groupId(tab, state.groupBy);
+  return state.folded.includes(id) ? state.folded.filter((other) => other !== id) : state.folded;
+};
+
+const add = (tab: TerminalTab) =>
+  set({ ...state, visible: true, tabs: [...state.tabs, tab], activeKey: tab.key, claudeDialog: null, folded: unfoldFor(tab) });
 
 export const terminalStore = {
   get: () => state,
@@ -119,19 +162,40 @@ export const terminalStore = {
   },
   /** Show the panel with a new terminal. */
   open(cwd: string | undefined = defaultCwd) {
-    const key = nextKey++;
-    set({ ...state, visible: true, tabs: [...state.tabs, { key, cwd }], activeKey: key });
+    add({ key: nextKey++, cwd });
   },
   askClaude(cwd: string | undefined = defaultCwd) {
     set({ ...state, claudeDialog: { cwd } });
+  },
+  editClaude(key: number) {
+    const tab = state.tabs.find((other) => other.key === key);
+    if (tab?.claude) set({ ...state, claudeDialog: { cwd: tab.cwd, tab } });
+  },
+  /** Change the settings of an open terminal, resuming its conversation when `claude` has to be started again. */
+  updateClaude(key: number, options: ClaudeOptions) {
+    const tab = state.tabs.find((other) => other.key === key);
+    if (!tab?.claude) {
+      this.closeClaudeDialog();
+      return;
+    }
+    rememberProject(options.project);
+    // A new key makes the panel start the terminal again
+    const next = { ...tab, key: needsRestart(tab, options) ? nextKey++ : key, claude: { ...tab.claude, ...options } };
+    set({
+      ...state,
+      tabs: state.tabs.map((other) => (other === tab ? next : other)),
+      activeKey: state.activeKey === key ? next.key : state.activeKey,
+      claudeDialog: null,
+      folded: unfoldFor(next),
+    });
   },
   closeClaudeDialog() {
     set({ ...state, claudeDialog: null });
   },
   openClaude(cwd: string | undefined, options: ClaudeOptions) {
-    const key = nextKey++;
+    rememberProject(options.project);
     const claude = { ...options, uid: crypto.randomUUID(), sessionId: crypto.randomUUID() };
-    set({ ...state, visible: true, tabs: [...state.tabs, { key, cwd, claude }], activeKey: key, claudeDialog: null });
+    add({ key: nextKey++, cwd, claude });
   },
   /** Show or hide the panel; the first time also starts a terminal. */
   toggle() {
@@ -144,6 +208,14 @@ export const terminalStore = {
   setPosition(position: TerminalPosition) {
     localStorage.setItem(POSITION_KEY, position);
     set({ ...state, position });
+  },
+  setGroupBy(groupBy: TerminalGrouping) {
+    localStorage.setItem(GROUP_KEY, groupBy);
+    set({ ...state, groupBy });
+  },
+  toggleGroup(id: string) {
+    const folded = state.folded.includes(id) ? state.folded.filter((other) => other !== id) : [...state.folded, id];
+    set({ ...state, folded });
   },
   setViewerHidden(viewerHidden: boolean) {
     if (viewerHidden !== state.viewerHidden) set({ ...state, viewerHidden });
@@ -168,7 +240,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, claudeDialog: null });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, claudeDialog: null, groupBy: DEFAULT_GROUPING, folded: [] });
   },
 };
 

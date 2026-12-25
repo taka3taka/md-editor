@@ -149,4 +149,6 @@ body {
 }
 .MuiDialog-paper .MuiOutlinedInput-notchedOutline legend {
   font-size: 0.85em;
+  /* WebKit leaves the outline uncut, or cut, when the opening is animated. */
+  transition: none;
 }

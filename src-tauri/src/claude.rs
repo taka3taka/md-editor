@@ -12,6 +12,7 @@ use portable_pty::CommandBuilder;
 use serde::Deserialize;
 
 const HOOK_FLAG: &str = "--cc-session-hook";
+const ADD_DIRS_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -27,6 +28,8 @@ pub struct ClaudeLaunch {
     pub remote_control: bool,
     /// One folder per line.
     pub add_dirs: String,
+    /// Also load the CLAUDE.md files of those folders.
+    pub add_dirs_memory: bool,
     pub system_prompt: String,
     pub extra_args: String,
 }
@@ -179,6 +182,10 @@ pub fn command(launch: &ClaudeLaunch, state_dir: &Path) -> Result<CommandBuilder
     ] {
         command.env_remove(name);
     }
+    // Claude Code has no flag for this
+    if launch.add_dirs_memory {
+        command.env(ADD_DIRS_MEMORY, "1");
+    }
     Ok(command)
 }
 
@@ -236,6 +243,19 @@ mod tests {
             build_args(&launch, ID, false, None),
             ["--remote-control", "my work", "--session-id", ID, "--name", "my work", "hello"]
         );
+    }
+
+    #[cfg(not(windows))]
+    #[test]
+    fn reads_the_memory_of_added_folders_only_when_asked() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut launch = ClaudeLaunch { uid: ID.into(), session_id: ID.into(), ..Default::default() };
+        let value = |launch: &ClaudeLaunch| {
+            command(launch, dir.path()).unwrap().get_env(ADD_DIRS_MEMORY).map(|v| v.to_os_string())
+        };
+        assert_eq!(value(&launch), std::env::var_os(ADD_DIRS_MEMORY));
+        launch.add_dirs_memory = true;
+        assert_eq!(value(&launch), Some("1".into()));
     }
 
     #[test]

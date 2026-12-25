@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, IconButton, Menu, MenuItem, Tooltip } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, AutoAwesome, OpenInFull, CloseFullscreen } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, AutoAwesome, OpenInFull, CloseFullscreen, AccountTreeOutlined, EditOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
 import ClaudeLaunchDialog from './ClaudeLaunchDialog';
 import { CLAUDE_COLOR, SPLITS, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
+import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
 const SIZES = {
@@ -16,18 +17,120 @@ const SIZES = {
 const EDITOR_RESERVE = 240;
 
 /** Width of the terminal list on the right edge of the panel. */
-const LIST_WIDTH = 140;
+const LIST = { key: 'mdviewer.terminalListWidth', initial: 140, min: 80 };
+/** Room always left for the terminals while dragging the list wider. */
+const TERMINAL_RESERVE = 160;
 
 const storedSize = (position: keyof typeof SIZES) =>
   Number(localStorage.getItem(SIZES[position].key)) || SIZES[position].initial;
-
-const folderName = (cwd?: string) => cwd?.split(/[\\/]/).filter(Boolean).pop();
 
 const tabName = (tab: TerminalTab, shellName: string) =>
   tab.claude?.name || folderName(tab.cwd) || (tab.claude ? 'Claude Code' : shellName);
 const TabIcon: React.FC<{ tab: TerminalTab; size?: number }> = ({ tab, size = 14 }) => tab.claude
   ? <AutoAwesome titleAccess="Claude Code" sx={{ fontSize: size, color: CLAUDE_COLOR }} />
   : <TerminalIcon sx={{ fontSize: size, opacity: 0.8 }} />;
+
+const groupingKey = (prefix: 'groupBy' | 'ungrouped', by: TerminalGrouping) => prefix + by[0].toUpperCase() + by.slice(1);
+
+/** Chooses what the terminal list is grouped by. */
+const GroupingButton: React.FC<{ groupBy: TerminalGrouping }> = ({ groupBy }) => {
+  const { t } = useTranslation();
+  const [menu, setMenu] = useState<HTMLElement | null>(null);
+  return (
+    <>
+      <Tooltip title={t('terminal.groupBy')}>
+        <IconButton size="small" color="inherit" aria-label={t('terminal.groupBy')} onClick={(e) => setMenu(e.currentTarget)}>
+          <AccountTreeOutlined sx={{ fontSize: 18 }} />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
+        {GROUPINGS.map((by) => (
+          <MenuItem key={by} dense selected={by === groupBy} onClick={() => { setMenu(null); terminalStore.setGroupBy(by); }}>
+            {t(`terminal.${groupingKey('groupBy', by)}`)}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
+  );
+};
+
+/** A heading in the terminal list that folds the terminals below it. */
+const GroupSection: React.FC<{
+  group: TerminalGroup; label: string; folded: boolean; active: boolean; children: React.ReactNode;
+}> = ({ group, label, folded, active, children }) => (
+  <Box role="presentation">
+    <Box
+      role="button"
+      tabIndex={0}
+      aria-expanded={!folded}
+      title={group.title || label}
+      onClick={() => terminalStore.toggleGroup(group.id)}
+      onKeyDown={(e) => { if (e.key === 'Enter') terminalStore.toggleGroup(group.id); }}
+      sx={{
+        display: 'flex', alignItems: 'center', gap: 0.25, pl: 0.25, pr: 1, minHeight: 24, cursor: 'pointer',
+        fontSize: '0.75rem', fontWeight: 600, bgcolor: '#252526', borderLeft: 2,
+        // Folded away, the terminal on screen is still marked here
+        borderColor: folded && active ? 'primary.main' : 'transparent',
+        '&:hover': { bgcolor: '#2a2d2e' },
+      }}
+    >
+      {folded ? <KeyboardArrowRight sx={{ fontSize: 16 }} /> : <KeyboardArrowDown sx={{ fontSize: 16 }} />}
+      <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</Box>
+      <Box component="span" sx={{ opacity: 0.6, fontWeight: 400 }}>{group.items.length}</Box>
+    </Box>
+    {!folded && children}
+  </Box>
+);
+
+/** Follow the mouse until the button is released. */
+const trackDrag = (event: React.MouseEvent, onMove: (ev: MouseEvent) => void, onEnd: () => void) => {
+  event.preventDefault();
+  // An iframe (HTML / Marp preview) would swallow the mouse events once the
+  // pointer moves over it, so the drag would stop there.
+  const frames = Array.from(document.querySelectorAll('iframe'));
+  frames.forEach((frame) => { frame.style.pointerEvents = 'none'; });
+  const onUp = () => {
+    frames.forEach((frame) => { frame.style.pointerEvents = ''; });
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    document.body.style.userSelect = '';
+    onEnd();
+  };
+  document.body.style.userSelect = 'none';
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+};
+
+/** The terminal list, made wider or narrower by dragging its left edge. */
+const TerminalList: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [width, setWidth] = useState(() => Number(localStorage.getItem(LIST.key)) || LIST.initial);
+  const listRef = useRef<HTMLDivElement>(null);
+
+  const startResize = (event: React.MouseEvent) => {
+    const start = event.clientX;
+    // The panel may have become too narrow for the stored width, so start from what is shown
+    const from = listRef.current?.offsetWidth || width;
+    let next = from;
+    trackDrag(event, (ev) => {
+      const max = Math.max(LIST.min, (listRef.current?.parentElement?.clientWidth ?? 0) - TERMINAL_RESERVE);
+      next = Math.min(max, Math.max(LIST.min, from + start - ev.clientX));
+      setWidth(next);
+    }, () => localStorage.setItem(LIST.key, String(next)));
+  };
+
+  return (
+    <Box ref={listRef} sx={{ width, maxWidth: `max(${LIST.min}px, calc(100% - ${TERMINAL_RESERVE}px))`, flexShrink: 0, display: 'flex' }}>
+      <Box
+        data-testid="terminal-list-resize-handle"
+        onMouseDown={startResize}
+        sx={{ width: 4, flexShrink: 0, cursor: 'col-resize', bgcolor: '#333', '&:hover': { bgcolor: 'primary.main' } }}
+      />
+      <Box role="tablist" aria-orientation="vertical" sx={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
+        {children}
+      </Box>
+    </Box>
+  );
+};
 
 /**
  * Panel holding the terminals, below or to the right of the editor. Hiding it keeps the shells running;
@@ -36,7 +139,7 @@ const TabIcon: React.FC<{ tab: TerminalTab; size?: number }> = ({ tab, size = 14
 const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   const { t } = useTranslation();
   const state = useTerminalState();
-  const { position, split, visible, tabs, activeKey, viewerHidden } = state;
+  const { position, split, visible, tabs, activeKey, viewerHidden, groupBy, folded } = state;
   // With the file view hidden the panel is wide, so split like the bottom one
   const layout = splitLayout(viewerHidden ? { ...state, position: 'bottom' } : state);
   const [splitMenu, setSplitMenu] = useState<HTMLElement | null>(null);
@@ -76,31 +179,16 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
   }, [hasTabs]);
 
   const startResize = (event: React.MouseEvent) => {
-    event.preventDefault();
     const start = right ? event.clientX : event.clientY;
     const { key, min } = SIZES[position];
     let next = size;
-    // An iframe (HTML / Marp preview) would swallow the mouse events once the
-    // pointer moves over it, so growing the panel would stop there.
-    const frames = Array.from(document.querySelectorAll('iframe'));
-    frames.forEach((frame) => { frame.style.pointerEvents = 'none'; });
-    const onMove = (ev: MouseEvent) => {
+    trackDrag(event, (ev) => {
       // Measured on the area shared with the editor, so the folder panel is not counted
       const area = panelRef.current?.parentElement;
       const max = Math.max(min, ((right ? area?.clientWidth : area?.clientHeight) ?? 0) - EDITOR_RESERVE);
       next = Math.min(max, Math.max(min, size + start - (right ? ev.clientX : ev.clientY)));
       setSizes((current) => ({ ...current, [position]: next }));
-    };
-    const onUp = () => {
-      frames.forEach((frame) => { frame.style.pointerEvents = ''; });
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
-      document.body.style.userSelect = '';
-      localStorage.setItem(key, String(next));
-    };
-    document.body.style.userSelect = 'none';
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    }, () => localStorage.setItem(key, String(next)));
   };
 
   // Also moves the keyboard there when the terminal was already the active one
@@ -110,6 +198,55 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
       panelRef.current?.querySelectorAll('[data-testid="terminal-cell"]')[index]?.querySelector('textarea')?.focus();
     });
   };
+
+  const listRow = (tab: TerminalTab, index: number) => (
+    <Box
+      key={tab.key}
+      role="tab"
+      tabIndex={0}
+      aria-selected={tab.key === activeKey}
+      title={tab.cwd}
+      onClick={() => pick(tab.key, index)}
+      onKeyDown={(e) => { if (e.key === 'Enter') pick(tab.key, index); }}
+      sx={{
+        display: 'flex', alignItems: 'center', gap: 0.75, pl: 1, pr: 0.5, minHeight: 26, cursor: 'pointer',
+        fontSize: '0.75rem', borderLeft: 2,
+        borderColor: tab.key === activeKey ? 'primary.main' : 'transparent',
+        bgcolor: tab.key === activeKey ? '#37373d' : 'transparent',
+        '&:hover': { bgcolor: tab.key === activeKey ? '#37373d' : '#2a2d2e' },
+        // Leaves the room to the names of the other terminals
+        '&:not(:hover, :focus-within, [aria-selected=true]) .terminal-edit': { display: 'none' },
+      }}
+    >
+      <TabIcon tab={tab} />
+      <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {index + 1}: {tabName(tab, shellName)}
+      </Box>
+      {tab.claude && (
+        <IconButton
+          className="terminal-edit"
+          size="small"
+          color="inherit"
+          aria-label={t('claude.edit')}
+          title={t('claude.edit')}
+          onClick={(e) => { e.stopPropagation(); terminalStore.editClaude(tab.key); }}
+          onKeyDown={(e) => e.stopPropagation()}
+          sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
+        >
+          <EditOutlined sx={{ fontSize: 14 }} />
+        </IconButton>
+      )}
+      <IconButton
+        size="small"
+        color="inherit"
+        aria-label={t('terminal.close')}
+        onClick={(e) => { e.stopPropagation(); terminalStore.close(tab.key); }}
+        sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
+      >
+        <DeleteOutline sx={{ fontSize: 14 }} />
+      </IconButton>
+    </Box>
+  );
 
   if (!hasTabs) return <ClaudeLaunchDialog />;
 
@@ -163,6 +300,7 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
             </MenuItem>
           ))}
         </Menu>
+        <GroupingButton groupBy={groupBy} />
         <Tooltip title={t('terminal.new')}>
           <IconButton size="small" color="inherit" onClick={() => terminalStore.open()}>
             <Add fontSize="small" />
@@ -238,40 +376,19 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
             );
           })}
         </Box>
-        <Box role="tablist" aria-orientation="vertical" sx={{ width: LIST_WIDTH, flexShrink: 0, overflowY: 'auto', borderLeft: '1px solid #333' }}>
-          {tabs.map((tab, index) => (
-            <Box
-              key={tab.key}
-              role="tab"
-              tabIndex={0}
-              aria-selected={tab.key === activeKey}
-              title={tab.cwd}
-              onClick={() => pick(tab.key, index)}
-              onKeyDown={(e) => { if (e.key === 'Enter') pick(tab.key, index); }}
-              sx={{
-                display: 'flex', alignItems: 'center', gap: 0.75, pl: 1, pr: 0.5, minHeight: 26, cursor: 'pointer',
-                fontSize: '0.75rem', borderLeft: 2,
-                borderColor: tab.key === activeKey ? 'primary.main' : 'transparent',
-                bgcolor: tab.key === activeKey ? '#37373d' : 'transparent',
-                '&:hover': { bgcolor: tab.key === activeKey ? '#37373d' : '#2a2d2e' },
-              }}
+        <TerminalList>
+          {groupBy === 'none' ? tabs.map(listRow) : groupTabs(tabs, groupBy).map((group) => (
+            <GroupSection
+              key={group.id}
+              group={group}
+              label={group.label || t(`terminal.${groupingKey('ungrouped', groupBy)}`)}
+              folded={folded.includes(group.id)}
+              active={group.items.some(({ tab }) => tab.key === activeKey)}
             >
-              <TabIcon tab={tab} />
-              <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                {index + 1}: {tabName(tab, shellName)}
-              </Box>
-              <IconButton
-                size="small"
-                color="inherit"
-                aria-label={t('terminal.close')}
-                onClick={(e) => { e.stopPropagation(); terminalStore.close(tab.key); }}
-                sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
-              >
-                <DeleteOutline sx={{ fontSize: 14 }} />
-              </IconButton>
-            </Box>
+              {group.items.map(({ tab, index }) => listRow(tab, index))}
+            </GroupSection>
           ))}
-        </Box>
+        </TerminalList>
       </Box>
       </Box>
     </Box>
