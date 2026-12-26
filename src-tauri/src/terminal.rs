@@ -15,7 +15,7 @@ use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, Pt
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::Manager;
 
-use crate::claude::{self, ClaudeLaunch};
+use crate::claude::{self, ClaudeLaunch, SavedSession};
 
 struct Session {
     writer: Box<dyn Write + Send>,
@@ -71,6 +71,18 @@ fn shell() -> CommandBuilder {
 
 fn home_dir() -> Option<String> {
     std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok()
+}
+
+/// The conversations that can be resumed in `cwd`, without the ones in the `open` terminals.
+#[tauri::command]
+pub async fn claude_sessions(
+    app: tauri::AppHandle,
+    cwd: Option<String>,
+    open: Vec<ClaudeLaunch>,
+) -> Result<Vec<SavedSession>, String> {
+    let state_dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("claude-sessions");
+    let Some(cwd) = cwd.or_else(home_dir) else { return Ok(Vec::new()) };
+    Ok(claude::saved_sessions(Path::new(&cwd), &open, &state_dir))
 }
 
 /// Start a shell, or Claude Code when `claude` is given, in `cwd` (the home

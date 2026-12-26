@@ -5,11 +5,13 @@
 //! to a new id, so a SessionStart hook (this executable, run with
 //! `--cc-session-hook`) records the current one in a small file per terminal.
 
-use std::io::Read;
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use portable_pty::CommandBuilder;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 const HOOK_FLAG: &str = "--cc-session-hook";
 const ADD_DIRS_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
@@ -115,6 +117,129 @@ fn has_transcript(config: &Path, session_id: &str) -> bool {
     })
 }
 
+/// A conversation Claude Code saved earlier.
+#[derive(Debug, Serialize)]
+pub struct SavedSession {
+    pub id: String,
+    pub title: String,
+    /// Milliseconds since 1970.
+    pub modified: u64,
+}
+
+/// Transcripts reach hundreds of megabytes, so only their ends are read.
+const PEEK: u64 = 64 * 1024;
+const MAX_SESSIONS: usize = 50;
+
+/// Where Claude Code keeps the transcripts of the conversations in `cwd`.
+fn transcript_dir(config: &Path, cwd: &Path) -> Option<PathBuf> {
+    let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
+    let path = cwd.to_string_lossy();
+    // Windows prefixes canonical paths with \\?\
+    let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
+    let name: String = path
+        .encode_utf16()
+        .map(|unit| char::from_u32(unit.into()).filter(char::is_ascii_alphanumeric).unwrap_or('-'))
+        .collect();
+    let projects = config.join("projects");
+    if name.len() <= 200 {
+        return Some(projects.join(name));
+    }
+    // Longer names are cut and get a hash
+    let prefix = format!("{}-", &name[..200]);
+    std::fs::read_dir(projects)
+        .ok()?
+        .flatten()
+        .find(|entry| entry.file_name().to_string_lossy().starts_with(&prefix))
+        .map(|entry| entry.path())
+}
+
+/// The complete JSON lines in the first or last part of a transcript.
+fn peek(file: &mut File, from_end: bool) -> Vec<serde_json::Value> {
+    let read = |file: &mut File| -> std::io::Result<Vec<u8>> {
+        let start = if from_end { file.metadata()?.len().saturating_sub(PEEK) } else { 0 };
+        file.seek(SeekFrom::Start(start))?;
+        let mut bytes = Vec::new();
+        file.take(PEEK).read_to_end(&mut bytes)?;
+        Ok(bytes)
+    };
+    // A line cut off at either side is not valid JSON
+    read(file)
+        .unwrap_or_default()
+        .split(|byte| *byte == b'\n')
+        .filter_map(|line| serde_json::from_slice(line).ok())
+        .collect()
+}
+
+/// What to call a conversation, or None for one that a person did not hold.
+fn session_title(path: &Path) -> Option<String> {
+    let mut file = File::open(path).ok()?;
+    let mut lines = peek(&mut file, true);
+    let entrypoint = |lines: &[serde_json::Value]| {
+        lines.iter().rev().find_map(|line| line["entrypoint"].as_str().map(str::to_string))
+    };
+    // Runs of `claude -p` and of programs built on the SDK
+    let mut started_by = entrypoint(&lines);
+    if started_by.is_none() {
+        lines.splice(0..0, peek(&mut file, false));
+        started_by = entrypoint(&lines);
+    }
+    if started_by.is_some_and(|name| name.starts_with("sdk")) {
+        return None;
+    }
+    [("custom-title", "customTitle"), ("ai-title", "aiTitle"), ("last-prompt", "lastPrompt")]
+        .into_iter()
+        .find_map(|(kind, key)| {
+            let text = lines.iter().rev().filter(|line| line["type"] == kind).find_map(|line| line[key].as_str())?;
+            let title: String = text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
+            (!title.is_empty()).then_some(title)
+        })
+}
+
+fn list_sessions(dir: &Path, skip: &[String]) -> Vec<SavedSession> {
+    let mut files: Vec<(SystemTime, String, PathBuf)> = std::fs::read_dir(dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .filter_map(|entry| {
+            let path = entry.path();
+            let id = path.file_stem()?.to_str()?.to_string();
+            let wanted = path.extension().is_some_and(|ext| ext == "jsonl") && is_uuid(&id) && !skip.contains(&id);
+            wanted.then_some((entry.metadata().ok()?.modified().ok()?, id, path))
+        })
+        .collect();
+    files.sort_by(|a, b| b.0.cmp(&a.0));
+    files
+        .into_iter()
+        .filter_map(|(modified, id, path)| {
+            let modified = modified.duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64);
+            Some(SavedSession { title: session_title(&path)?, id, modified })
+        })
+        .take(MAX_SESSIONS)
+        .collect()
+}
+
+/// The conversations saved for `cwd`, newest first, without the ones in the `open` terminals.
+pub fn saved_sessions(cwd: &Path, open: &[ClaudeLaunch], state_dir: &Path) -> Vec<SavedSession> {
+    let skip: Vec<String> = open
+        .iter()
+        .filter(|launch| is_uuid(&launch.uid))
+        .map(|launch| current_session(launch, state_dir))
+        .collect();
+    config_dir()
+        .and_then(|config| transcript_dir(&config, cwd))
+        .map(|dir| list_sessions(&dir, &skip))
+        .unwrap_or_default()
+}
+
+/// The conversation a terminal is in now, which `/clear` and the like may have changed.
+fn current_session(launch: &ClaudeLaunch, state_dir: &Path) -> String {
+    std::fs::read_to_string(state_dir.join(&launch.uid))
+        .ok()
+        .map(|id| id.trim().to_string())
+        .filter(|id| is_uuid(id))
+        .unwrap_or_else(|| launch.session_id.clone())
+}
+
 /// Settings that make Claude Code report its current session id to `file`.
 fn hook_settings(file: &Path) -> Option<String> {
     let exe = std::env::current_exe().ok()?;
@@ -165,11 +290,7 @@ pub fn command(launch: &ClaudeLaunch, state_dir: &Path) -> Result<CommandBuilder
     }
     std::fs::create_dir_all(state_dir).map_err(|e| e.to_string())?;
     let file = state_dir.join(&launch.uid);
-    let current = std::fs::read_to_string(&file)
-        .ok()
-        .map(|id| id.trim().to_string())
-        .filter(|id| is_uuid(id))
-        .unwrap_or_else(|| launch.session_id.clone());
+    let current = current_session(launch, state_dir);
     let resume = config_dir().is_some_and(|config| has_transcript(&config, &current));
     let mut command = program(build_args(launch, &current, resume, hook_settings(&file)))?;
     // Markers of a surrounding Claude Code must not leak into the new one.
@@ -266,6 +387,35 @@ mod tests {
         std::fs::create_dir_all(&project).unwrap();
         std::fs::write(project.join(format!("{ID}.jsonl")), "{}").unwrap();
         assert!(has_transcript(dir.path(), ID));
+    }
+
+    #[test]
+    fn lists_the_conversations_a_person_held() {
+        let config = tempfile::tempdir().unwrap();
+        let cwd = config.path().join("My 仕事.app");
+        std::fs::create_dir_all(&cwd).unwrap();
+        let dir = transcript_dir(config.path(), &cwd).unwrap();
+        assert!(dir.to_string_lossy().ends_with("-My----app"));
+        std::fs::create_dir_all(&dir).unwrap();
+        let id = |n: u32| format!("{n:08}-89ab-cdef-0123-456789abcdef");
+        let save = |n: u32, text: String| {
+            let file = File::create(dir.join(format!("{}.jsonl", id(n)))).unwrap();
+            std::io::Write::write_all(&mut &file, text.as_bytes()).unwrap();
+            file.set_modified(UNIX_EPOCH + std::time::Duration::from_secs(n.into())).unwrap();
+        };
+        let cli = "{\"type\":\"user\",\"entrypoint\":\"cli\"}\n";
+        let prompt = "{\"type\":\"last-prompt\",\"lastPrompt\":\"直して\\n  ください\"}\n";
+        save(1, format!("{cli}{prompt}"));
+        save(2, format!("{cli}{{\"type\":\"ai-title\",\"aiTitle\":\"Fix\"}}\n{prompt}"));
+        // The title follows a line longer than what is read
+        save(3, format!("{cli}\"{}\"\n{{\"type\":\"custom-title\",\"customTitle\":\"Mine\"}}\n{prompt}", "x".repeat(200_000)));
+        save(4, format!("{{\"type\":\"user\",\"entrypoint\":\"sdk-ts\"}}\n{prompt}"));
+        save(5, cli.to_string());
+        save(6, format!("{cli}{prompt}"));
+        let found = list_sessions(&dir, &[id(6)]);
+        let titles: Vec<_> = found.iter().map(|session| (session.title.as_str(), session.modified)).collect();
+        assert_eq!(titles, [("Mine", 3000), ("Fix", 2000), ("直して ください", 1000)]);
+        assert!(list_sessions(&config.path().join("none"), &[]).is_empty());
     }
 
     #[test]

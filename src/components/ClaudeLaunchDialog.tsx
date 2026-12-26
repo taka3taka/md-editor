@@ -2,21 +2,24 @@ import React, { useEffect, useState } from 'react';
 import { Alert, Autocomplete, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, IconButton, MenuItem, Stack, TextField } from '@mui/material';
 import { Close } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import { invoke } from '@tauri-apps/api/core';
 import {
   EFFORTS, MODELS, PERMISSION_MODES, claudeOptionsOf, deleteProject, loadClaudeOptions, loadProjects, needsRestart, saveClaudeOptions, terminalStore, useTerminalState,
-  type ClaudeOptions, type TerminalTab,
+  type ClaudeOptions, type SavedSession, type TerminalTab,
 } from '../utils/terminalStore';
 
 type Toggle = 'addDirsMemory' | 'remoteControl';
 
 /** Settings of a new Claude Code terminal, with the last ones used filled in, or of an open one. */
 const ClaudeLaunchDialog: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { claudeDialog } = useTerminalState();
   const [options, setOptions] = useState<ClaudeOptions>(loadClaudeOptions);
   const [cwd, setCwd] = useState('');
   const [editing, setEditing] = useState<TerminalTab>();
   const [projects, setProjects] = useState<string[]>([]);
+  const [sessions, setSessions] = useState<SavedSession[]>();
+  const [session, setSession] = useState<SavedSession | null>(null);
 
   useEffect(() => {
     if (!claudeDialog) return;
@@ -26,6 +29,22 @@ const ClaudeLaunchDialog: React.FC = () => {
     setCwd(claudeDialog.cwd ?? '');
     setProjects(loadProjects());
   }, [claudeDialog]);
+
+  const folder = cwd.trim();
+  useEffect(() => {
+    setSessions(undefined);
+    setSession(null);
+    if (!claudeDialog || claudeDialog.tab) return;
+    let current = true;
+    // Not for every letter of a folder being typed
+    const timer = setTimeout(() => {
+      const open = terminalStore.get().tabs.flatMap((tab) => (tab.claude ? [tab.claude] : []));
+      invoke<SavedSession[]>('claude_sessions', { cwd: folder || null, open })
+        .then((found) => { if (current) setSessions(found); })
+        .catch(() => { if (current) setSessions([]); });
+    }, 200);
+    return () => { current = false; clearTimeout(timer); };
+  }, [claudeDialog, folder]);
 
   const field = (key: Exclude<keyof ClaudeOptions, Toggle>) => ({
     label: t(`claude.${key}`),
@@ -69,7 +88,7 @@ const ClaudeLaunchDialog: React.FC = () => {
       return;
     }
     saveClaudeOptions(chosen);
-    terminalStore.openClaude(cwd.trim() || undefined, chosen);
+    terminalStore.openClaude(folder || undefined, chosen, session?.id);
   };
 
   return (
@@ -87,6 +106,30 @@ const ClaudeLaunchDialog: React.FC = () => {
               disabled={Boolean(editing)}
               helperText={editing && t('claude.cwdFixed')}
             />
+            {!editing && (
+              <Autocomplete
+                options={sessions ?? []}
+                loading={!sessions}
+                loadingText="…"
+                value={session}
+                onChange={(_, chosen) => setSession(chosen)}
+                getOptionLabel={(option) => option.title}
+                getOptionKey={(option) => option.id}
+                isOptionEqualToValue={(option, value) => option.id === value.id}
+                noOptionsText={t('claude.noSessions')}
+                renderOption={({ key, ...props }, option) => (
+                  <li key={key} {...props}>
+                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{option.title}</span>
+                    <span style={{ marginLeft: 12, opacity: 0.6, whiteSpace: 'nowrap' }}>
+                      {new Date(option.modified).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}
+                    </span>
+                  </li>
+                )}
+                renderInput={(params) => (
+                  <TextField {...params} size="small" label={t('claude.session')} placeholder={t('claude.newSession')} InputLabelProps={{ ...params.InputLabelProps, shrink: true }} />
+                )}
+              />
+            )}
             <TextField {...field('name')} />
             <Autocomplete
               freeSolo
@@ -129,7 +172,7 @@ const ClaudeLaunchDialog: React.FC = () => {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => terminalStore.closeClaudeDialog()}>{t('claude.cancel')}</Button>
-          <Button type="submit" variant="contained">{t(!editing ? 'claude.launch' : restart ? 'claude.saveRestart' : 'claude.save')}</Button>
+          <Button type="submit" variant="contained">{t(!editing ? (session ? 'claude.resume' : 'claude.launch') : restart ? 'claude.saveRestart' : 'claude.save')}</Button>
         </DialogActions>
       </form>
     </Dialog>

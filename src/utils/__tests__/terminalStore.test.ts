@@ -114,6 +114,14 @@ describe('terminalStore', () => {
     expect(terminalStore.get().folded).toEqual([]);
   });
 
+  it('starts in the saved conversation that was chosen', () => {
+    terminalStore.openClaude('/dev/a', loadClaudeOptions(), 'saved');
+    terminalStore.openClaude('/dev/a', loadClaudeOptions());
+    const [resumed, fresh] = terminalStore.get().tabs;
+    expect(resumed.claude?.sessionId).toBe('saved');
+    expect(fresh.claude?.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+  });
+
   it('changes the name and project of a running terminal, and restarts it for the rest', () => {
     terminalStore.openClaude('/dev/a', { ...loadClaudeOptions(), model: 'opus' });
     terminalStore.open('/dev/b');

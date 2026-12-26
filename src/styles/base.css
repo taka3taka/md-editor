@@ -94,7 +94,9 @@ body {
 .MuiDialog-paper .MuiInputBase-root,
 .MuiDialog-paper .MuiInputLabel-root,
 .MuiDialog-paper .MuiButton-root,
-.MuiAutocomplete-popper .MuiAutocomplete-option {
+.MuiAutocomplete-popper .MuiAutocomplete-option,
+.MuiAutocomplete-popper .MuiAutocomplete-noOptions,
+.MuiAutocomplete-popper .MuiAutocomplete-loading {
   font-size: 0.8125rem;
 }
 .MuiDialog-paper .MuiTypography-body2 {

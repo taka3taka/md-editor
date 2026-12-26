@@ -33,6 +33,14 @@ export interface ClaudeSession extends ClaudeOptions {
   sessionId: string;
 }
 
+/** A conversation Claude Code saved earlier. */
+export interface SavedSession {
+  id: string;
+  title: string;
+  /** Milliseconds since 1970. */
+  modified: number;
+}
+
 export interface TerminalTab {
   key: number;
   cwd?: string;
@@ -192,9 +200,10 @@ export const terminalStore = {
   closeClaudeDialog() {
     set({ ...state, claudeDialog: null });
   },
-  openClaude(cwd: string | undefined, options: ClaudeOptions) {
+  /** Start Claude Code, in the saved conversation `sessionId` when one is given. */
+  openClaude(cwd: string | undefined, options: ClaudeOptions, sessionId: string = crypto.randomUUID()) {
     rememberProject(options.project);
-    const claude = { ...options, uid: crypto.randomUUID(), sessionId: crypto.randomUUID() };
+    const claude = { ...options, uid: crypto.randomUUID(), sessionId };
     add({ key: nextKey++, cwd, claude });
   },
   /** Show or hide the panel; the first time also starts a terminal. */

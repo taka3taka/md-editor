@@ -139,6 +139,7 @@ pub fn run() {
             pdf_export::export_pdf,
             terminal::terminal_open,
             terminal::terminal_shell_name,
+            terminal::claude_sessions,
             terminal::terminal_write,
             terminal::terminal_resize,
             terminal::terminal_close
