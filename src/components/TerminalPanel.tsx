@@ -1,12 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, AutoAwesome, OpenInFull, CloseFullscreen, AccountTreeOutlined, EditOutlined } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, OpenInFull, CloseFullscreen, AccountTreeOutlined, EditOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
 import { DEFAULT_TERMINAL } from '../utils/terminalTheme';
-import ClaudeLaunchDialog from './ClaudeLaunchDialog';
-import { CLAUDE_COLOR, SPLITS, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
+import AgentLaunchDialog from './AgentLaunchDialog';
+import AgentMenuButton, { AgentIcon } from './AgentMenu';
+import { AGENTS } from '../utils/agents';
+import { SPLITS, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
@@ -28,9 +30,9 @@ const storedSize = (position: keyof typeof SIZES) =>
   Number(localStorage.getItem(SIZES[position].key)) || SIZES[position].initial;
 
 const tabName = (tab: TerminalTab, shellName: string) =>
-  tab.claude?.name || folderName(tab.cwd) || (tab.claude ? 'Claude Code' : shellName);
-const TabIcon: React.FC<{ tab: TerminalTab; size?: number }> = ({ tab, size = 14 }) => tab.claude
-  ? <AutoAwesome titleAccess="Claude Code" sx={{ fontSize: size, color: CLAUDE_COLOR }} />
+  tab.agent?.name || folderName(tab.cwd) || (tab.agent ? AGENTS[tab.agent.kind].name : shellName);
+const TabIcon: React.FC<{ tab: TerminalTab; size?: number }> = ({ tab, size = 14 }) => tab.agent
+  ? <AgentIcon kind={tab.agent.kind} size={size} title={AGENTS[tab.agent.kind].name} />
   : <TerminalIcon sx={{ fontSize: size, opacity: 0.8 }} />;
 
 const groupingKey = (prefix: 'groupBy' | 'ungrouped', by: TerminalGrouping) => prefix + by[0].toUpperCase() + by.slice(1);
@@ -230,14 +232,14 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
       <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {index + 1}: {tabName(tab, shellName)}
       </Box>
-      {tab.claude && (
+      {tab.agent && (
         <IconButton
           className="terminal-edit"
           size="small"
           color="inherit"
           aria-label={t('claude.edit')}
           title={t('claude.edit')}
-          onClick={(e) => { e.stopPropagation(); terminalStore.editClaude(tab.key); }}
+          onClick={(e) => { e.stopPropagation(); terminalStore.editAgent(tab.key); }}
           onKeyDown={(e) => e.stopPropagation()}
           sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
         >
@@ -256,11 +258,11 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
     </Box>
   );
 
-  if (!hasTabs) return <ClaudeLaunchDialog />;
+  if (!hasTabs) return <AgentLaunchDialog />;
 
   return (
     <>
-    <ClaudeLaunchDialog />
+    <AgentLaunchDialog />
     <Box
       ref={panelRef}
       className="terminal-panel"
@@ -291,11 +293,7 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
           {t('terminal.title')}
           {active?.cwd && <Box component="span" sx={{ ml: 1, opacity: 0.6 }}>{active.cwd}</Box>}
         </Box>
-        <Tooltip title={t('claude.title')}>
-          <IconButton size="small" color="inherit" aria-label={t('claude.title')} onClick={() => terminalStore.askClaude()}>
-            <AutoAwesome sx={{ fontSize: 18, color: CLAUDE_COLOR }} />
-          </IconButton>
-        </Tooltip>
+        <AgentMenuButton size="small" />
         <Tooltip title={t('terminal.split')}>
           <IconButton size="small" color="inherit" aria-label={t('terminal.split')} onClick={(e) => setSplitMenu(e.currentTarget)}>
             <GridView fontSize="small" />
@@ -374,10 +372,11 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
                 <Box sx={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
                   <TerminalView
                     cwd={tab.cwd}
-                    claude={tab.claude}
+                    agent={tab.agent}
                     visible={shown && inGrid}
                     focused={shown && isActive}
                     onExit={() => terminalStore.close(tab.key)}
+                    onSession={(id) => terminalStore.setSession(tab.key, id)}
                   />
                 </Box>
               </Box>

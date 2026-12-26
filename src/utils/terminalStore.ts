@@ -1,16 +1,12 @@
 import { useSyncExternalStore } from 'react';
+import { AGENT_KINDS, type AgentKind } from './agents';
 import { GROUPINGS, groupId, type TerminalGrouping } from './terminalGroups';
 
 /**
  * State of the terminal panel. A tiny store rather than props, because the
  * header button, the folder tree menu and the keyboard shortcut all drive it.
  */
-export const MODELS = ['opus', 'sonnet', 'haiku', 'fable'] as const;
-export const EFFORTS = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
-// Bypassing all permission checks is deliberately not offered.
-export const PERMISSION_MODES = ['manual', 'acceptEdits', 'auto', 'plan', 'dontAsk'] as const;
-
-export interface ClaudeOptions {
+export interface AgentOptions {
   name: string;
   /** Groups the terminals in the list. */
   project: string;
@@ -27,13 +23,15 @@ export interface ClaudeOptions {
   remoteControl: boolean;
 }
 
-/** What it takes to bring a Claude Code terminal back. */
-export interface ClaudeSession extends ClaudeOptions {
+/** What it takes to bring the terminal of an agent back. */
+export interface AgentSession extends AgentOptions {
+  kind: AgentKind;
   uid: string;
+  /** Empty until the agent tells it, for the ones that choose the id themselves. */
   sessionId: string;
 }
 
-/** A conversation Claude Code saved earlier. */
+/** A conversation an agent saved earlier. */
 export interface SavedSession {
   id: string;
   title: string;
@@ -44,16 +42,13 @@ export interface SavedSession {
 export interface TerminalTab {
   key: number;
   cwd?: string;
-  claude?: ClaudeSession;
+  agent?: AgentSession;
 }
 
-/** Marks what belongs to Claude Code (with a neutral icon, not the trademarked logo). */
-export const CLAUDE_COLOR = '#d97757';
-
-const OPTIONS_KEY = 'mdviewer.claudeOptions';
+const optionsKey = (kind: AgentKind) => `mdviewer.${kind}Options`;
 const SESSIONS_KEY = 'mdviewer.claudeTerminals';
 const PROJECTS_KEY = 'mdviewer.claudeProjects';
-const NO_OPTIONS: ClaudeOptions = {
+const NO_OPTIONS: AgentOptions = {
   name: '', project: '', model: '', effort: '', permissionMode: '', addDirs: '', addDirsMemory: false, systemPrompt: '', extraArgs: '', remoteControl: false,
 };
 
@@ -65,16 +60,16 @@ const readJson = <T,>(key: string, fallback: T): T => {
   }
 };
 
-export const loadClaudeOptions = (): ClaudeOptions => ({ ...NO_OPTIONS, ...readJson(OPTIONS_KEY, {}) });
-export const saveClaudeOptions = (options: ClaudeOptions) => localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+export const loadAgentOptions = (kind: AgentKind = 'claude'): AgentOptions => ({ ...NO_OPTIONS, ...readJson(optionsKey(kind), {}) });
+export const saveAgentOptions = (kind: AgentKind, options: AgentOptions) => localStorage.setItem(optionsKey(kind), JSON.stringify(options));
 
 /** The settings of an open terminal. Ones saved by an older version lack the newer settings. */
-export const claudeOptionsOf = (tab: TerminalTab): ClaudeOptions => ({ ...NO_OPTIONS, ...tab.claude });
+export const agentOptionsOf = (tab: TerminalTab): AgentOptions => ({ ...NO_OPTIONS, ...tab.agent });
 
-/** The name and project only matter to this app; the rest is given to `claude` when it starts. */
-export const needsRestart = (tab: TerminalTab, options: ClaudeOptions) => {
-  const current = claudeOptionsOf(tab);
-  return (Object.keys(NO_OPTIONS) as (keyof ClaudeOptions)[])
+/** The name and project only matter to this app; the rest is given to the agent when it starts. */
+export const needsRestart = (tab: TerminalTab, options: AgentOptions) => {
+  const current = agentOptionsOf(tab);
+  return (Object.keys(NO_OPTIONS) as (keyof AgentOptions)[])
     .some((key) => key !== 'name' && key !== 'project' && current[key] !== options[key]);
 };
 
@@ -103,8 +98,8 @@ export interface TerminalState {
   groupBy: TerminalGrouping;
   /** Ids of the folded groups. */
   folded: string[];
-  /** Open while the settings of a new Claude Code terminal, or of the open one in `tab`, are being chosen. */
-  claudeDialog: { cwd?: string; tab?: TerminalTab } | null;
+  /** Open while the settings of a new agent terminal, or of the open one in `tab`, are being chosen. */
+  agentDialog: { kind: AgentKind; cwd?: string; tab?: TerminalTab } | null;
 }
 
 const POSITION_KEY = 'mdviewer.terminalPosition';
@@ -115,11 +110,17 @@ const DEFAULT_GROUPING: TerminalGrouping = 'cwd';
 const FOLDED_KEY = 'mdviewer.terminalFoldedGroups';
 let nextKey = 1;
 
-/** The state at startup: the Claude Code terminals left open last time come back. */
+/** A terminal as saved. Before there were other agents, `claude` held what is now in `agent`. */
+type SavedTab = { cwd?: string; agent?: AgentSession; claude?: Omit<AgentSession, 'kind'> };
+
+const restore = ({ cwd, agent, claude }: SavedTab): TerminalTab[] => {
+  const found: AgentSession | undefined = agent ?? (claude && { ...claude, kind: 'claude' });
+  return found && AGENT_KINDS.includes(found.kind) ? [{ key: nextKey++, cwd, agent: found }] : [];
+};
+
+/** The state at startup: the agent terminals left open last time come back. */
 export const initialState = (): TerminalState => {
-  const tabs: TerminalTab[] = readJson<Omit<TerminalTab, 'key'>[]>(SESSIONS_KEY, [])
-    .filter((saved) => saved.claude)
-    .map((saved) => ({ ...saved, key: nextKey++ }));
+  const tabs: TerminalTab[] = readJson<SavedTab[]>(SESSIONS_KEY, []).flatMap(restore);
   return {
     position: localStorage.getItem(POSITION_KEY) === 'right' ? 'right' : 'bottom',
     split: 1,
@@ -129,7 +130,7 @@ export const initialState = (): TerminalState => {
     activeKey: tabs[0]?.key ?? null,
     groupBy: GROUPINGS.find((by) => by === localStorage.getItem(GROUP_KEY)) ?? DEFAULT_GROUPING,
     folded: readJson<string[]>(FOLDED_KEY, []),
-    claudeDialog: null,
+    agentDialog: null,
   };
 };
 let state: TerminalState = initialState();
@@ -138,7 +139,7 @@ const listeners = new Set<() => void>();
 
 const set = (next: TerminalState) => {
   if (next.tabs !== state.tabs) {
-    const sessions = next.tabs.filter((tab) => tab.claude).map(({ cwd, claude }) => ({ cwd, claude }));
+    const sessions = next.tabs.filter((tab) => tab.agent).map(({ cwd, agent }) => ({ cwd, agent }));
     localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
   }
   if (next.folded !== state.folded) localStorage.setItem(FOLDED_KEY, JSON.stringify(next.folded));
@@ -156,7 +157,7 @@ const unfoldFor = (tab: TerminalTab) => {
 };
 
 const add = (tab: TerminalTab) =>
-  set({ ...state, visible: true, tabs: [...state.tabs, tab], activeKey: tab.key, claudeDialog: null, folded: unfoldFor(tab) });
+  set({ ...state, visible: true, tabs: [...state.tabs, tab], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
 
 export const terminalStore = {
   get: () => state,
@@ -172,39 +173,43 @@ export const terminalStore = {
   open(cwd: string | undefined = defaultCwd) {
     add({ key: nextKey++, cwd });
   },
-  askClaude(cwd: string | undefined = defaultCwd) {
-    set({ ...state, claudeDialog: { cwd } });
+  askAgent(kind: AgentKind, cwd: string | undefined = defaultCwd) {
+    set({ ...state, agentDialog: { kind, cwd } });
   },
-  editClaude(key: number) {
+  editAgent(key: number) {
     const tab = state.tabs.find((other) => other.key === key);
-    if (tab?.claude) set({ ...state, claudeDialog: { cwd: tab.cwd, tab } });
+    if (tab?.agent) set({ ...state, agentDialog: { kind: tab.agent.kind, cwd: tab.cwd, tab } });
   },
-  /** Change the settings of an open terminal, resuming its conversation when `claude` has to be started again. */
-  updateClaude(key: number, options: ClaudeOptions) {
+  /** Change the settings of an open terminal, resuming its conversation when the agent has to be started again. */
+  updateAgent(key: number, options: AgentOptions) {
     const tab = state.tabs.find((other) => other.key === key);
-    if (!tab?.claude) {
-      this.closeClaudeDialog();
+    if (!tab?.agent) {
+      this.closeAgentDialog();
       return;
     }
     rememberProject(options.project);
     // A new key makes the panel start the terminal again
-    const next = { ...tab, key: needsRestart(tab, options) ? nextKey++ : key, claude: { ...tab.claude, ...options } };
+    const next = { ...tab, key: needsRestart(tab, options) ? nextKey++ : key, agent: { ...tab.agent, ...options } };
     set({
       ...state,
       tabs: state.tabs.map((other) => (other === tab ? next : other)),
       activeKey: state.activeKey === key ? next.key : state.activeKey,
-      claudeDialog: null,
+      agentDialog: null,
       folded: unfoldFor(next),
     });
   },
-  closeClaudeDialog() {
-    set({ ...state, claudeDialog: null });
+  closeAgentDialog() {
+    set({ ...state, agentDialog: null });
   },
-  /** Start Claude Code, in the saved conversation `sessionId` when one is given. */
-  openClaude(cwd: string | undefined, options: ClaudeOptions, sessionId: string = crypto.randomUUID()) {
+  /** Start an agent, in the saved conversation `sessionId` when one is given. Only Claude Code lets the app choose the id. */
+  openAgent(kind: AgentKind, cwd: string | undefined, options: AgentOptions, sessionId: string = kind === 'claude' ? crypto.randomUUID() : '') {
     rememberProject(options.project);
-    const claude = { ...options, uid: crypto.randomUUID(), sessionId };
-    add({ key: nextKey++, cwd, claude });
+    add({ key: nextKey++, cwd, agent: { ...options, kind, uid: crypto.randomUUID(), sessionId } });
+  },
+  /** Remember the conversation an agent says it is in. */
+  setSession(key: number, sessionId: string) {
+    if (!state.tabs.some((tab) => tab.key === key && tab.agent && tab.agent.sessionId !== sessionId)) return;
+    set({ ...state, tabs: state.tabs.map((tab) => (tab.key === key && tab.agent ? { ...tab, agent: { ...tab.agent, sessionId } } : tab)) });
   },
   /** Show or hide the panel; the first time also starts a terminal. */
   toggle() {
@@ -249,7 +254,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, claudeDialog: null, groupBy: DEFAULT_GROUPING, folded: [] });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [] });
   },
 };
 

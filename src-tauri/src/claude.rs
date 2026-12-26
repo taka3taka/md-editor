@@ -11,62 +11,13 @@ use std::path::{Path, PathBuf};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use portable_pty::CommandBuilder;
-use serde::{Deserialize, Serialize};
+
+use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession, add_dir_flags, is_uuid, split_args};
 
 const HOOK_FLAG: &str = "--cc-session-hook";
 const ADD_DIRS_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
 
-#[derive(Debug, Default, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
-pub struct ClaudeLaunch {
-    /// Identifies the terminal across restarts.
-    pub uid: String,
-    pub session_id: String,
-    pub model: String,
-    pub effort: String,
-    pub permission_mode: String,
-    pub name: String,
-    /// Let the Claude app on a phone follow and steer the session.
-    pub remote_control: bool,
-    /// One folder per line.
-    pub add_dirs: String,
-    /// Also load the CLAUDE.md files of those folders.
-    pub add_dirs_memory: bool,
-    pub system_prompt: String,
-    pub extra_args: String,
-}
-
-/// Both ids are used in file names and arguments.
-fn is_uuid(value: &str) -> bool {
-    value.len() == 36 && value.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
-}
-
-/// Split the free-form arguments on spaces, keeping "quoted text" together.
-fn split_args(text: &str) -> Vec<String> {
-    let mut args = Vec::new();
-    let mut current = String::new();
-    let (mut quoted, mut started) = (false, false);
-    for c in text.chars() {
-        if c == '"' {
-            quoted = !quoted;
-            started = true;
-        } else if c.is_whitespace() && !quoted {
-            if started {
-                args.push(std::mem::take(&mut current));
-                started = false;
-            }
-        } else {
-            current.push(c);
-            started = true;
-        }
-    }
-    if started {
-        args.push(current);
-    }
-    args
-}
-
-fn build_args(launch: &ClaudeLaunch, session_id: &str, resume: bool, settings: Option<String>) -> Vec<String> {
+fn build_args(launch: &AgentLaunch, session_id: &str, resume: bool, settings: Option<String>) -> Vec<String> {
     let mut args = Vec::new();
     if launch.remote_control {
         // The flag takes an optional name, so another flag must follow it directly.
@@ -77,22 +28,14 @@ fn build_args(launch: &ClaudeLaunch, session_id: &str, resume: bool, settings: O
     }
     args.push(if resume { "--resume" } else { "--session-id" }.to_string());
     args.push(session_id.to_string());
-    for (flag, value) in [
+    args.extend(agent::flags(&[
         ("--model", &launch.model),
         ("--effort", &launch.effort),
         ("--permission-mode", &launch.permission_mode),
         ("--name", &launch.name),
         ("--append-system-prompt", &launch.system_prompt),
-    ] {
-        if !value.trim().is_empty() {
-            args.push(flag.to_string());
-            args.push(value.trim().to_string());
-        }
-    }
-    for dir in launch.add_dirs.lines().map(str::trim).filter(|d| !d.is_empty()) {
-        args.push("--add-dir".to_string());
-        args.push(dir.to_string());
-    }
+    ]));
+    args.extend(add_dir_flags(launch));
     if let Some(settings) = settings {
         args.push("--settings".to_string());
         args.push(settings);
@@ -102,10 +45,9 @@ fn build_args(launch: &ClaudeLaunch, session_id: &str, resume: bool, settings: O
 }
 
 fn config_dir() -> Option<PathBuf> {
-    std::env::var_os("CLAUDE_CONFIG_DIR").map(PathBuf::from).or_else(|| {
-        std::env::var_os(if cfg!(windows) { "USERPROFILE" } else { "HOME" })
-            .map(|home| PathBuf::from(home).join(".claude"))
-    })
+    std::env::var_os("CLAUDE_CONFIG_DIR")
+        .map(PathBuf::from)
+        .or_else(|| agent::home_dir().map(|home| home.join(".claude")))
 }
 
 /// A conversation can only be resumed once something was said in it.
@@ -117,18 +59,8 @@ fn has_transcript(config: &Path, session_id: &str) -> bool {
     })
 }
 
-/// A conversation Claude Code saved earlier.
-#[derive(Debug, Serialize)]
-pub struct SavedSession {
-    pub id: String,
-    pub title: String,
-    /// Milliseconds since 1970.
-    pub modified: u64,
-}
-
 /// Transcripts reach hundreds of megabytes, so only their ends are read.
 const PEEK: u64 = 64 * 1024;
-const MAX_SESSIONS: usize = 50;
 
 /// Where Claude Code keeps the transcripts of the conversations in `cwd`.
 fn transcript_dir(config: &Path, cwd: &Path) -> Option<PathBuf> {
@@ -190,7 +122,7 @@ fn session_title(path: &Path) -> Option<String> {
         .into_iter()
         .find_map(|(kind, key)| {
             let text = lines.iter().rev().filter(|line| line["type"] == kind).find_map(|line| line[key].as_str())?;
-            let title: String = text.split_whitespace().collect::<Vec<_>>().join(" ").chars().take(120).collect();
+            let title = agent::shorten(text);
             (!title.is_empty()).then_some(title)
         })
 }
@@ -219,10 +151,9 @@ fn list_sessions(dir: &Path, skip: &[String]) -> Vec<SavedSession> {
 }
 
 /// The conversations saved for `cwd`, newest first, without the ones in the `open` terminals.
-pub fn saved_sessions(cwd: &Path, open: &[ClaudeLaunch], state_dir: &Path) -> Vec<SavedSession> {
+pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path) -> Vec<SavedSession> {
     let skip: Vec<String> = open
         .iter()
-        .filter(|launch| is_uuid(&launch.uid))
         .map(|launch| current_session(launch, state_dir))
         .collect();
     config_dir()
@@ -232,7 +163,7 @@ pub fn saved_sessions(cwd: &Path, open: &[ClaudeLaunch], state_dir: &Path) -> Ve
 }
 
 /// The conversation a terminal is in now, which `/clear` and the like may have changed.
-fn current_session(launch: &ClaudeLaunch, state_dir: &Path) -> String {
+fn current_session(launch: &AgentLaunch, state_dir: &Path) -> String {
     std::fs::read_to_string(state_dir.join(&launch.uid))
         .ok()
         .map(|id| id.trim().to_string())
@@ -255,44 +186,16 @@ fn hook_settings(file: &Path) -> Option<String> {
     )
 }
 
-#[cfg(windows)]
-fn program(args: Vec<String>) -> Result<CommandBuilder, String> {
-    let on_path = std::env::var_os("PATH")
-        .into_iter()
-        .flat_map(|path| std::env::split_paths(&path).collect::<Vec<_>>());
-    let local = std::env::var_os("USERPROFILE").map(|home| PathBuf::from(home).join(".local").join("bin"));
-    // Only the native executable: a .cmd shim would let cmd.exe reinterpret the arguments.
-    let exe = on_path
-        .chain(local)
-        .map(|dir| dir.join("claude.exe"))
-        .find(|path| path.is_file())
-        .ok_or("claude.exe was not found. Install the native version of Claude Code.")?;
-    let mut command = CommandBuilder::new(exe);
-    command.args(args);
-    Ok(command)
-}
-
-#[cfg(not(windows))]
-fn program(args: Vec<String>) -> Result<CommandBuilder, String> {
-    // A login shell, because apps started from the desktop lack the user's PATH.
-    let shell = std::env::var("SHELL").unwrap_or_else(|_| "/bin/sh".to_string());
-    let mut command = CommandBuilder::new(shell);
-    command.args(["-l", "-c", "exec claude \"$@\"", "claude"]);
-    command.args(args);
-    command.env("TERM", "xterm-256color");
-    Ok(command)
-}
-
 /// The command for one Claude Code terminal. `state_dir` holds the id files.
-pub fn command(launch: &ClaudeLaunch, state_dir: &Path) -> Result<CommandBuilder, String> {
-    if !is_uuid(&launch.uid) || !is_uuid(&launch.session_id) {
+pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder, String> {
+    if !is_uuid(&launch.session_id) {
         return Err("Invalid Claude Code session".to_string());
     }
     std::fs::create_dir_all(state_dir).map_err(|e| e.to_string())?;
     let file = state_dir.join(&launch.uid);
     let current = current_session(launch, state_dir);
     let resume = config_dir().is_some_and(|config| has_transcript(&config, &current));
-    let mut command = program(build_args(launch, &current, resume, hook_settings(&file)))?;
+    let mut command = agent::program("claude", build_args(launch, &current, resume, hook_settings(&file)))?;
     // Markers of a surrounding Claude Code must not leak into the new one.
     for name in [
         "CLAUDECODE",
@@ -336,7 +239,7 @@ mod tests {
 
     #[test]
     fn builds_arguments_from_the_settings() {
-        let launch = ClaudeLaunch {
+        let launch = AgentLaunch {
             model: "opus".into(),
             permission_mode: "plan".into(),
             system_prompt: "短く答える".into(),
@@ -352,12 +255,12 @@ mod tests {
                 "--verbose", "--name", "my work",
             ]
         );
-        assert_eq!(build_args(&ClaudeLaunch::default(), ID, true, None), ["--resume", ID]);
+        assert_eq!(build_args(&AgentLaunch::default(), ID, true, None), ["--resume", ID]);
     }
 
     #[test]
     fn remote_control_never_swallows_the_extra_arguments() {
-        let mut launch = ClaudeLaunch { remote_control: true, extra_args: "hello".into(), ..Default::default() };
+        let mut launch = AgentLaunch { remote_control: true, extra_args: "hello".into(), ..Default::default() };
         assert_eq!(build_args(&launch, ID, true, None), ["--remote-control", "--resume", ID, "hello"]);
         launch.name = " my work ".into();
         assert_eq!(
@@ -370,8 +273,8 @@ mod tests {
     #[test]
     fn reads_the_memory_of_added_folders_only_when_asked() {
         let dir = tempfile::tempdir().unwrap();
-        let mut launch = ClaudeLaunch { uid: ID.into(), session_id: ID.into(), ..Default::default() };
-        let value = |launch: &ClaudeLaunch| {
+        let mut launch = AgentLaunch { uid: ID.into(), session_id: ID.into(), ..Default::default() };
+        let value = |launch: &AgentLaunch| {
             command(launch, dir.path()).unwrap().get_env(ADD_DIRS_MEMORY).map(|v| v.to_os_string())
         };
         assert_eq!(value(&launch), std::env::var_os(ADD_DIRS_MEMORY));

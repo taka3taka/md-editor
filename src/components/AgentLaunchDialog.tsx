@@ -4,17 +4,20 @@ import { Close } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import {
-  EFFORTS, MODELS, PERMISSION_MODES, claudeOptionsOf, deleteProject, loadClaudeOptions, loadProjects, needsRestart, saveClaudeOptions, terminalStore, useTerminalState,
-  type ClaudeOptions, type SavedSession, type TerminalTab,
+  agentOptionsOf, deleteProject, loadAgentOptions, loadProjects, needsRestart, saveAgentOptions, terminalStore, useTerminalState,
+  type AgentOptions, type SavedSession, type TerminalTab,
 } from '../utils/terminalStore';
+import { AGENTS, type AgentKind } from '../utils/agents';
 
 type Toggle = 'addDirsMemory' | 'remoteControl';
 
-/** Settings of a new Claude Code terminal, with the last ones used filled in, or of an open one. */
-const ClaudeLaunchDialog: React.FC = () => {
+/** Settings of a new agent terminal, with the last ones used filled in, or of an open one. */
+const AgentLaunchDialog: React.FC = () => {
   const { t, i18n } = useTranslation();
-  const { claudeDialog } = useTerminalState();
-  const [options, setOptions] = useState<ClaudeOptions>(loadClaudeOptions);
+  const { agentDialog } = useTerminalState();
+  const [options, setOptions] = useState<AgentOptions>(() => loadAgentOptions());
+  const [kind, setKind] = useState<AgentKind>('claude');
+  const agent = AGENTS[kind];
   const [cwd, setCwd] = useState('');
   const [editing, setEditing] = useState<TerminalTab>();
   const [projects, setProjects] = useState<string[]>([]);
@@ -22,31 +25,32 @@ const ClaudeLaunchDialog: React.FC = () => {
   const [session, setSession] = useState<SavedSession | null>(null);
 
   useEffect(() => {
-    if (!claudeDialog) return;
-    const { tab } = claudeDialog;
+    if (!agentDialog) return;
+    const { tab } = agentDialog;
+    setKind(agentDialog.kind);
     setEditing(tab);
-    setOptions(tab ? claudeOptionsOf(tab) : { ...loadClaudeOptions(), name: '' });
-    setCwd(claudeDialog.cwd ?? '');
+    setOptions(tab ? agentOptionsOf(tab) : { ...loadAgentOptions(agentDialog.kind), name: '' });
+    setCwd(agentDialog.cwd ?? '');
     setProjects(loadProjects());
-  }, [claudeDialog]);
+  }, [agentDialog]);
 
   const folder = cwd.trim();
   useEffect(() => {
     setSessions(undefined);
     setSession(null);
-    if (!claudeDialog || claudeDialog.tab) return;
+    if (!agentDialog || agentDialog.tab) return;
     let current = true;
     // Not for every letter of a folder being typed
     const timer = setTimeout(() => {
-      const open = terminalStore.get().tabs.flatMap((tab) => (tab.claude ? [tab.claude] : []));
-      invoke<SavedSession[]>('claude_sessions', { cwd: folder || null, open })
+      const open = terminalStore.get().tabs.flatMap((tab) => (tab.agent ? [tab.agent] : []));
+      invoke<SavedSession[]>('agent_sessions', { kind: agentDialog.kind, cwd: folder || null, open })
         .then((found) => { if (current) setSessions(found); })
         .catch(() => { if (current) setSessions([]); });
     }, 200);
     return () => { current = false; clearTimeout(timer); };
-  }, [claudeDialog, folder]);
+  }, [agentDialog, folder]);
 
-  const field = (key: Exclude<keyof ClaudeOptions, Toggle>) => ({
+  const field = (key: Exclude<keyof AgentOptions, Toggle>) => ({
     label: t(`claude.${key}`),
     value: options[key],
     size: 'small' as const,
@@ -56,7 +60,7 @@ const ClaudeLaunchDialog: React.FC = () => {
 
   const choices = (key: 'effort' | 'permissionMode', values: readonly string[]) => (
     <TextField {...field(key)} select SelectProps={{ displayEmpty: true }} InputLabelProps={{ shrink: true }}>
-      <MenuItem value="">{t('claude.default')}</MenuItem>
+      <MenuItem value="">{t('claude.default', { name: agent.name })}</MenuItem>
       {values.map((value) => <MenuItem key={value} value={value}>{value}</MenuItem>)}
     </TextField>
   );
@@ -84,17 +88,17 @@ const ClaudeLaunchDialog: React.FC = () => {
     event.preventDefault();
     const chosen = { ...options, project: options.project.trim() };
     if (editing) {
-      terminalStore.updateClaude(editing.key, chosen);
+      terminalStore.updateAgent(editing.key, chosen);
       return;
     }
-    saveClaudeOptions(chosen);
-    terminalStore.openClaude(folder || undefined, chosen, session?.id);
+    saveAgentOptions(kind, chosen);
+    terminalStore.openAgent(kind, folder || undefined, chosen, session?.id);
   };
 
   return (
-    <Dialog open={Boolean(claudeDialog)} onClose={() => terminalStore.closeClaudeDialog()} maxWidth="sm" fullWidth>
+    <Dialog open={Boolean(agentDialog)} onClose={() => terminalStore.closeAgentDialog()} maxWidth="sm" fullWidth>
       <form onSubmit={launch}>
-        <DialogTitle>{t(editing ? 'claude.edit' : 'claude.title')}</DialogTitle>
+        <DialogTitle>{t(editing ? 'claude.edit' : 'claude.title', { name: agent.name })}</DialogTitle>
         <DialogContent>
           <Stack spacing={1.5} sx={{ pt: 1 }}>
             <TextField
@@ -153,25 +157,25 @@ const ClaudeLaunchDialog: React.FC = () => {
             />
             <Autocomplete
               freeSolo
-              options={[...MODELS]}
+              options={[...agent.models]}
               inputValue={options.model}
               onInputChange={(_, model) => setOptions((current) => ({ ...current, model }))}
-              renderInput={(params) => <TextField {...params} size="small" label={t('claude.model')} placeholder={t('claude.default')} />}
+              renderInput={(params) => <TextField {...params} size="small" label={t('claude.model')} placeholder={t('claude.default', { name: agent.name })} />}
             />
             <Stack direction="row" spacing={2}>
-              {choices('effort', EFFORTS)}
-              {choices('permissionMode', PERMISSION_MODES)}
+              {choices('effort', agent.efforts)}
+              {choices('permissionMode', agent.permissionModes)}
             </Stack>
             <TextField {...field('addDirs')} multiline minRows={2} />
-            {toggle('addDirsMemory', !options.addDirs.trim())}
-            <TextField {...field('systemPrompt')} multiline minRows={2} />
-            <TextField {...field('extraArgs')} placeholder="--chrome" />
-            {toggle('remoteControl')}
+            {agent.extras && toggle('addDirsMemory', !options.addDirs.trim())}
+            {agent.extras && <TextField {...field('systemPrompt')} multiline minRows={2} />}
+            <TextField {...field('extraArgs')} placeholder={agent.argsExample} />
+            {agent.extras && toggle('remoteControl')}
             {restart && <Alert severity="warning" sx={{ py: 0, fontSize: '0.75rem' }}>{t('claude.restartNote')}</Alert>}
           </Stack>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => terminalStore.closeClaudeDialog()}>{t('claude.cancel')}</Button>
+          <Button onClick={() => terminalStore.closeAgentDialog()}>{t('claude.cancel')}</Button>
           <Button type="submit" variant="contained">{t(!editing ? (session ? 'claude.resume' : 'claude.launch') : restart ? 'claude.saveRestart' : 'claude.save')}</Button>
         </DialogActions>
       </form>
@@ -179,4 +183,4 @@ const ClaudeLaunchDialog: React.FC = () => {
   );
 };
 
-export default ClaudeLaunchDialog;
+export default AgentLaunchDialog;

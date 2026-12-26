@@ -6,19 +6,22 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebglAddon } from '@xterm/addon-webgl';
 import '@xterm/xterm/css/xterm.css';
-import type { ClaudeSession } from '../utils/terminalStore';
+import type { AgentSession } from '../utils/terminalStore';
+import { AGENTS } from '../utils/agents';
 import { getPlatform } from '../utils/platform';
 import { DEFAULT_TERMINAL, type TerminalColors } from '../utils/terminalTheme';
 
 interface TerminalViewProps {
   cwd?: string;
-  /** Run Claude Code instead of the shell. */
-  claude?: ClaudeSession;
+  /** Run this agent instead of the shell. */
+  agent?: AgentSession;
   /** Hidden terminals keep running but are not resized. */
   visible: boolean;
   /** The terminal that receives the keyboard. */
   focused: boolean;
   onExit: () => void;
+  /** The agent tells the (start of the) id of its conversation. */
+  onSession?: (sessionId: string) => void;
 }
 
 // macOS: same look as Terminal.app. Its own "SF Mono Terminal" is private to that
@@ -86,18 +89,20 @@ const compositionStyle = ({ background, foreground }: TerminalColors['screen']) 
 });
 
 /**
- * The key Claude Code reads an image from the clipboard on. It has to be sent
+ * The key the agents read an image from the clipboard on. It has to be sent
  * as a key because a terminal cannot carry the image itself.
  */
 const imagePasteKey = () => (getPlatform() === 'windows' ? '\x1bv' : '\x16');
 
-/** One shell or Claude Code: an xterm.js screen connected to a session on the Rust side. */
-const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focused, onExit }) => {
+/** One shell or agent: an xterm.js screen connected to a session on the Rust side. */
+const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focused, onExit, onSession }) => {
   const { screen } = useTheme().palette.terminal ?? DEFAULT_TERMINAL;
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<{ term: Terminal; fit: FitAddon } | null>(null);
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
+  const onSessionRef = useRef(onSession);
+  onSessionRef.current = onSession;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -133,9 +138,9 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
     // Ctrl+C copies when text is selected (otherwise it interrupts), Ctrl+V pastes.
     // Reading fails when the clipboard holds no text, such as a screenshot
     term.attachCustomKeyEventHandler((event) => {
-      // Claude Code takes Esc+Enter as a line break
-      if (claude && event.key === 'Enter' && event.shiftKey) {
-        if (event.type === 'keydown') send('\x1b\r');
+      // A terminal cannot tell Shift+Enter from Enter
+      if (agent && event.key === 'Enter' && event.shiftKey) {
+        if (event.type === 'keydown') send(AGENTS[agent.kind].lineBreak);
         event.preventDefault();
         return false;
       }
@@ -165,17 +170,24 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
         term.write(new Uint8Array(message));
         return;
       }
-      // Keep a failed Claude Code on screen so the reason can be read
-      if (claude && message.exit !== 0) term.write(`\r\n[claude exited: ${message.exit}]\r\n`);
+      // Keep a failed agent on screen so the reason can be read
+      if (agent && message.exit !== 0) term.write(`\r\n[${AGENTS[agent.kind].name} exited: ${message.exit}]\r\n`);
       else onExitRef.current();
     };
 
     term.onData(send);
+    // Codex is started with the id of its conversation as the title, which it cuts when long
+    if (agent?.kind === 'codex') {
+      term.onTitleChange((title) => {
+        const id = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]+/.exec(title)?.[0];
+        if (id) onSessionRef.current?.(id);
+      });
+    }
     term.onResize(({ cols, rows }) => {
       if (id !== null) void invoke('terminal_resize', { id, cols, rows }).catch(() => {});
     });
 
-    invoke<number>('terminal_open', { claude: claude ?? null, cwd: cwd ?? null, cols: term.cols, rows: term.rows, onOutput: channel })
+    invoke<number>('terminal_open', { agent: agent ?? null, cwd: cwd ?? null, cols: term.cols, rows: term.rows, onOutput: channel })
       .then((opened) => {
         if (disposed) {
           void invoke('terminal_close', { id: opened });

@@ -784,8 +784,9 @@
     "showViewer": "テキストのパネルを戻す"
   },
   "claude": {
-    "title": "Claude Codeを起動",
-    "openHere": "ここでClaude Codeを開く",
+    "choose": "AIのターミナルを開く",
+    "title": "{{name}}を起動",
+    "openHere": "ここで{{name}}を開く",
     "cwd": "開始フォルダ",
     "edit": "設定を変更",
     "cwdFixed": "会話はこのフォルダに結びついているため、変更できません。",
@@ -810,7 +811,7 @@
     "extraArgs": "追加の引数",
     "remoteControl": "スマホから操作できるようにする",
     "remoteControlHelp": "Claudeアプリで会話を見て返信できます。接続中の会話はAnthropicのサーバーに保存されます。",
-    "default": "指定しない（Claude Codeの設定どおり）",
+    "default": "指定しない（{{name}}の設定どおり）",
     "cancel": "キャンセル",
     "launch": "起動"
   }

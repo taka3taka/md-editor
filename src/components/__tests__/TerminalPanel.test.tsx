@@ -6,7 +6,7 @@ import { terminalStore } from '../../utils/terminalStore';
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve('bash')) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('../TerminalView', () => ({ default: () => null }));
-vi.mock('../ClaudeLaunchDialog', () => ({ default: () => null }));
+vi.mock('../AgentLaunchDialog', () => ({ default: () => null }));
 
 const KEY = 'mdviewer.terminalListWidth';
 

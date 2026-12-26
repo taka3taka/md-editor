@@ -6,7 +6,7 @@
 
 use std::collections::HashMap;
 use std::io::{Read, Write};
-use std::path::Path;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Mutex, OnceLock};
 use std::thread;
@@ -15,7 +15,7 @@ use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, Pt
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::Manager;
 
-use crate::claude::{self, ClaudeLaunch, SavedSession};
+use crate::agent::{self, AgentKind, AgentLaunch, SavedSession};
 
 struct Session {
     writer: Box<dyn Write + Send>,
@@ -49,7 +49,7 @@ pub fn terminal_shell_name() -> String {
     #[cfg(not(windows))]
     {
         let program = shell_program();
-        Path::new(&program).file_name().map_or(program.clone(), |name| name.to_string_lossy().into_owned())
+        std::path::Path::new(&program).file_name().map_or(program.clone(), |name| name.to_string_lossy().into_owned())
     }
 }
 
@@ -69,28 +69,25 @@ fn shell() -> CommandBuilder {
     }
 }
 
-fn home_dir() -> Option<String> {
-    std::env::var(if cfg!(windows) { "USERPROFILE" } else { "HOME" }).ok()
-}
-
 /// The conversations that can be resumed in `cwd`, without the ones in the `open` terminals.
 #[tauri::command]
-pub async fn claude_sessions(
+pub async fn agent_sessions(
     app: tauri::AppHandle,
+    kind: AgentKind,
     cwd: Option<String>,
-    open: Vec<ClaudeLaunch>,
+    open: Vec<AgentLaunch>,
 ) -> Result<Vec<SavedSession>, String> {
-    let state_dir = app.path().app_data_dir().map_err(|e| e.to_string())?.join("claude-sessions");
-    let Some(cwd) = cwd.or_else(home_dir) else { return Ok(Vec::new()) };
-    Ok(claude::saved_sessions(Path::new(&cwd), &open, &state_dir))
+    let state_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    let Some(cwd) = cwd.map(PathBuf::from).or_else(agent::home_dir) else { return Ok(Vec::new()) };
+    Ok(agent::saved_sessions(kind, &cwd, &open, &state_dir))
 }
 
-/// Start a shell, or Claude Code when `claude` is given, in `cwd` (the home
+/// Start a shell, or the given agent, in `cwd` (the home
 /// folder when it is missing or not a folder).
 #[tauri::command]
 pub async fn terminal_open(
     app: tauri::AppHandle,
-    claude: Option<ClaudeLaunch>,
+    agent: Option<AgentLaunch>,
     cwd: Option<String>,
     cols: u16,
     rows: u16,
@@ -99,14 +96,14 @@ pub async fn terminal_open(
     let fail = |e: &dyn std::fmt::Display| format!("Failed to start terminal: {e}");
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| fail(&e))?;
 
-    let mut command = match &claude {
+    let mut command = match &agent {
         Some(launch) => {
-            let state_dir = app.path().app_data_dir().map_err(|e| fail(&e))?.join("claude-sessions");
-            claude::command(launch, &state_dir)?
+            let state_dir = app.path().app_data_dir().map_err(|e| fail(&e))?;
+            agent::command(launch, &state_dir)?
         }
         None => shell(),
     };
-    if let Some(dir) = cwd.filter(|d| Path::new(d).is_dir()).or_else(home_dir) {
+    if let Some(dir) = cwd.map(PathBuf::from).filter(|dir| dir.is_dir()).or_else(agent::home_dir) {
         command.cwd(dir);
     }
     let mut child = pair.slave.spawn_command(command).map_err(|e| fail(&e))?;

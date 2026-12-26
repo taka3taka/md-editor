@@ -1,0 +1,180 @@
+//! Launching Codex, and bringing its conversation back.
+//!
+//! Codex chooses the id of a conversation itself. It is told to show the id as
+//! the terminal title, which the terminal passes on. Long titles are cut, so
+//! the rest of the id is looked up in the list Codex keeps.
+
+use std::path::{Path, PathBuf};
+
+use portable_pty::CommandBuilder;
+use rusqlite::Connection;
+
+use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession};
+
+/// Not a sandbox mode of Codex but a flag of its own.
+const APPROVE_FOR_ME: &str = "approve-for-me";
+
+/// The list of conversations. A new layout gets a new number.
+fn database() -> Option<Connection> {
+    let home = std::env::var_os("CODEX_HOME")
+        .map(PathBuf::from)
+        .or_else(|| agent::home_dir().map(|home| home.join(".codex")))?;
+    let (_, path) = std::fs::read_dir(home)
+        .ok()?
+        .flatten()
+        .filter_map(|entry| {
+            let name = entry.file_name().into_string().ok()?;
+            let version: u32 = name.strip_prefix("state_")?.strip_suffix(".sqlite")?.parse().ok()?;
+            Some((version, entry.path()))
+        })
+        .max()?;
+    agent::open_database(&path)
+}
+
+/// The conversation whose id starts with `start`, which must leave only one.
+fn find_session(database: &Connection, start: &str) -> Option<String> {
+    if start.len() < 23 || !start.chars().all(|c| c.is_ascii_hexdigit() || c == '-') {
+        return None;
+    }
+    let mut query = database.prepare("SELECT id FROM threads WHERE id LIKE ?1 || '%' LIMIT 2").ok()?;
+    let ids: Vec<String> = query.query_map([start], |row| row.get(0)).ok()?.flatten().collect();
+    match ids.as_slice() {
+        [id] if agent::is_uuid(id) => Some(id.clone()),
+        _ => None,
+    }
+}
+
+fn list_sessions(database: &Connection, cwd: &str, open: &[&str]) -> rusqlite::Result<Vec<SavedSession>> {
+    // The sources are those a person talks to, as in the list of `codex resume`
+    let mut query = database.prepare(
+        "SELECT id, coalesce(nullif(name, ''), nullif(title, ''), first_user_message), updated_at FROM threads
+         WHERE cwd = ?1 AND archived = 0 AND source IN ('cli', 'vscode') AND first_user_message <> ''
+         ORDER BY updated_at DESC",
+    )?;
+    let found = query.query_map([cwd], |row| {
+        let title: String = row.get(1)?;
+        let seconds: i64 = row.get(2)?;
+        Ok(SavedSession { id: row.get(0)?, title: agent::shorten(&title), modified: seconds.max(0) as u64 * 1000 })
+    })?;
+    Ok(found
+        .flatten()
+        .filter(|session| agent::is_uuid(&session.id) && !open.iter().any(|start| session.id.starts_with(start)))
+        .take(MAX_SESSIONS)
+        .collect())
+}
+
+pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch]) -> Vec<SavedSession> {
+    let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
+    let cwd = cwd.to_string_lossy();
+    let open: Vec<&str> = open.iter().map(|launch| launch.session_id.as_str()).filter(|id| !id.is_empty()).collect();
+    database()
+        .and_then(|database| list_sessions(&database, cwd.strip_prefix(r"\\?\").unwrap_or(&cwd), &open).ok())
+        .unwrap_or_default()
+}
+
+fn build_args(launch: &AgentLaunch, session: Option<&str>) -> Vec<String> {
+    let mut args = Vec::new();
+    if session.is_some() {
+        args.push("resume".to_string());
+    }
+    // The shared server would keep the settings of the terminal that started it
+    args.extend(["--no-daemon", "-c", "tui.terminal_title=[\"thread-id\"]"].map(String::from));
+    args.extend(agent::flags(&[("--model", &launch.model)]));
+    if !launch.effort.trim().is_empty() {
+        args.extend(["-c".to_string(), format!("model_reasoning_effort={}", serde_json::json!(launch.effort.trim()))]);
+    }
+    if launch.permission_mode == APPROVE_FOR_ME {
+        args.push("--approve-for-me".to_string());
+    } else {
+        args.extend(agent::flags(&[("--sandbox", &launch.permission_mode)]));
+    }
+    args.extend(agent::add_dir_flags(launch));
+    args.extend(agent::split_args(&launch.extra_args));
+    args.extend(session.map(String::from));
+    args
+}
+
+pub fn command(launch: &AgentLaunch) -> Result<CommandBuilder, String> {
+    // Nothing is saved until something was said, so there may be nothing to resume
+    let session = database().and_then(|database| find_session(&database, &launch.session_id));
+    agent::program("codex", build_args(launch, session.as_deref()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const ID: &str = "01a2b42e-c301-7e71-924c-009ddacf3052";
+
+    fn threads(rows: &[(&str, &str, &str, &str, i64)]) -> Connection {
+        let database = Connection::open_in_memory().unwrap();
+        database
+            .execute_batch("CREATE TABLE threads (id, cwd, source, name, title, first_user_message, updated_at, archived DEFAULT 0)")
+            .unwrap();
+        for (id, cwd, source, name, at) in rows {
+            database
+                .execute(
+                    "INSERT INTO threads (id, cwd, source, name, title, first_user_message, updated_at) VALUES (?1, ?2, ?3, ?4, 'a  long\ntitle', 'hi', ?5)",
+                    (id, cwd, source, name, at),
+                )
+                .unwrap();
+        }
+        database
+    }
+
+    #[test]
+    fn builds_arguments_from_the_settings() {
+        let title = "tui.terminal_title=[\"thread-id\"]";
+        let mut launch = AgentLaunch {
+            model: "gpt-6-luna".into(),
+            effort: "low".into(),
+            permission_mode: "read-only".into(),
+            add_dirs: "/a b\n".into(),
+            extra_args: "--search".into(),
+            system_prompt: "not for Codex".into(),
+            ..Default::default()
+        };
+        assert_eq!(
+            build_args(&launch, Some(ID)),
+            [
+                "resume", "--no-daemon", "-c", title, "--model", "gpt-6-luna", "-c", "model_reasoning_effort=\"low\"",
+                "--sandbox", "read-only", "--add-dir", "/a b", "--search", ID,
+            ]
+        );
+        launch = AgentLaunch { permission_mode: APPROVE_FOR_ME.into(), ..Default::default() };
+        assert_eq!(build_args(&launch, None), ["--no-daemon", "-c", title, "--approve-for-me"]);
+    }
+
+    #[test]
+    fn completes_an_id_that_was_cut() {
+        let other = "01a2b42e-c301-7e71-924c-119ddacf3052";
+        let database = threads(&[(ID, "/w", "cli", "", 1), (other, "/w", "cli", "", 1)]);
+        assert_eq!(find_session(&database, &ID[..29]).as_deref(), Some(ID));
+        assert_eq!(find_session(&database, ID).as_deref(), Some(ID));
+        // Shared by both, unknown, too short, or not an id
+        for start in [&ID[..24], "01a2b42e-c301-7e71-924c-229dd", &ID[..8], "", "%%%%%%%%%%%%%%%%%%%%%%%%%"] {
+            assert_eq!(find_session(&database, start), None);
+        }
+    }
+
+    #[test]
+    fn lists_the_conversations_a_person_held() {
+        let id = |n: u32| format!("{n:08}-89ab-cdef-0123-456789abcdef");
+        let ids: Vec<String> = (1..=5).map(id).collect();
+        let database = threads(&[
+            (&ids[0], "/w", "cli", "", 1),
+            (&ids[1], "/w", "vscode", "Mine", 2),
+            (&ids[2], "/w", "exec", "", 3),
+            (&ids[3], "/other", "cli", "", 4),
+            (&ids[4], "/w", "cli", "open", 5),
+        ]);
+        let found = list_sessions(&database, "/w", &[&ids[4][..29]]).unwrap();
+        assert_eq!(
+            found,
+            [
+                SavedSession { id: ids[1].clone(), title: "Mine".into(), modified: 2000 },
+                SavedSession { id: ids[0].clone(), title: "a long title".into(), modified: 1000 },
+            ]
+        );
+    }
+}

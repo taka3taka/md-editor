@@ -58,11 +58,12 @@ describe('AppHeader', () => {
     expect(screen.queryByText('app.title')).not.toBeInTheDocument();
   });
 
-  it('opens the Claude Code launch settings', () => {
+  it('opens the launch settings of the chosen agent', () => {
     terminalStore.reset();
     render(<AppHeader {...props} />);
-    fireEvent.click(screen.getByLabelText('claude.title'));
-    expect(terminalStore.get().claudeDialog).not.toBeNull();
+    fireEvent.click(screen.getByLabelText('claude.choose'));
+    fireEvent.click(screen.getByText('Codex'));
+    expect(terminalStore.get().agentDialog?.kind).toBe('codex');
     terminalStore.reset();
   });
 

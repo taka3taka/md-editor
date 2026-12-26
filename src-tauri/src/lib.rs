@@ -35,7 +35,10 @@ mod file_association;
 mod commands;
 pub mod pdf_compress;
 mod pdf_export;
+mod agent;
 mod claude;
+mod codex;
+mod gemini;
 mod terminal;
 
 // Re-export types
@@ -139,7 +142,7 @@ pub fn run() {
             pdf_export::export_pdf,
             terminal::terminal_open,
             terminal::terminal_shell_name,
-            terminal::claude_sessions,
+            terminal::agent_sessions,
             terminal::terminal_write,
             terminal::terminal_resize,
             terminal::terminal_close

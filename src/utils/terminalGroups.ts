@@ -22,8 +22,8 @@ export const folderName = (cwd?: string) => cwd?.split(/[\\/]/).filter(Boolean).
 /** The values a terminal is grouped by. The same added folders in another order are the same group. */
 const groupValues = (tab: TerminalTab, by: TerminalGrouping): string[] => {
   if (by === 'cwd') return [trimPath(tab.cwd ?? '')].filter(Boolean);
-  if (by === 'addDirs') return [...new Set((tab.claude?.addDirs ?? '').split('\n').map(trimPath).filter(Boolean))].sort();
-  if (by === 'project') return [(tab.claude?.project ?? '').trim()].filter(Boolean);
+  if (by === 'addDirs') return [...new Set((tab.agent?.addDirs ?? '').split('\n').map(trimPath).filter(Boolean))].sort();
+  if (by === 'project') return [(tab.agent?.project ?? '').trim()].filter(Boolean);
   return [];
 };
 

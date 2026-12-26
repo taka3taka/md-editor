@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { GROUPINGS, groupTabs } from '../terminalGroups';
-import { claudeOptionsOf, deleteProject, initialState, loadClaudeOptions, loadProjects, splitLayout, terminalStore } from '../terminalStore';
+import { agentOptionsOf, deleteProject, initialState, loadAgentOptions, loadProjects, saveAgentOptions, splitLayout, terminalStore } from '../terminalStore';
 
 describe('terminalStore', () => {
   beforeEach(() => {
@@ -48,14 +48,14 @@ describe('terminalStore', () => {
   });
 
   it('brings back the Claude Code terminals, but not the shells', () => {
-    const options = { ...loadClaudeOptions(), model: 'opus' };
+    const options = { ...loadAgentOptions(), model: 'opus' };
     terminalStore.open('shell');
-    terminalStore.openClaude('a', options);
-    terminalStore.openClaude('b', options);
+    terminalStore.openAgent('claude', 'a', options);
+    terminalStore.openAgent('claude', 'b', options);
     const restored = initialState();
     expect(restored.visible).toBe(true);
     expect(restored.tabs.map((tab) => tab.cwd)).toEqual(['a', 'b']);
-    expect(restored.tabs[0].claude).toEqual(terminalStore.get().tabs[1].claude);
+    expect(restored.tabs[0].agent).toEqual(terminalStore.get().tabs[1].agent);
     terminalStore.close(terminalStore.get().tabs[1].key);
     expect(initialState().tabs.map((tab) => tab.cwd)).toEqual(['b']);
   });
@@ -84,10 +84,10 @@ describe('terminalStore', () => {
   });
 
   it('groups the terminals by folder, added folders or project', () => {
-    const options = loadClaudeOptions();
+    const options = loadAgentOptions();
     terminalStore.open('/dev/a/');
-    terminalStore.openClaude('/dev/a', { ...options, addDirs: '/x/one\n/x/two', project: 'Shop' });
-    terminalStore.openClaude('/dev/b', { ...options, addDirs: ' /x/two/\n\n/x/one', project: 'Shop' });
+    terminalStore.openAgent('claude', '/dev/a', { ...options, addDirs: '/x/one\n/x/two', project: 'Shop' });
+    terminalStore.openAgent('claude', '/dev/b', { ...options, addDirs: ' /x/two/\n\n/x/one', project: 'Shop' });
     const shape = (by: Parameters<typeof groupTabs>[1]) =>
       groupTabs(terminalStore.get().tabs, by).map((group) => [group.label, group.items.map((item) => item.index)]);
     expect(shape('cwd')).toEqual([['a', [0, 1]], ['b', [2]]]);
@@ -115,43 +115,43 @@ describe('terminalStore', () => {
   });
 
   it('starts in the saved conversation that was chosen', () => {
-    terminalStore.openClaude('/dev/a', loadClaudeOptions(), 'saved');
-    terminalStore.openClaude('/dev/a', loadClaudeOptions());
+    terminalStore.openAgent('claude', '/dev/a', loadAgentOptions(), 'saved');
+    terminalStore.openAgent('claude', '/dev/a', loadAgentOptions());
     const [resumed, fresh] = terminalStore.get().tabs;
-    expect(resumed.claude?.sessionId).toBe('saved');
-    expect(fresh.claude?.sessionId).toMatch(/^[0-9a-f-]{36}$/);
+    expect(resumed.agent?.sessionId).toBe('saved');
+    expect(fresh.agent?.sessionId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   it('changes the name and project of a running terminal, and restarts it for the rest', () => {
-    terminalStore.openClaude('/dev/a', { ...loadClaudeOptions(), model: 'opus' });
+    terminalStore.openAgent('claude', '/dev/a', { ...loadAgentOptions(), model: 'opus' });
     terminalStore.open('/dev/b');
     terminalStore.setGroupBy('project');
     terminalStore.toggleGroup('project:Shop');
     const before = terminalStore.get().tabs[0];
-    terminalStore.editClaude(before.key);
-    expect(terminalStore.get().claudeDialog?.tab).toBe(before);
+    terminalStore.editAgent(before.key);
+    expect(terminalStore.get().agentDialog?.tab).toBe(before);
 
-    const options = { ...claudeOptionsOf(before), name: 'Front', project: 'Shop' };
-    terminalStore.updateClaude(before.key, options);
+    const options = { ...agentOptionsOf(before), name: 'Front', project: 'Shop' };
+    terminalStore.updateAgent(before.key, options);
     const renamed = terminalStore.get().tabs[0];
     expect(renamed.key).toBe(before.key);
-    expect(terminalStore.get()).toMatchObject({ claudeDialog: null, folded: [] });
+    expect(terminalStore.get()).toMatchObject({ agentDialog: null, folded: [] });
     expect(loadProjects()).toEqual(['Shop']);
 
     terminalStore.select(before.key);
-    terminalStore.updateClaude(before.key, { ...options, model: 'sonnet' });
+    terminalStore.updateAgent(before.key, { ...options, model: 'sonnet' });
     const [restarted, shell] = terminalStore.get().tabs;
     expect(restarted.key).not.toBe(before.key);
     expect(terminalStore.get().activeKey).toBe(restarted.key);
     expect(shell.cwd).toBe('/dev/b');
     // The same conversation
-    expect(restarted.claude).toEqual({ ...before.claude, ...options, model: 'sonnet' });
-    expect(initialState().tabs[0].claude).toEqual(restarted.claude);
+    expect(restarted.agent).toEqual({ ...before.agent, ...options, model: 'sonnet' });
+    expect(initialState().tabs[0].agent).toEqual(restarted.agent);
   });
 
   it('keeps the projects after their terminals are closed, until removed', () => {
-    const options = loadClaudeOptions();
-    for (const project of ['A', 'B', '', 'A']) terminalStore.openClaude('/dev', { ...options, project });
+    const options = loadAgentOptions();
+    for (const project of ['A', 'B', '', 'A']) terminalStore.openAgent('claude', '/dev', { ...options, project });
     terminalStore.reset();
     expect(loadProjects()).toEqual(['A', 'B']);
     deleteProject('A');
@@ -159,10 +159,32 @@ describe('terminalStore', () => {
   });
 
   it('keeps the file view hidden over a restart when a terminal comes back', () => {
-    terminalStore.openClaude('C:\\work', loadClaudeOptions());
+    terminalStore.openAgent('claude', 'C:\\work', loadAgentOptions());
     terminalStore.setViewerHidden(true);
     expect(initialState().viewerHidden).toBe(true);
     terminalStore.setViewerHidden(false);
     expect(initialState().viewerHidden).toBe(false);
+  });
+
+  it('keeps the settings and conversations of each agent apart', () => {
+    terminalStore.reset();
+    terminalStore.askAgent('codex', '/dev/a');
+    expect(terminalStore.get().agentDialog).toEqual({ kind: 'codex', cwd: '/dev/a' });
+    saveAgentOptions('codex', { ...loadAgentOptions('codex'), model: 'gpt-6-luna' });
+    expect(loadAgentOptions('codex').model).toBe('gpt-6-luna');
+    expect(loadAgentOptions('gemini').model).toBe('');
+
+    terminalStore.openAgent('codex', '/dev/a', loadAgentOptions('codex'));
+    const { key, agent } = terminalStore.get().tabs[0];
+    // Codex tells its id only after it has started
+    expect(agent).toMatchObject({ kind: 'codex', sessionId: '' });
+    terminalStore.setSession(key, '01a2b42e-c301-7e71-924c-009dd');
+    expect(terminalStore.get().tabs[0].key).toBe(key);
+    expect(initialState().tabs[0].agent).toMatchObject({ kind: 'codex', sessionId: '01a2b42e-c301-7e71-924c-009dd' });
+  });
+
+  it('brings back the terminals saved before there were other agents', () => {
+    localStorage.setItem('mdviewer.claudeTerminals', JSON.stringify([{ cwd: '/dev/a', claude: { uid: 'u', sessionId: 's', model: 'opus' } }]));
+    expect(initialState().tabs).toMatchObject([{ cwd: '/dev/a', agent: { kind: 'claude', uid: 'u', sessionId: 's', model: 'opus' } }]);
   });
 });

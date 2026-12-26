@@ -743,8 +743,9 @@
     "showViewer": "Show File View"
   },
   "claude": {
-    "title": "Start Claude Code",
-    "openHere": "Open Claude Code Here",
+    "choose": "AI टर्मिनल खोलें",
+    "title": "Start {{name}}",
+    "openHere": "Open {{name}} Here",
     "cwd": "Start Folder",
     "edit": "Edit Settings",
     "cwdFixed": "The conversation belongs to this folder, so it cannot be changed.",
@@ -769,7 +770,7 @@
     "extraArgs": "Additional Arguments",
     "remoteControl": "Control from phone",
     "remoteControlHelp": "View and reply in the Claude app. While connected, the conversation is stored on Anthropic's servers.",
-    "default": "Default (Claude Code settings)",
+    "default": "Default ({{name}} settings)",
     "cancel": "Cancel",
     "launch": "Start"
   }

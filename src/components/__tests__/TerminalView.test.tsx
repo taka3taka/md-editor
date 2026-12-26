@@ -5,12 +5,15 @@ import { getThemeByName } from '../../themes';
 import { invoke } from '@tauri-apps/api/core';
 import { readText } from '@tauri-apps/plugin-clipboard-manager';
 import TerminalView from '../TerminalView';
+import { agentOptionsOf } from '../../utils/terminalStore';
+import type { AgentKind } from '../../utils/agents';
 
 type KeyHandler = (event: KeyboardEvent) => boolean;
 // The font is chosen when the module loads
 vi.hoisted(() => { Object.defineProperty(window.navigator, 'userAgent', { configurable: true, get: () => 'Macintosh' }); });
 const term = vi.hoisted(() => ({
   keyHandler: null as unknown,
+  setTitle: (_title: string) => {},
   paste: vi.fn(),
   loadAddon: vi.fn(),
   fit: vi.fn(),
@@ -48,6 +51,7 @@ vi.mock('@xterm/xterm', () => ({
     write() {}
     dispose() {}
     onData() {}
+    onTitleChange(listener: (title: string) => void) { term.setTitle = listener; }
     onResize() {}
     hasSelection() { return false; }
     attachCustomKeyEventHandler(handler: KeyHandler) { term.keyHandler = handler; }
@@ -55,7 +59,7 @@ vi.mock('@xterm/xterm', () => ({
 }));
 
 const view = (visible = true) => <TerminalView visible={visible} focused={false} onExit={() => {}} />;
-const press = (init: { metaKey?: boolean; ctrlKey?: boolean }) =>
+const press = (init: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean; code?: string; key?: string }) =>
   act(async () => { (term.keyHandler as KeyHandler)(new KeyboardEvent('keydown', { code: 'KeyV', ...init })); });
 const written = () => vi.mocked(invoke).mock.calls.filter(([command]) => command === 'terminal_write').map(([, args]) => args);
 
@@ -115,6 +119,24 @@ describe('TerminalView renderer', () => {
     term.webglFails = true;
     expect(() => rerender(view())).not.toThrow();
     await act(async () => {});
+  });
+});
+
+describe('TerminalView agents', () => {
+  const agent = (kind: AgentKind) => ({ ...agentOptionsOf({ key: 1 }), kind, uid: 'u', sessionId: '' });
+
+  it.each([['claude', '\x1b\r'], ['codex', '\n'], ['gemini', '\n']] as const)('breaks the line in %s with Shift+Enter', async (kind, data) => {
+    await act(async () => { render(<TerminalView agent={agent(kind)} visible focused={false} onExit={() => {}} />); });
+    await press({ code: 'Enter', key: 'Enter', shiftKey: true });
+    expect(written()).toEqual([{ id: 7, data }]);
+  });
+
+  it('learns the conversation of Codex from the title', async () => {
+    const onSession = vi.fn();
+    await act(async () => { render(<TerminalView agent={agent('codex')} visible focused={false} onExit={() => {}} onSession={onSession} />); });
+    term.setTitle('ai-nina');
+    term.setTitle('01a2b42e-c301-7e71-924c-009dd...');
+    expect(onSession.mock.calls).toEqual([['01a2b42e-c301-7e71-924c-009dd']]);
   });
 });
 

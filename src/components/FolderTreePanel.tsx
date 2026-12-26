@@ -30,7 +30,6 @@ import {
   DriveFileRenameOutline,
   ContentCopy,
   TerminalOutlined,
-  AutoAwesome,
   DeleteOutline,
 } from '@mui/icons-material';
 import {
@@ -49,6 +48,8 @@ import { useTranslation } from 'react-i18next';
 import { FolderTreeNode } from '../types/folderTree';
 import { getRevealMenuLabelKey } from '../utils/revealInFileManager';
 import { terminalStore } from '../utils/terminalStore';
+import { AGENTS, AGENT_KINDS } from '../utils/agents';
+import { AgentIcon } from './AgentMenu';
 import { dirnameOf } from '../utils/imagePathResolver';
 import { baseName, movablePaths, topmostPaths } from '../utils/folderTreeUtils';
 
@@ -592,16 +593,17 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
             <ListItemText>{t('terminal.openHere')}</ListItemText>
           </MuiMenuItem>
         )}
-        {menu && selectedPaths.length <= 1 && (
+        {menu && selectedPaths.length <= 1 && AGENT_KINDS.map((kind) => (
           <MuiMenuItem
-            onClick={() => runFromMenu(() => terminalStore.askClaude(menu.node.isDirectory ? menu.node.path : dirnameOf(menu.node.path)))}
+            key={kind}
+            onClick={() => runFromMenu(() => terminalStore.askAgent(kind, menu.node.isDirectory ? menu.node.path : dirnameOf(menu.node.path)))}
           >
             <ListItemIcon>
-              <AutoAwesome fontSize="small" sx={{ color: '#d97757' }} />
+              <AgentIcon kind={kind} size={20} />
             </ListItemIcon>
-            <ListItemText>{t('claude.openHere')}</ListItemText>
+            <ListItemText>{t('claude.openHere', { name: AGENTS[kind].name })}</ListItemText>
           </MuiMenuItem>
-        )}
+        ))}
         {singleFile && (
           <MuiMenuItem onClick={() => runFromMenu(() => onRenameRequest?.(singleFile.path))}>
             <ListItemIcon>

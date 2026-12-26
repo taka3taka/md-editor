@@ -7,8 +7,9 @@ import { storeApi } from '../api/storeApi';
 import { Tab } from '../types/tab';
 import { FolderTreeDisplayMode } from '../types/folderTree';
 import { formatKeyboardShortcut } from '../utils/platform';
-import { AutoAwesome, TerminalOutlined } from '@mui/icons-material';
-import { CLAUDE_COLOR, terminalStore, useTerminalState } from '../utils/terminalStore';
+import { TerminalOutlined } from '@mui/icons-material';
+import AgentMenuButton from './AgentMenu';
+import { terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
@@ -159,16 +160,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           </IconButton>
         </Tooltip>
 
-        <Tooltip title={t('claude.title')}>
-          <IconButton
-            color="inherit"
-            aria-label={t('claude.title')}
-            onClick={() => terminalStore.askClaude()}
-            sx={{ mr: 0.5 }}
-          >
-            <AutoAwesome sx={{ color: CLAUDE_COLOR }} />
-          </IconButton>
-        </Tooltip>
+        <Box sx={{ mr: 0.5 }}><AgentMenuButton /></Box>
 
         <Tooltip title={t('outline.toggleOutline')}>
           <IconButton

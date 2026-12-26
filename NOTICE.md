@@ -10,6 +10,7 @@ Bokuchi は MIT License です。著作権表示と条文は LICENSE（インス
 - 関連付けは .md / .markdown のみ
 - テキストファイル全般の編集と、HTMLのプレビューを追加
 - ターミナルを追加（xterm.js、portable-pty。いずれもMITライセンス）
+- Claude Code、Codex、Gemini（Antigravity CLI）用のターミナルを追加。会話の一覧を読むためにrusqlite（MITライセンス）を使用
 - Shift_JISの読み書きを追加。UTF-8でもShift_JISでもないファイルは開かない
 - Windows のパスで相対画像が表示されない不具合を修正
 - 初期設定を日本語表示、Mermaid 有効に変更
