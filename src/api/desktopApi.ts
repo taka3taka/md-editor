@@ -330,11 +330,11 @@ export const desktopApi = {
   },
 
   // Export settings file
-  async exportSettingsFile(settingsJson: string): Promise<SaveResponse> {
+  async exportSettingsFile(settingsJson: string, fileName = 'bokuchi-settings.json'): Promise<SaveResponse> {
     try {
 
       const selected = await save({
-        defaultPath: 'bokuchi-settings.json',
+        defaultPath: fileName,
         filters: [
           {
             name: 'JSON Files',

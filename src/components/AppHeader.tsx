@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AppBar, Box, Toolbar, Divider, IconButton, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowUp } from '@mui/icons-material';
+import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Search, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowUp } from '@mui/icons-material';
 
 import { RecentFile } from '../types/recentFiles';
 import { storeApi } from '../api/storeApi';
@@ -10,6 +10,8 @@ import { formatKeyboardShortcut } from '../utils/platform';
 import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
+import { requestSearch } from '../utils/editorSearch';
+import { getFileKind } from '../utils/fileTypes';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import { reachesHeader, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
@@ -51,7 +53,7 @@ interface AppHeaderProps {
 }
 
 /** The part of the header above the file view has too little room for the tabs and all buttons. */
-const NARROW = '@container (max-width: 460px)';
+const NARROW = '@container (max-width: 520px)';
 
 const VIEW_MODES = [
   { mode: 'split', label: 'buttons.splitView', Icon: VerticalSplitOutlined },
@@ -106,6 +108,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   t,
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
+  // Plain text has no preview, so it is always shown in the editor
+  const editorShown = Boolean(activeTab) && (viewMode !== 'preview' || getFileKind(activeTab?.filePath) === 'text');
   const [fileMenu, setFileMenu] = useState<HTMLElement | null>(null);
   const closeMenu = () => setFileMenu(null);
   // Pinned tabs stay open, so they do not count as closable
@@ -226,6 +230,13 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               <Box sx={{ display: 'none', [NARROW]: { display: 'block' } }}>
                 <ViewModeButton viewMode={viewMode} onChange={onViewModeChange} t={t} />
               </Box>
+              <Tooltip title={`${t('search.open')} (${formatKeyboardShortcut('F')})`}>
+                <span>
+                  <IconButton color="inherit" aria-label={t('search.open')} disabled={!editorShown} onClick={requestSearch}>
+                    <Search />
+                  </IconButton>
+                </span>
+              </Tooltip>
               <Tooltip title={t('outline.toggleOutline')}>
                 <IconButton
                   color="inherit"

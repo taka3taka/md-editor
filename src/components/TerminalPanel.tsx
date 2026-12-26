@@ -10,6 +10,7 @@ import AgentLaunchDialog from './AgentLaunchDialog';
 import AgentMenuButton, { AgentIcon } from './AgentMenu';
 import Spinner from './Spinner';
 import TerminalCloseDialog from './TerminalCloseDialog';
+import TerminalImportDialog from './TerminalImportDialog';
 import { AGENTS } from '../utils/agents';
 import { SPLITS, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
@@ -371,11 +372,12 @@ const TerminalPanel: React.FC<{
     </Box>
   );
 
-  if (!hasTabs) return <AgentLaunchDialog />;
+  if (!hasTabs) return <><AgentLaunchDialog /><TerminalImportDialog /></>;
 
   return (
     <>
     <AgentLaunchDialog />
+    <TerminalImportDialog />
     <TerminalCloseDialog
       terminal={closingTab ? {
         name: tabName(closingTab, shellName, activity[closingTab.key]?.title),

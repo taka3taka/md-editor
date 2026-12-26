@@ -221,7 +221,7 @@ const SortableTab: React.FC<{
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                   whiteSpace: 'nowrap',
-                  fontSize: '0.875rem',
+                  fontSize: '0.75rem',
                   minWidth: 0,
                 }}
               >
@@ -650,7 +650,7 @@ const TabBar: React.FC<TabBarProps> = ({
                   minHeight: tabHeight,
                   padding: '0 8px',
                   textTransform: 'none',
-                  fontSize: '0.875rem',
+                  fontSize: '0.75rem',
                   minWidth: 120,
                   maxWidth: 250,
                   borderRight: '1px solid',

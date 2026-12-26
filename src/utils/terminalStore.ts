@@ -61,6 +61,7 @@ const readJson = <T,>(key: string, fallback: T): T => {
 };
 
 export const loadAgentOptions = (kind: AgentKind = 'claude'): AgentOptions => ({ ...NO_OPTIONS, ...readJson(optionsKey(kind), {}) });
+export const hasAgentOptions = (kind: AgentKind) => localStorage.getItem(optionsKey(kind)) !== null;
 export const saveAgentOptions = (kind: AgentKind, options: AgentOptions) => localStorage.setItem(optionsKey(kind), JSON.stringify(options));
 
 /** The settings of an open terminal. Ones saved by an older version lack the newer settings. */
@@ -77,8 +78,10 @@ export const needsRestart = (tab: TerminalTab, options: AgentOptions) => {
 export const loadProjects = () => readJson<string[]>(PROJECTS_KEY, []);
 export const deleteProject = (name: string) =>
   localStorage.setItem(PROJECTS_KEY, JSON.stringify(loadProjects().filter((project) => project !== name)));
-const rememberProject = (name: string) => {
-  if (name) localStorage.setItem(PROJECTS_KEY, JSON.stringify([name, ...loadProjects().filter((project) => project !== name)]));
+/** The project used last comes first, or last of all when it is only `known`. */
+export const rememberProject = (name: string, known = false) => {
+  const others = loadProjects().filter((project) => project !== name);
+  if (name) localStorage.setItem(PROJECTS_KEY, JSON.stringify(known ? [...others, name] : [name, ...others]));
 };
 
 export type TerminalPosition = 'bottom' | 'right';
@@ -108,6 +111,8 @@ export interface TerminalState {
   folded: string[];
   /** Open while the settings of a new agent terminal, or of the open one in `tab`, are being chosen. */
   agentDialog: { kind: AgentKind; cwd?: string; tab?: TerminalTab } | null;
+  /** The content of a file with terminals to choose from, or why it could not be read or written. */
+  transfer: { content?: string; error?: string } | null;
 }
 
 const POSITION_KEY = 'mdviewer.terminalPosition';
@@ -140,6 +145,7 @@ export const initialState = (): TerminalState => {
     folded: readJson<string[]>(FOLDED_KEY, []),
     activity: {},
     agentDialog: null,
+    transfer: null,
   };
 };
 let state: TerminalState = initialState();
@@ -207,6 +213,9 @@ export const terminalStore = {
       folded: unfoldFor(next),
     });
   },
+  setTransfer(transfer: TerminalState['transfer']) {
+    set({ ...state, transfer });
+  },
   closeAgentDialog() {
     set({ ...state, agentDialog: null });
   },
@@ -269,7 +278,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {} });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null });
   },
 };
 

@@ -642,6 +642,7 @@
     "noTableDetected": "クリップボードデータにテーブルが検出されませんでした"
   },
   "search": {
+    "open": "検索",
     "searchAllTabs": "すべてのタブを検索"
   },
   "tabs": {
@@ -761,6 +762,20 @@
     "unpin": "サイドバーの固定を解除"
   },
   "terminal": {
+    "transfer": "ターミナルの一覧",
+    "export": "一覧をファイルに書き出す",
+    "import": "一覧をファイルから読み込む",
+    "importTitle": "読み込むターミナルを選ぶ",
+    "importHelp": "選んだものを今の一覧に加えて起動します。会話の記録がこのパソコンにあれば続きから、なければ新しい会話で始まります。追加の引数や指示文は、心当たりのあるものか確かめてください。",
+    "importEmpty": "このファイルにターミナルはありません。",
+    "importStart": "{{count}}件を起動",
+    "importSettingsOnly": "プロジェクト名と初期値だけ読み込む",
+    "importInvalid": "このアプリで書き出したターミナルの一覧ではないため、読み込めません。",
+    "import_open": "すでに開いています",
+    "import_noFolder": "開始フォルダがこのパソコンにありません",
+    "import_addDirs": "追加フォルダ",
+    "import_extraArgs": "追加の引数",
+    "import_systemPrompt": "追加の指示文",
     "startDir": "開始フォルダ",
     "addedDir": "追加フォルダ",
     "closeConfirm": "「{{name}}」を終了しますか",

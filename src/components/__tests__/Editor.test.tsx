@@ -38,6 +38,7 @@ vi.mock('../../utils/tableConverter', async () =>
 vi.mock('@monaco-editor/react', async () =>
   (await import('./helpers/monacoTestHarness')).monacoEditorReactMock());
 
+import { requestSearch } from '../../utils/editorSearch';
 import MarkdownEditor from '../Editor';
 import {
   captured,
@@ -73,11 +74,10 @@ describe('MarkdownEditor', () => {
 
   describe('rendering', () => {
     // T-ED-01: renders editor area with toolbar
-    it('T-ED-01: renders editor with toolbar and search button', () => {
+    it('T-ED-01: renders editor with toolbar', () => {
       render(<MarkdownEditor {...defaultProps()} />);
       expect(screen.getByTestId('markdown-toolbar')).toBeInTheDocument();
       expect(screen.getByTestId('monaco-editor')).toBeInTheDocument();
-      expect(screen.getByText('Editor')).toBeInTheDocument();
     });
 
     // T-ED-02: fileNotFound shows error instead of editor
@@ -168,11 +168,9 @@ describe('MarkdownEditor', () => {
     });
 
     // T-ED-09: search button opens panel
-    it('T-ED-09: clicking search button opens search panel', () => {
+    it('T-ED-09: the search button in the header opens the search panel', () => {
       render(<MarkdownEditor {...defaultProps()} />);
-      // The search icon button (the one with Search icon)
-      const searchButton = screen.getByRole('button', { name: /search/i });
-      fireEvent.click(searchButton);
+      act(() => requestSearch());
       expect(screen.getByTestId('search-panel')).toBeInTheDocument();
       // Single-tab mode (not all tabs)
       expect(screen.getByTestId('search-panel').dataset.allTabs).toBe('false');
@@ -181,7 +179,7 @@ describe('MarkdownEditor', () => {
     // T-ED-10: closing search panel hides it
     it('T-ED-10: closing search panel removes it from DOM', () => {
       render(<MarkdownEditor {...defaultProps()} />);
-      fireEvent.click(screen.getByRole('button', { name: /search/i }));
+      act(() => requestSearch());
       expect(screen.getByTestId('search-panel')).toBeInTheDocument();
       fireEvent.click(screen.getByTestId('close-search'));
       expect(screen.queryByTestId('search-panel')).not.toBeInTheDocument();

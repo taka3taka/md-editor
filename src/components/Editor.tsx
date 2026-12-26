@@ -2,9 +2,9 @@ import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { getEditorLanguage } from '../utils/fileTypes';
 import Editor, { OnMount } from '@monaco-editor/react';
 import type { editor } from 'monaco-editor';
-import { Box, Typography, IconButton, Tooltip } from '@mui/material';
-import { Search } from '@mui/icons-material';
+import { Box, Typography } from '@mui/material';
 import SearchReplacePanel from './SearchReplacePanel';
+import { onSearchRequest } from '../utils/editorSearch';
 import { useTranslation } from 'react-i18next';
 import { TableConversionDialog } from './TableConversionDialog';
 import MarkdownToolbar from './MarkdownToolbar';
@@ -122,6 +122,11 @@ const MarkdownEditor: React.FC<EditorProps> = ({
   // so a second Ctrl+F while the panel is already showing would otherwise be a
   // no-op and leave focus in Monaco (Esc then cannot close the panel either).
   const [searchFocusRequest, setSearchFocusRequest] = useState(0);
+  useEffect(() => onSearchRequest(() => {
+    setSearchAllTabsDefault(false);
+    setSearchOpen(true);
+    setSearchFocusRequest((n) => n + 1);
+  }), []);
   const [searchPanelHeight, setSearchPanelHeight] = useState(0);
   const [isImageDragOver, setIsImageDragOver] = useState(false);
   const [tableConversionDialog, setTableConversionDialog] = useState<{
@@ -736,19 +741,6 @@ const MarkdownEditor: React.FC<EditorProps> = ({
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="subtitle2" color="text.secondary">
-          Editor
-        </Typography>
-        <Box>
-          <Tooltip title="Search (Ctrl+F / Ctrl+Shift+F)">
-            <IconButton size="small" onClick={() => { setSearchAllTabsDefault(false); setSearchOpen(true); setSearchFocusRequest((n) => n + 1); }}>
-              <Search />
-            </IconButton>
-          </Tooltip>
-        </Box>
-      </Box>
-
       {showFormattingBar && isMarkdown && <MarkdownToolbar editorRef={editorRef} />}
 
       <Box sx={{ flex: 1, position: 'relative', overflow: 'hidden' }}>

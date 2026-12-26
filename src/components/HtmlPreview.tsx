@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Box, Typography } from '@mui/material';
+import { Box } from '@mui/material';
 import { desktopApi } from '../api/desktopApi';
 import { inlineHtmlAssets } from '../utils/htmlAssets';
 
@@ -45,11 +45,6 @@ const HtmlPreview: React.FC<HtmlPreviewProps> = ({ content, filePath, zoomLevel 
 
   return (
   <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-    <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider', display: 'flex', alignItems: 'center', minHeight: 47, boxSizing: 'border-box' }}>
-      <Typography variant="subtitle2" color="text.secondary">
-        Preview
-      </Typography>
-    </Box>
     <Box sx={{ flex: 1, overflow: 'hidden', backgroundColor: '#ffffff' }}>
       <iframe
         title="HTML preview"

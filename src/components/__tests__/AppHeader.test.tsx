@@ -22,6 +22,7 @@ vi.mock('../../utils/platform', () => ({
     withShift ? `Ctrl+Shift+${key}` : `Ctrl+${key}`,
 }));
 
+import { onSearchRequest } from '../../utils/editorSearch';
 import AppHeader from '../AppHeader';
 import { storeApi } from '../../api/storeApi';
 import { terminalStore } from '../../utils/terminalStore';
@@ -148,6 +149,19 @@ describe('AppHeader', () => {
     expect(outlineBtn).not.toBeNull();
     fireEvent.click(outlineBtn!);
     expect(props.onOutlineToggle).toHaveBeenCalledTimes(1);
+  });
+
+  it('opens the search only where there is an editor to search in', () => {
+    const listener = vi.fn();
+    const stop = onSearchRequest(listener);
+    const { rerender } = render(<AppHeader {...props} activeTab={props.tabs[0]} viewMode="editor" />);
+    fireEvent.click(screen.getByLabelText('search.open'));
+    expect(listener).toHaveBeenCalledTimes(1);
+    rerender(<AppHeader {...props} activeTab={{ ...props.tabs[0], filePath: '/a.md' }} viewMode="preview" />);
+    expect(screen.getByLabelText('search.open')).toBeDisabled();
+    rerender(<AppHeader {...props} activeTab={null} viewMode="editor" />);
+    expect(screen.getByLabelText('search.open')).toBeDisabled();
+    stop();
   });
 
   // T-AH-08: save-related menu items are disabled when there is no active tab

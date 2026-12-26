@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { Box, Typography, IconButton, Tooltip, Snackbar, Alert, Menu, MenuItem, ListItemIcon, ListItemText, CircularProgress } from '@mui/material';
+import { Box, IconButton, Tooltip, Snackbar, Alert, Menu, MenuItem, ListItemIcon, ListItemText, CircularProgress } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
+import { PREVIEW_BAR_SX } from '../constants/layout';
 import { useTranslation } from 'react-i18next';
 import { Download, GridOn, Description, PictureAsPdf, Check, FormatTextdirectionLToR, FormatTextdirectionRToL } from '@mui/icons-material';
 import 'highlight.js/styles/github.css';
@@ -151,10 +152,7 @@ const MarkdownPreview: React.FC<PreviewProps> = ({ content, darkMode, theme, glo
 
   return (
     <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
-      <Box sx={{ p: 1, borderBottom: 1, borderColor: 'divider', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Typography variant="subtitle2" color="text.secondary">
-          Preview
-        </Typography>
+      <Box data-testid="preview-bar" sx={PREVIEW_BAR_SX}>
         <Box sx={{ display: 'flex', alignItems: 'center' }}>
           <Tooltip title={t('preview.textDirection', 'Text Direction')}>
             <IconButton size="small" onClick={(e) => setDirectionMenuAnchor(e.currentTarget)}>

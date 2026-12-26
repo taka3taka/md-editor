@@ -36,3 +36,18 @@ export const HEADER_HEIGHT_PX = 36;
 
 /** Room for the window buttons of macOS, at the left of whatever reaches the top of the window. */
 export const WINDOW_BUTTONS_PX = 82;
+
+/** The narrow bar with the buttons of a preview. */
+export const PREVIEW_BAR_SX = {
+  display: 'flex',
+  justifyContent: 'flex-end',
+  alignItems: 'center',
+  flexShrink: 0,
+  height: 28,
+  boxSizing: 'border-box',
+  px: 1,
+  borderBottom: 1,
+  borderColor: 'divider',
+  '& .MuiIconButton-root': { p: 0.5 },
+  '& .MuiSvgIcon-root': { fontSize: 18 },
+} as const;

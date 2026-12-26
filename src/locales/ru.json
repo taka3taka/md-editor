@@ -619,6 +619,7 @@
     "noTableDetected": "В данных буфера обмена таблица не обнаружена"
   },
   "search": {
+    "open": "Поиск",
     "searchAllTabs": "Искать во всех вкладках"
   },
   "tabs": {
@@ -720,6 +721,20 @@
     "unpin": "Открепить боковую панель"
   },
   "terminal": {
+    "transfer": "Terminal list",
+    "export": "Save the list to a file",
+    "import": "Load the list from a file",
+    "importTitle": "Choose the terminals to load",
+    "importHelp": "The chosen ones are started next to the open ones. Each continues its conversation if this computer has it, and starts a new one otherwise. Make sure you recognize any extra arguments and instructions.",
+    "importEmpty": "There are no terminals in this file.",
+    "importStart": "Start {{count}}",
+    "importSettingsOnly": "Load only projects and defaults",
+    "importInvalid": "This is not a terminal list saved by this app.",
+    "import_open": "Already open",
+    "import_noFolder": "The start folder is not on this computer",
+    "import_addDirs": "Added folders",
+    "import_extraArgs": "Extra arguments",
+    "import_systemPrompt": "Extra instructions",
     "startDir": "Start folder",
     "addedDir": "Added folder",
     "closeConfirm": "Close “{{name}}”?",
