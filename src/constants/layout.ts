@@ -33,3 +33,6 @@ export const LAYOUT_SETTLE_DELAY_MS = 50;
 
 /** Height of the header, which also is the title bar on macOS. */
 export const HEADER_HEIGHT_PX = 36;
+
+/** Room for the window buttons of macOS, at the left of whatever reaches the top of the window. */
+export const WINDOW_BUTTONS_PX = 82;

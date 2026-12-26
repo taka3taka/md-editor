@@ -1,9 +1,18 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
     t: (key: string) => key,
+  }),
+}));
+
+const system = vi.hoisted(() => ({ fullscreen: false, resized: () => {} }));
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({
+    isFullscreen: () => Promise.resolve(system.fullscreen),
+    onResized: (listener: () => void) => { system.resized = listener; return Promise.resolve(() => {}); },
   }),
 }));
 
@@ -282,5 +291,16 @@ describe('Settings', () => {
     expect(screen.getByText('settings.advanced.enableMermaid')).toBeInTheDocument();
     // Default (appearance) tab content is not shown
     expect(screen.queryByText('settings.appearance.themeDescription')).not.toBeInTheDocument();
+  });
+
+  it('keeps its title clear of the window buttons of macOS, except in full screen', async () => {
+    vi.spyOn(window.navigator, 'userAgent', 'get').mockReturnValue('Macintosh');
+    render(<Settings {...defaultProps()} />);
+    const header = screen.getByText('settings.title').closest('[data-tauri-drag-region]');
+    await waitFor(() => expect(header).toHaveStyle({ paddingLeft: '82px' }));
+    system.fullscreen = true;
+    act(() => system.resized());
+    await waitFor(() => expect(header).not.toHaveStyle({ paddingLeft: '82px' }));
+    system.fullscreen = false;
   });
 });

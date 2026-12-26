@@ -3,6 +3,7 @@ import { ThemeProvider } from '@mui/material/styles';
 import { CssBaseline, Box, Typography } from '@mui/material';
 
 import AppHeader from './components/AppHeader';
+import TitleBarSpace from './components/TitleBarSpace';
 import AppContent from './components/AppContent';
 import AppDialogs from './components/AppDialogs';
 import StarPromptCard from './components/StarPromptCard';
@@ -33,7 +34,6 @@ function AppDesktop() {
     settingsFocusTarget,
     helpOpen,
     recentFilesOpen,
-    fileMenuAnchor,
     snackbar,
     globalVariables,
     tabLayout,
@@ -94,8 +94,6 @@ function AppDesktop() {
     handleRecentFilesClose,
     handleThemeChange,
     handleAppSettingsChange,
-    handleFileMenuOpen,
-    handleFileMenuClose,
     handleCloseSnackbar,
     setSnackbar,
     handleOpenFile,
@@ -185,8 +183,9 @@ function AppDesktop() {
   const { exitVisible: rinExitVisible } = useRinExitButton(rinActive, exitRin);
   // 臨 editor width: false = 1000px centered, true = full width (session-only).
   const [rinFullWidth, setRinFullWidth] = useState(false);
-  // The tabs lie in the header, which is also the title bar on macOS
+  // The tabs and the heading of the terminal lie in the header, which is also the title bar on macOS
   const [tabSlot, setTabSlot] = useState<HTMLElement | null>(null);
+  const [terminalSlot, setTerminalSlot] = useState<HTMLElement | null>(null);
 
   // Whether the outline is currently showing — drives the header button's lit/dimmed
   // state. `outlineEnabled` is the master switch in the settings.
@@ -272,32 +271,34 @@ function AppDesktop() {
         {!rinActive && (
           <AppHeader
             viewMode={viewMode}
-            fileMenuAnchor={fileMenuAnchor}
+            tabs={tabs}
             activeTab={activeTab}
             outlineActive={outlineActive}
             folderTreePanelOpen={folderTreePanelOpen}
             folderTreeDisplayMode={appSettings.interface.folderTreeDisplayMode}
             rinActive={rinActive}
             tabSlotRef={setTabSlot}
+            terminalSlotRef={setTerminalSlot}
             leftWidth={tabLayout === 'horizontal' && folderTreePanelOpen && appSettings.interface.folderTreeDisplayMode === 'persistent' ? tabSidebarWidth : 0}
             onViewModeChange={setViewMode}
             onRinToggle={toggleRin}
-            onFileMenuOpen={handleFileMenuOpen}
-            onFileMenuClose={handleFileMenuClose}
+            onCloseAllTabs={handleCloseAllTabs}
+            onCloseSavedTabs={handleCloseSavedTabs}
             onNewTab={handleNewTab}
             onOpenFile={handleOpenFile}
             onOpenFolder={handleOpenFolder}
             onSaveFile={handleSaveFile}
             onSaveFileAs={handleSaveFileAs}
             onSaveWithVariables={handleSaveWithVariables}
-            onSettingsOpen={handleSettingsOpen}
-            onHelpOpen={handleHelpOpen}
             onRecentFileSelect={handleRecentFileSelect}
             onOutlineToggle={handleOutlineToggle}
             onFolderTreeToggle={() => setFolderTreePanelOpen(prev => !prev)}
             t={translate}
           />
         )}
+
+        {/* The focus mode has no header */}
+        {rinActive && <TitleBarSpace />}
 
         <AppContent
           tabLayout={tabLayout}
@@ -308,6 +309,7 @@ function AppDesktop() {
           onTabSidebarWidthChange={setTabSidebarWidth}
           rinActive={rinActive}
           tabSlot={rinActive ? null : tabSlot}
+          terminalSlot={rinActive ? null : terminalSlot}
           rinFullWidth={rinFullWidth}
           tabs={tabs}
           activeTabId={activeTabId}
@@ -370,7 +372,6 @@ function AppDesktop() {
           onCloseOtherTabs={handleCloseOtherTabs}
           onCloseTabsToRight={handleCloseTabsToRight}
           onCloseAllTabs={handleCloseAllTabs}
-          onCloseSavedTabs={handleCloseSavedTabs}
           tabCloseButtonPosition={appSettings.interface.tabCloseButtonPosition}
           tabNewButtonPosition={appSettings.interface.tabNewButtonPosition}
           onTabChange={handleTabChange}
@@ -501,6 +502,8 @@ function AppDesktop() {
           canZoomOut={canZoomOut}
           as400Unlocked={as400Unlocked}
           isLateNight={isLateNight}
+          onSettingsOpen={handleSettingsOpen}
+          onHelpOpen={handleHelpOpen}
           saveStatusMessage={saveStatusMessage}
         />
       )}

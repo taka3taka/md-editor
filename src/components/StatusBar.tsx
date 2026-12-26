@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Box, Typography, Menu, MenuItem, IconButton, Tooltip, Divider } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { ZoomIn, ZoomOut, RestartAlt, WrapText, Save } from '@mui/icons-material';
+import { ZoomIn, ZoomOut, RestartAlt, WrapText, Save, SettingsOutlined, HelpOutline } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { ThemeId, getVisibleThemes } from '../themes';
+import { formatKeyboardShortcut } from '../utils/platform';
 import { CustomTheme, isCustomThemeId } from '../themes/customTheme';
 
 interface StatusBarProps {
@@ -30,6 +31,9 @@ interface StatusBarProps {
   as400Unlocked?: boolean;
   isLateNight?: boolean;
   saveStatusMessage?: string | null;
+  // What concerns the whole app rather than one of its panels
+  onSettingsOpen?: () => void;
+  onHelpOpen?: () => void;
 }
 
 const StatusBar: React.FC<StatusBarProps> = ({
@@ -54,12 +58,15 @@ const StatusBar: React.FC<StatusBarProps> = ({
   canZoomOut,
   as400Unlocked,
   isLateNight,
-  saveStatusMessage
+  saveStatusMessage,
+  onSettingsOpen,
+  onHelpOpen
 }) => {
   const { t } = useTranslation();
   const muiTheme = useTheme();
   const { palette } = muiTheme;
   const [themeMenuAnchor, setThemeMenuAnchor] = useState<null | HTMLElement>(null);
+  const [appMenu, setAppMenu] = useState<null | HTMLElement>(null);
   const visibleThemes = getVisibleThemes(as400Unlocked ? ['as400'] : []);
 
   const handleThemeMenuOpen = (event: React.MouseEvent<HTMLElement>) => {
@@ -94,7 +101,8 @@ const StatusBar: React.FC<StatusBarProps> = ({
         borderColor: palette.divider,
         display: 'flex',
         alignItems: 'center',
-        px: 2,
+        pl: 2,
+        pr: 1,
         fontSize: '12px',
         color: palette.text.secondary,
         fontFamily: 'monospace'
@@ -337,6 +345,36 @@ const StatusBar: React.FC<StatusBarProps> = ({
               {customOption.name}
             </MenuItem>
           ))}
+        </Menu>
+
+        {onSettingsOpen && (
+          <Tooltip title={t('buttons.settings')} placement="top">
+            <IconButton size="small" aria-label={t('buttons.settings')} aria-haspopup="menu" onClick={(e) => setAppMenu(e.currentTarget)} sx={{ color: 'inherit', padding: '2px' }}>
+              <SettingsOutlined sx={{ fontSize: '16px' }} />
+            </IconButton>
+          </Tooltip>
+        )}
+        <Menu
+          anchorEl={appMenu}
+          open={Boolean(appMenu)}
+          onClose={() => setAppMenu(null)}
+          anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+          transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        >
+          <MenuItem onClick={() => { onSettingsOpen?.(); setAppMenu(null); }}>
+            <SettingsOutlined sx={{ mr: 1 }} />
+            {t('buttons.settings')}
+            <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
+              {formatKeyboardShortcut(',')}
+            </span>
+          </MenuItem>
+          <MenuItem onClick={() => { onHelpOpen?.(); setAppMenu(null); }}>
+            <HelpOutline sx={{ mr: 1 }} />
+            {t('help.title')}
+            <span style={{ marginLeft: 'auto', paddingLeft: 16, fontSize: '0.6875rem', opacity: 0.7 }}>
+              F1
+            </span>
+          </MenuItem>
         </Menu>
       </Box>
     </Box>

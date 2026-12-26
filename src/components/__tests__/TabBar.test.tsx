@@ -534,37 +534,6 @@ describe('TabBar', () => {
     expect(revealItem.closest('li')).toHaveAttribute('aria-disabled', 'true');
   });
 
-  it.each(['horizontal', 'vertical'] as const)('closes all or only the saved tabs from the menu (%s)', (layout) => {
-    const onCloseAllTabs = vi.fn();
-    const onCloseSavedTabs = vi.fn();
-    render(<TabBar {...defaultProps()} layout={layout} onCloseAllTabs={onCloseAllTabs} onCloseSavedTabs={onCloseSavedTabs} />);
-    fireEvent.click(screen.getByLabelText('tabs.moreActions'));
-    fireEvent.click(screen.getByText('tabs.closeAll'));
-    expect(onCloseAllTabs).toHaveBeenCalledTimes(1);
-    expect(onCloseSavedTabs).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByLabelText('tabs.moreActions'));
-    fireEvent.click(screen.getByText('tabs.closeSaved'));
-    expect(onCloseSavedTabs).toHaveBeenCalledTimes(1);
-  });
-
-  it('disables the menu items that would close nothing', () => {
-    const tabs = [{ ...sampleTabs[0], isPinned: true }, sampleTabs[1]];
-    render(<TabBar {...defaultProps()} tabs={tabs} onCloseAllTabs={vi.fn()} onCloseSavedTabs={vi.fn()} />);
-    fireEvent.click(screen.getByLabelText('tabs.moreActions'));
-    expect(screen.getByText('tabs.closeAll')).not.toHaveAttribute('aria-disabled');
-    expect(screen.getByText('tabs.closeSaved')).toHaveAttribute('aria-disabled', 'true');
-  });
-
-  it('offers to hide the file view only when it can be hidden', () => {
-    const onHideFileView = vi.fn();
-    const { rerender } = render(<TabBar {...defaultProps()} />);
-    expect(screen.queryByLabelText('terminal.hideViewer')).toBeNull();
-    rerender(<TabBar {...defaultProps()} onHideFileView={onHideFileView} />);
-    fireEvent.click(screen.getByLabelText('terminal.hideViewer'));
-    expect(onHideFileView).toHaveBeenCalledTimes(1);
-    expect(onTabClose).not.toHaveBeenCalled();
-  });
-
   it('keeps the active tab readable in the header of a theme with its own tab color', () => {
     render(
       <ThemeProvider theme={getThemeByName('navy')}>

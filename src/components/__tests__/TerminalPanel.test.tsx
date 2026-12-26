@@ -56,3 +56,24 @@ describe('TerminalPanel list width', () => {
     expect(localStorage.getItem(KEY)).toBe('80');
   });
 });
+
+describe('TerminalPanel heading', () => {
+  afterEach(() => { terminalStore.reset(); localStorage.clear(); });
+
+  it('lies in the header when the panel starts right below it', async () => {
+    terminalStore.reset();
+    terminalStore.open('/work');
+    const headerSlot = document.body.appendChild(document.createElement('div'));
+    await act(async () => { render(<TerminalPanel headerSlot={headerSlot} />); });
+    expect(headerSlot).toBeEmptyDOMElement();
+    act(() => terminalStore.setPosition('right'));
+    expect(headerSlot).toContainElement(screen.getByTestId('terminal-heading'));
+    // As wide as the panel below
+    expect(screen.getByTestId('terminal-heading')).toHaveStyle({ width: '480px' });
+    act(() => { terminalStore.setPosition('bottom'); terminalStore.setViewerHidden(true); });
+    expect(headerSlot).toContainElement(screen.getByTestId('terminal-heading'));
+    fireEvent.click(screen.getByLabelText('terminal.showViewer'));
+    expect(headerSlot).toBeEmptyDOMElement();
+    headerSlot.remove();
+  });
+});

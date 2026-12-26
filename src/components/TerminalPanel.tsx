@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, OpenInFull, CloseFullscreen, AccountTreeOutlined, EditOutlined } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -8,7 +9,7 @@ import { DEFAULT_TERMINAL } from '../utils/terminalTheme';
 import AgentLaunchDialog from './AgentLaunchDialog';
 import AgentMenuButton, { AgentIcon } from './AgentMenu';
 import { AGENTS } from '../utils/agents';
-import { SPLITS, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
+import { SPLITS, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
@@ -145,7 +146,11 @@ const TerminalList: React.FC<{ children: React.ReactNode }> = ({ children }) => 
  * Panel holding the terminals, below or to the right of the editor. Hiding it keeps the shells running;
  * closing a tab ends its shell.
  */
-const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
+const TerminalPanel: React.FC<{
+  hidden?: boolean;
+  /** Where the header has room for the heading; used when the panel starts right below it. */
+  headerSlot?: HTMLElement | null;
+}> = ({ hidden = false, headerSlot }) => {
   const colors = useColors();
   const { t } = useTranslation();
   const state = useTerminalState();
@@ -258,11 +263,73 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
     </Box>
   );
 
+  const inHeader = Boolean(headerSlot) && shown && reachesHeader(state);
+  const heading = (
+    <Box
+      data-testid="terminal-heading"
+      sx={{
+        display: 'flex', alignItems: 'center', px: 1, minWidth: 0,
+        ...(inHeader
+          // As wide as the panel below
+          ? { ...(viewerHidden ? { flex: 1 } : { width: size, boxSizing: 'border-box' }), borderLeft: '1px solid', borderColor: 'divider' }
+          : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }),
+      }}
+    >
+      <Box sx={{ flex: 1, minWidth: 0, fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        {t('terminal.title')}
+        {active?.cwd && <Box component="span" sx={{ ml: 1, opacity: 0.6 }}>{active.cwd}</Box>}
+      </Box>
+      <AgentMenuButton size="small" />
+      <Tooltip title={t('terminal.split')}>
+        <IconButton size="small" color="inherit" aria-label={t('terminal.split')} onClick={(e) => setSplitMenu(e.currentTarget)}>
+          <GridView fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      <Menu anchorEl={splitMenu} open={Boolean(splitMenu)} onClose={() => setSplitMenu(null)}>
+        {SPLITS.map((count) => (
+          <MenuItem key={count} dense selected={count === split} onClick={() => { setSplitMenu(null); terminalStore.setSplit(count); }}>
+            {count === 1 ? t('terminal.splitNone') : t('terminal.splitCount', { count })}
+          </MenuItem>
+        ))}
+      </Menu>
+      <GroupingButton groupBy={groupBy} />
+      <Tooltip title={t('terminal.new')}>
+        <IconButton size="small" color="inherit" onClick={() => terminalStore.open()}>
+          <Add fontSize="small" />
+        </IconButton>
+      </Tooltip>
+      {/* Hiding it is up to the button above the file view */}
+      {viewerHidden && (
+        <Tooltip title={t('terminal.showViewer')}>
+          <IconButton size="small" color="inherit" aria-label={t('terminal.showViewer')} onClick={() => terminalStore.setViewerHidden(false)}>
+            <CloseFullscreen sx={{ fontSize: 16 }} />
+          </IconButton>
+        </Tooltip>
+      )}
+      <Tooltip title={t(right ? 'terminal.moveBottom' : 'terminal.moveRight')}>
+        <IconButton
+          size="small"
+          color="inherit"
+          aria-label={t(right ? 'terminal.moveBottom' : 'terminal.moveRight')}
+          onClick={() => terminalStore.setPosition(right ? 'bottom' : 'right')}
+        >
+          {right ? <HorizontalSplit fontSize="small" /> : <VerticalSplit fontSize="small" />}
+        </IconButton>
+      </Tooltip>
+      <Tooltip title={t('terminal.hide')}>
+        <IconButton size="small" color="inherit" onClick={() => terminalStore.hide()}>
+          {right ? <KeyboardArrowRight fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
+        </IconButton>
+      </Tooltip>
+    </Box>
+  );
+
   if (!hasTabs) return <AgentLaunchDialog />;
 
   return (
     <>
     <AgentLaunchDialog />
+    {inHeader && headerSlot && createPortal(heading, headerSlot)}
     <Box
       ref={panelRef}
       className="terminal-panel"
@@ -288,57 +355,7 @@ const TerminalPanel: React.FC<{ hidden?: boolean }> = ({ hidden = false }) => {
         }}
       />
       <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0 }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', px: 1, borderBottom: `1px solid ${colors.line}`, minHeight: 28 }}>
-        <Box sx={{ flex: 1, minWidth: 0, fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          {t('terminal.title')}
-          {active?.cwd && <Box component="span" sx={{ ml: 1, opacity: 0.6 }}>{active.cwd}</Box>}
-        </Box>
-        <AgentMenuButton size="small" />
-        <Tooltip title={t('terminal.split')}>
-          <IconButton size="small" color="inherit" aria-label={t('terminal.split')} onClick={(e) => setSplitMenu(e.currentTarget)}>
-            <GridView fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Menu anchorEl={splitMenu} open={Boolean(splitMenu)} onClose={() => setSplitMenu(null)}>
-          {SPLITS.map((count) => (
-            <MenuItem key={count} dense selected={count === split} onClick={() => { setSplitMenu(null); terminalStore.setSplit(count); }}>
-              {count === 1 ? t('terminal.splitNone') : t('terminal.splitCount', { count })}
-            </MenuItem>
-          ))}
-        </Menu>
-        <GroupingButton groupBy={groupBy} />
-        <Tooltip title={t('terminal.new')}>
-          <IconButton size="small" color="inherit" onClick={() => terminalStore.open()}>
-            <Add fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={t(viewerHidden ? 'terminal.showViewer' : 'terminal.hideViewer')}>
-          <IconButton
-            size="small"
-            color="inherit"
-            aria-label={t(viewerHidden ? 'terminal.showViewer' : 'terminal.hideViewer')}
-            aria-pressed={viewerHidden}
-            onClick={() => terminalStore.setViewerHidden(!viewerHidden)}
-          >
-            {viewerHidden ? <CloseFullscreen sx={{ fontSize: 16 }} /> : <OpenInFull sx={{ fontSize: 16 }} />}
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={t(right ? 'terminal.moveBottom' : 'terminal.moveRight')}>
-          <IconButton
-            size="small"
-            color="inherit"
-            aria-label={t(right ? 'terminal.moveBottom' : 'terminal.moveRight')}
-            onClick={() => terminalStore.setPosition(right ? 'bottom' : 'right')}
-          >
-            {right ? <HorizontalSplit fontSize="small" /> : <VerticalSplit fontSize="small" />}
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={t('terminal.hide')}>
-          <IconButton size="small" color="inherit" onClick={() => terminalStore.hide()}>
-            {right ? <KeyboardArrowRight fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
-          </IconButton>
-        </Tooltip>
-      </Box>
+      {!inHeader && heading}
       <Box sx={{ flex: 1, display: 'flex', minHeight: 0 }}>
         {/* One cell per terminal. Splitting only restyles the cells, so the shells keep running. */}
         <Box

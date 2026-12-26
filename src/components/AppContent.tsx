@@ -16,6 +16,7 @@ import { useOutlineHeadings } from '../hooks/useOutlineHeadings';
 import { getFileKind } from '../utils/fileTypes';
 import HtmlPreview from './HtmlPreview';
 import TerminalPanel from './TerminalPanel';
+import TitleBarSpace from './TitleBarSpace';
 import { terminalStore, useTerminalState } from '../utils/terminalStore';
 import { dirnameOf } from '../utils/imagePathResolver';
 import { useResizableSidebar, useSidebarWidthDrag } from '../hooks/useResizableSidebar';
@@ -36,6 +37,8 @@ interface AppContentProps {
   rinActive: boolean;
   /** Where the header has room for the tabs; without it they are above the editor. */
   tabSlot?: HTMLElement | null;
+  /** The same for the heading of the terminal. */
+  terminalSlot?: HTMLElement | null;
   // 臨 editor width: false = 1000px centered, true = full width (minus the button gutter).
   rinFullWidth: boolean;
   tabs: Tab[];
@@ -108,7 +111,6 @@ interface AppContentProps {
   onCloseOtherTabs?: (tabId: string) => void;
   onCloseTabsToRight?: (tabId: string) => void;
   onCloseAllTabs?: () => void;
-  onCloseSavedTabs?: () => void;
   tabCloseButtonPosition?: 'left' | 'right';
   tabNewButtonPosition?: 'top' | 'bottom';
 
@@ -139,6 +141,7 @@ const AppContent: React.FC<AppContentProps> = ({
   onTabSidebarWidthChange,
   rinActive,
   tabSlot,
+  terminalSlot,
   rinFullWidth,
   tabs,
   activeTabId,
@@ -185,7 +188,6 @@ const AppContent: React.FC<AppContentProps> = ({
   onCloseOtherTabs,
   onCloseTabsToRight,
   onCloseAllTabs,
-  onCloseSavedTabs,
   tabCloseButtonPosition,
   tabNewButtonPosition,
   onTabChange,
@@ -215,7 +217,7 @@ const AppContent: React.FC<AppContentProps> = ({
   // Whether the auto-hide vertical sidebar overlay is currently slid in (hover).
   const [sidebarOverlayOpen, setSidebarOverlayOpen] = useState(false);
 
-  const { position: terminalPosition, visible: terminalVisible, viewerHidden: viewerPutAway } = useTerminalState();
+  const { position: terminalPosition, viewerHidden: viewerPutAway } = useTerminalState();
   const viewerHidden = viewerPutAway && !rinActive;
   const fileKind = getFileKind(activeTab?.filePath);
   // Plain text files have nothing to preview, so they always show the editor
@@ -381,12 +383,9 @@ const AppContent: React.FC<AppContentProps> = ({
       onCloseOtherTabs={onCloseOtherTabs}
       onCloseTabsToRight={onCloseTabsToRight}
       onCloseAllTabs={onCloseAllTabs}
-      onCloseSavedTabs={onCloseSavedTabs}
       closeButtonPosition={tabCloseButtonPosition}
       layout={tabLayout}
       inHeader={Boolean(tabSlot)}
-      onHideFileView={terminalVisible && !viewerHidden ? () => terminalStore.setViewerHidden(true) : undefined}
-      hideDirection={terminalPosition === 'right' ? 'left' : 'up'}
     />
   );
 
@@ -423,7 +422,6 @@ const AppContent: React.FC<AppContentProps> = ({
         onCloseOtherTabs={onCloseOtherTabs}
         onCloseTabsToRight={onCloseTabsToRight}
         onCloseAllTabs={onCloseAllTabs}
-        onCloseSavedTabs={onCloseSavedTabs}
         closeButtonPosition={tabCloseButtonPosition}
         newButtonPosition={tabNewButtonPosition}
         layout="vertical"
@@ -531,7 +529,6 @@ const AppContent: React.FC<AppContentProps> = ({
             onCloseOtherTabs={onCloseOtherTabs}
             onCloseTabsToRight={onCloseTabsToRight}
             onCloseAllTabs={onCloseAllTabs}
-            onCloseSavedTabs={onCloseSavedTabs}
             closeButtonPosition={tabCloseButtonPosition}
             newButtonPosition={tabNewButtonPosition}
             layout={tabLayout}
@@ -835,7 +832,7 @@ const AppContent: React.FC<AppContentProps> = ({
           )}
         </Box>
       </Box>
-        <TerminalPanel hidden={rinActive} />
+        <TerminalPanel hidden={rinActive} headerSlot={terminalSlot} />
       </Box>
 
       {/* Overlay folder tree drawer */}
@@ -847,30 +844,33 @@ const AppContent: React.FC<AppContentProps> = ({
           onClose={onFolderTreePanelClose}
           PaperProps={{ sx: { width: DRAWER_WIDTH_PX } }}
         >
-          <FolderTreePanel
-            rootFolderName={folderTreeRootFolderName}
-            tree={folderTree}
-            isLoading={folderTreeIsLoading}
-            activeFilePath={activeTab?.filePath}
-            onFileClick={(filePath) => {
-              openFromTree(filePath);
-              onFolderTreePanelClose();
-            }}
-            onToggleExpand={onFolderTreeToggleExpand}
-            onOpenFolder={onFolderTreeOpenFolder}
-            onCloseFolder={onFolderTreeCloseFolder}
-            onRefresh={onFolderTreeRefresh}
-            rootPath={folderTreeRootPath}
-            onToggleAll={onFolderTreeToggleAll}
-            onCreate={onFolderTreeCreate}
-            onClose={onFolderTreePanelClose}
-            width={DRAWER_WIDTH_PX}
-            onRenameRequest={onRenameRequest}
-            onRevealRequest={onRevealRequest}
-            onCopyPaths={onCopyPaths}
-            onDeleteRequest={onDeleteRequest}
-            onMovePaths={onMovePaths}
-          />
+          <TitleBarSpace />
+          <Box sx={{ flex: 1, minHeight: 0 }}>
+            <FolderTreePanel
+              rootFolderName={folderTreeRootFolderName}
+              tree={folderTree}
+              isLoading={folderTreeIsLoading}
+              activeFilePath={activeTab?.filePath}
+              onFileClick={(filePath) => {
+                openFromTree(filePath);
+                onFolderTreePanelClose();
+              }}
+              onToggleExpand={onFolderTreeToggleExpand}
+              onOpenFolder={onFolderTreeOpenFolder}
+              onCloseFolder={onFolderTreeCloseFolder}
+              onRefresh={onFolderTreeRefresh}
+              rootPath={folderTreeRootPath}
+              onToggleAll={onFolderTreeToggleAll}
+              onCreate={onFolderTreeCreate}
+              onClose={onFolderTreePanelClose}
+              width={DRAWER_WIDTH_PX}
+              onRenameRequest={onRenameRequest}
+              onRevealRequest={onRevealRequest}
+              onCopyPaths={onCopyPaths}
+              onDeleteRequest={onDeleteRequest}
+              onMovePaths={onMovePaths}
+            />
+          </Box>
         </Drawer>
       )}
     </Box>

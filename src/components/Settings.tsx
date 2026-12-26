@@ -38,6 +38,8 @@ import InterfaceTab from './settings/InterfaceTab';
 import VariablesTab from './settings/VariablesTab';
 import AdvancedTab from './settings/AdvancedTab';
 import { useSettingsActions, SNACKBAR_AUTO_HIDE_DURATION_MS } from './settings/useSettingsActions';
+import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
+import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
 
 /** How long a deep-linked setting stays highlighted after the dialog opens (ms). */
 const FOCUS_HIGHLIGHT_DURATION_MS = 2400;
@@ -121,6 +123,8 @@ const Settings: React.FC<SettingsProps> = ({
     }
   };
 
+  const overlayTitleBar = useOverlayTitleBar();
+
   return (
     <Dialog
       fullScreen
@@ -134,14 +138,17 @@ const Settings: React.FC<SettingsProps> = ({
       }}
     >
       <Box sx={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-        {/* Header */}
+        {/* Header. It covers the one of the app, so it takes over as the title bar on macOS. */}
         <Box
+          data-tauri-drag-region="deep"
           sx={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            px: 1.5,
-            minHeight: 40,
+            pl: overlayTitleBar ? `${WINDOW_BUTTONS_PX}px` : 1.5,
+            pr: 1.5,
+            minHeight: HEADER_HEIGHT_PX,
+            boxSizing: 'border-box',
             borderBottom: 1,
             borderColor: 'divider',
             bgcolor: 'background.paper',

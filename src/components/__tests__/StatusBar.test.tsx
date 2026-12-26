@@ -209,4 +209,16 @@ describe('StatusBar', () => {
     renderStatusBar({ theme: 'custom:missing', customThemes: [sampleCustomTheme] });
     expect(screen.getByText('Default')).toBeInTheDocument();
   });
+
+  it('opens the settings and the help from the gear', () => {
+    const onSettingsOpen = vi.fn();
+    const onHelpOpen = vi.fn();
+    renderStatusBar({ onSettingsOpen, onHelpOpen });
+    fireEvent.click(screen.getByLabelText('buttons.settings'));
+    fireEvent.click(screen.getByText('help.title'));
+    expect(onHelpOpen).toHaveBeenCalledTimes(1);
+    fireEvent.click(screen.getByLabelText('buttons.settings'));
+    fireEvent.click(screen.getByRole('menuitem', { name: /buttons\.settings/ }));
+    expect(onSettingsOpen).toHaveBeenCalledTimes(1);
+  });
 });

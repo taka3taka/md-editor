@@ -260,6 +260,10 @@ export const terminalStore = {
 
 export const useTerminalState = () => useSyncExternalStore(terminalStore.subscribe, terminalStore.get);
 
+/** Whether the terminal panel starts right below the header, which then holds its heading. */
+export const reachesHeader = ({ visible, position, viewerHidden }: TerminalState) =>
+  visible && (position === 'right' || viewerHidden);
+
 /**
  * The terminals on screen (the group of `split` holding the active one) and the
  * grid they fill. Wide areas get more columns, tall ones more rows.

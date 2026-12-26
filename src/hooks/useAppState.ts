@@ -1,7 +1,7 @@
 import { desktopApi } from '../api/desktopApi';
 import { baseName, isSameOrInside, joinPath, movablePaths } from '../utils/folderTreeUtils';
 import { storeApi } from '../api/storeApi';
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useTabsDesktop } from './useTabsDesktop';
 import { useZoom } from './useZoom';
@@ -40,7 +40,6 @@ export const useAppState = () => {
   const [settingsFocusTarget, setSettingsFocusTarget] = useState<SettingsFocusTarget | null>(null);
   const [helpOpen, setHelpOpen] = useState(false);
   const [recentFilesOpen, setRecentFilesOpen] = useState(false);
-  const [fileMenuAnchor, setFileMenuAnchor] = useState<null | HTMLElement>(null);
   const [snackbar, setSnackbar] = useState<{ open: boolean; message: string; severity: 'success' | 'error' | 'warning' }>({
     open: false,
     message: '',
@@ -517,8 +516,6 @@ export const useAppState = () => {
     }
   }, [folderTreeOpenFolder, appSettings, handleAppSettingsChange]);
 
-  const handleFileMenuOpen = (event: React.MouseEvent<HTMLElement>) => setFileMenuAnchor(event.currentTarget);
-  const handleFileMenuClose = () => setFileMenuAnchor(null);
   const handleCloseSnackbar = () => setSnackbar({ ...snackbar, open: false });
 
   const handleTabChange = (tabId: string) => {
@@ -630,7 +627,6 @@ export const useAppState = () => {
     settingsFocusTarget,
     helpOpen,
     recentFilesOpen,
-    fileMenuAnchor,
     snackbar,
     globalVariables,
     language,
@@ -717,8 +713,6 @@ export const useAppState = () => {
     handleLanguageChange,
     handleThemeChange,
     handleAppSettingsChange,
-    handleFileMenuOpen,
-    handleFileMenuClose,
     handleCloseSnackbar,
     handleOpenFile,
     handleSaveFile,

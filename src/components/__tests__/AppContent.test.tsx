@@ -19,9 +19,8 @@ vi.mock('../Preview', () => ({
 }));
 
 vi.mock('../TabBar', () => ({
-  default: ({ tabs, onHideFileView, onTabChange }: { tabs: { id: string; title: string }[]; onHideFileView?: () => void; onTabChange: (id: string) => void }) => (
+  default: ({ tabs, onTabChange }: { tabs: { id: string; title: string }[]; onTabChange: (id: string) => void }) => (
     <div data-testid="tab-bar">
-      {onHideFileView && <button onClick={onHideFileView}>hide</button>}
       {tabs.map((t) => <span key={t.id} onClick={() => onTabChange(t.id)}>{t.title}</span>)}
     </div>
   ),
@@ -263,28 +262,13 @@ describe('AppContent', () => {
     expect(screen.queryByTestId('sidebar-width-resize-handle')).toBeNull();
   });
 
-  it('hides the file view from its own button while a terminal is open', () => {
-    render(<AppContent {...createDefaultProps()} />);
-    expect(screen.queryByText('hide')).toBeNull();
-    act(() => terminalStore.open());
-    fireEvent.click(screen.getByText('hide'));
-    expect(screen.getByTestId('file-view')).not.toBeVisible();
-    // The button of the terminal brings it back
-    act(() => terminalStore.setViewerHidden(false));
-    expect(screen.getByTestId('file-view')).toBeVisible();
-    act(() => terminalStore.reset());
-  });
-
   it('puts the tabs in the header, where they outlast the file view', () => {
     const tabSlot = document.body.appendChild(document.createElement('div'));
     const props = { ...createDefaultProps(), tabSlot };
     render(<AppContent {...props} />);
     expect(tabSlot).toContainElement(screen.getByTestId('tab-bar'));
-    act(() => terminalStore.open());
-    fireEvent.click(screen.getByText('hide'));
+    act(() => { terminalStore.open(); terminalStore.setViewerHidden(true); });
     expect(screen.getByTestId('file-view')).not.toBeVisible();
-    // Hidden already, so there is nothing to hide any more
-    expect(screen.queryByText('hide')).toBeNull();
     fireEvent.click(screen.getByText('test.md'));
     expect(screen.getByTestId('file-view')).toBeVisible();
     expect(props.onTabChange).toHaveBeenCalledWith('tab1');
