@@ -1,7 +1,7 @@
 //! Launching Codex, and bringing its conversation back.
 //!
-//! Codex chooses the id of a conversation itself. It is told to show the id as
-//! the terminal title, which the terminal passes on. Long titles are cut, so
+//! Codex chooses the id of a conversation itself. It is told to show the id in
+//! the terminal title, with the name of the conversation, which the terminal passes on. Long titles are cut, so
 //! the rest of the id is looked up in the list Codex keeps.
 
 use std::path::{Path, PathBuf};
@@ -78,7 +78,7 @@ fn build_args(launch: &AgentLaunch, session: Option<&str>) -> Vec<String> {
         args.push("resume".to_string());
     }
     // The shared server would keep the settings of the terminal that started it
-    args.extend(["--no-daemon", "-c", "tui.terminal_title=[\"thread-id\"]"].map(String::from));
+    args.extend(["--no-daemon", "-c", "tui.terminal_title=[\"thread-id\",\"thread-title\"]"].map(String::from));
     args.extend(agent::flags(&[("--model", &launch.model)]));
     if !launch.effort.trim().is_empty() {
         args.extend(["-c".to_string(), format!("model_reasoning_effort={}", serde_json::json!(launch.effort.trim()))]);
@@ -124,7 +124,7 @@ mod tests {
 
     #[test]
     fn builds_arguments_from_the_settings() {
-        let title = "tui.terminal_title=[\"thread-id\"]";
+        let title = "tui.terminal_title=[\"thread-id\",\"thread-title\"]";
         let mut launch = AgentLaunch {
             model: "gpt-6-luna".into(),
             effort: "low".into(),

@@ -720,6 +720,11 @@
     "unpin": "사이드바 고정 해제"
   },
   "terminal": {
+    "closeConfirm": "Close “{{name}}”?",
+    "closeBusy": "It is still working. Closing stops that work.",
+    "closeAgent": "The conversation is kept. You can resume it later from the past conversations.",
+    "closeShell": "What is shown in it is lost.",
+    "busy": "처리 중",
     "toggle": "Toggle Terminal",
     "new": "New Terminal",
     "hide": "Hide Panel",

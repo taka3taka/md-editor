@@ -6,8 +6,9 @@ import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { WebglAddon } from '@xterm/addon-webgl';
 import '@xterm/xterm/css/xterm.css';
-import type { AgentSession } from '../utils/terminalStore';
+import type { AgentSession, TerminalActivity } from '../utils/terminalStore';
 import { AGENTS } from '../utils/agents';
+import { ActivityMeter, TICK_MS, busyFromTitle, nameFromTitle, sessionFromTitle } from '../utils/terminalActivity';
 import { getPlatform } from '../utils/platform';
 import { DEFAULT_TERMINAL, type TerminalColors } from '../utils/terminalTheme';
 
@@ -22,6 +23,7 @@ interface TerminalViewProps {
   onExit: () => void;
   /** The agent tells the (start of the) id of its conversation. */
   onSession?: (sessionId: string) => void;
+  onActivity?: (change: TerminalActivity) => void;
 }
 
 // macOS: same look as Terminal.app. Its own "SF Mono Terminal" is private to that
@@ -95,7 +97,7 @@ const compositionStyle = ({ background, foreground }: TerminalColors['screen']) 
 const imagePasteKey = () => (getPlatform() === 'windows' ? '\x1bv' : '\x16');
 
 /** One shell or agent: an xterm.js screen connected to a session on the Rust side. */
-const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focused, onExit, onSession }) => {
+const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focused, onExit, onSession, onActivity }) => {
   const { screen } = useTheme().palette.terminal ?? DEFAULT_TERMINAL;
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<{ term: Terminal; fit: FitAddon } | null>(null);
@@ -103,6 +105,8 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
   onExitRef.current = onExit;
   const onSessionRef = useRef(onSession);
   onSessionRef.current = onSession;
+  const onActivityRef = useRef(onActivity);
+  onActivityRef.current = onActivity;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -130,7 +134,10 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     host.addEventListener('compositionupdate', onComposition);
     // Keys typed while the shell is still starting
     let pending = '';
+    const meter = new ActivityMeter();
+    let titleBusy: boolean | undefined;
     const send = (data: string) => {
+      meter.onInput(performance.now());
       if (id === null) pending += data;
       else void invoke('terminal_write', { id, data }).catch(() => {});
     };
@@ -167,6 +174,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     channel.onmessage = (message) => {
       if (disposed) return;
       if (message instanceof ArrayBuffer) {
+        meter.onOutput();
         term.write(new Uint8Array(message));
         return;
       }
@@ -176,15 +184,16 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     };
 
     term.onData(send);
-    // Codex is started with the id of its conversation as the title, which it cuts when long
-    if (agent?.kind === 'codex') {
-      term.onTitleChange((title) => {
-        const id = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]+/.exec(title)?.[0];
-        if (id) onSessionRef.current?.(id);
-      });
-    }
     term.onResize(({ cols, rows }) => {
+      meter.onInput(performance.now());
       if (id !== null) void invoke('terminal_resize', { id, cols, rows }).catch(() => {});
+    });
+    term.onTitleChange((title) => {
+      titleBusy = busyFromTitle(title);
+      if (!agent) return;
+      onActivityRef.current?.({ title: nameFromTitle(title) });
+      const session = agent.kind === 'codex' && sessionFromTitle(title);
+      if (session) onSessionRef.current?.(session);
     });
 
     invoke<number>('terminal_open', { agent: agent ?? null, cwd: cwd ?? null, cols: term.cols, rows: term.rows, onOutput: channel })
@@ -199,8 +208,21 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
       })
       .catch((error) => term.write(String(error)));
 
+    const watch = setInterval(() => {
+      const working = meter.tick(performance.now());
+      const report = (busy: boolean) => { if (!disposed) onActivityRef.current?.({ busy }); };
+      if (agent) report(titleBusy ?? working);
+      else if (id !== null) {
+        // An agent can also be started by hand in a shell
+        void invoke<string>('terminal_foreground', { id })
+          .then((foreground) => report(foreground === 'command' || (foreground === 'interactive' && (titleBusy ?? working))))
+          .catch(() => {});
+      }
+    }, TICK_MS);
+
     return () => {
       disposed = true;
+      clearInterval(watch);
       host.removeEventListener('compositionupdate', onComposition);
       if (id !== null) void invoke('terminal_close', { id }).catch(() => {});
       term.dispose();

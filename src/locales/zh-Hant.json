@@ -720,6 +720,11 @@
     "unpin": "取消釘選側邊欄"
   },
   "terminal": {
+    "closeConfirm": "Close “{{name}}”?",
+    "closeBusy": "It is still working. Closing stops that work.",
+    "closeAgent": "The conversation is kept. You can resume it later from the past conversations.",
+    "closeShell": "What is shown in it is lost.",
+    "busy": "處理中",
     "toggle": "Toggle Terminal",
     "new": "New Terminal",
     "hide": "Hide Panel",

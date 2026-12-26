@@ -87,6 +87,12 @@ export type TerminalPosition = 'bottom' | 'right';
 export const SPLITS = [1, 2, 4, 6, 8] as const;
 export type TerminalSplit = (typeof SPLITS)[number];
 
+export interface TerminalActivity {
+  busy?: boolean;
+  /** Name of the conversation of an agent. */
+  title?: string;
+}
+
 export interface TerminalState {
   split: TerminalSplit;
   position: TerminalPosition;
@@ -96,6 +102,8 @@ export interface TerminalState {
   tabs: TerminalTab[];
   activeKey: number | null;
   groupBy: TerminalGrouping;
+  /** What the programs in the terminals are doing, by key. Not saved. */
+  activity: Record<number, TerminalActivity>;
   /** Ids of the folded groups. */
   folded: string[];
   /** Open while the settings of a new agent terminal, or of the open one in `tab`, are being chosen. */
@@ -130,6 +138,7 @@ export const initialState = (): TerminalState => {
     activeKey: tabs[0]?.key ?? null,
     groupBy: GROUPINGS.find((by) => by === localStorage.getItem(GROUP_KEY)) ?? DEFAULT_GROUPING,
     folded: readJson<string[]>(FOLDED_KEY, []),
+    activity: {},
     agentDialog: null,
   };
 };
@@ -211,6 +220,12 @@ export const terminalStore = {
     if (!state.tabs.some((tab) => tab.key === key && tab.agent && tab.agent.sessionId !== sessionId)) return;
     set({ ...state, tabs: state.tabs.map((tab) => (tab.key === key && tab.agent ? { ...tab, agent: { ...tab.agent, sessionId } } : tab)) });
   },
+  setActivity(key: number, change: TerminalActivity) {
+    const current = state.activity[key] ?? {};
+    const same = (Object.keys(change) as (keyof TerminalActivity)[]).every((name) => current[name] === change[name]);
+    if (same || !state.tabs.some((tab) => tab.key === key)) return;
+    set({ ...state, activity: { ...state.activity, [key]: { ...current, ...change } } });
+  },
   /** Show or hide the panel; the first time also starts a terminal. */
   toggle() {
     if (!state.visible && state.tabs.length === 0) this.open();
@@ -254,7 +269,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [] });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {} });
   },
 };
 

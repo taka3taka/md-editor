@@ -720,6 +720,11 @@
     "unpin": "Desafixar barra lateral"
   },
   "terminal": {
+    "closeConfirm": "Close “{{name}}”?",
+    "closeBusy": "It is still working. Closing stops that work.",
+    "closeAgent": "The conversation is kept. You can resume it later from the past conversations.",
+    "closeShell": "What is shown in it is lost.",
+    "busy": "Em andamento",
     "toggle": "Toggle Terminal",
     "new": "New Terminal",
     "hide": "Hide Panel",

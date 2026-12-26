@@ -145,7 +145,8 @@ pub fn run() {
             terminal::agent_sessions,
             terminal::terminal_write,
             terminal::terminal_resize,
-            terminal::terminal_close
+            terminal::terminal_close,
+            terminal::terminal_foreground
         ])
         .setup(|app| {
             // Get command line arguments

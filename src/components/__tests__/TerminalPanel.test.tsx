@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import TerminalPanel from '../TerminalPanel';
-import { terminalStore } from '../../utils/terminalStore';
+import { agentOptionsOf, terminalStore, type TerminalTab } from '../../utils/terminalStore';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve('bash')) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -28,8 +28,25 @@ it('folds a group from its heading without ending the terminals', async () => {
   await act(async () => { render(<TerminalPanel />); });
   expect(screen.getAllByRole('tab')).toHaveLength(2);
   fireEvent.click(screen.getByRole('button', { name: /^a\s*1$/ }));
-  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['2: b']);
+  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['bash2']);
   expect(screen.getAllByTestId('terminal-cell')).toHaveLength(2);
+  act(() => terminalStore.reset());
+});
+
+it('shows a spinner for the terminals that work, also on a folded group', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  terminalStore.open('/dev/b');
+  terminalStore.setGroupBy('cwd');
+  await act(async () => { render(<TerminalPanel />); });
+  expect(screen.queryByLabelText('terminal.busy')).toBeNull();
+  act(() => terminalStore.setActivity(terminalStore.get().tabs[0].key, { busy: true }));
+  const [a, b] = screen.getAllByRole('tab');
+  expect(a).toContainElement(screen.getByLabelText('terminal.busy'));
+  expect(b).toHaveAttribute('aria-busy', 'false');
+  const heading = screen.getByRole('button', { name: /^a/ });
+  fireEvent.click(heading);
+  expect(heading).toContainElement(screen.getByLabelText('terminal.busy'));
   act(() => terminalStore.reset());
 });
 
@@ -43,8 +60,8 @@ describe('TerminalPanel list width', () => {
 
   it('follows the drag and is remembered', async () => {
     const list = await drag(440);
-    expect(list).toHaveStyle({ width: '200px' });
-    expect(localStorage.getItem(KEY)).toBe('200');
+    expect(list).toHaveStyle({ width: '260px' });
+    expect(localStorage.getItem(KEY)).toBe('260');
   });
 
   it('leaves room for the terminal and stays readable', async () => {
@@ -76,4 +93,35 @@ describe('TerminalPanel heading', () => {
     expect(headerSlot).toBeEmptyDOMElement();
     headerSlot.remove();
   });
+});
+
+it('names the first added folder of the terminal on screen at the left of the heading', async () => {
+  terminalStore.reset();
+  terminalStore.openAgent('claude', '/dev/a', { ...agentOptionsOf({} as TerminalTab), addDirs: '\n /dev/b/ \n/dev/c' });
+  await act(async () => { render(<TerminalPanel />); });
+  const added = screen.getByTestId('terminal-added-dir');
+  expect(added).toHaveTextContent(/^b$/);
+  expect(screen.getByTestId('terminal-heading').firstElementChild).toBe(added);
+  act(() => terminalStore.open('/dev/d'));
+  expect(screen.queryByTestId('terminal-added-dir')).toBeNull();
+  act(() => terminalStore.reset());
+});
+
+it('asks before it ends a terminal', async () => {
+  terminalStore.reset();
+  terminalStore.openAgent('claude', '/dev/a', agentOptionsOf({} as TerminalTab));
+  const { key } = terminalStore.get().tabs[0];
+  terminalStore.setActivity(key, { busy: true });
+  await act(async () => { render(<TerminalPanel />); });
+  fireEvent.click(screen.getByLabelText('terminal.close'));
+  expect(screen.getByText('terminal.closeBusy')).toBeInTheDocument();
+  expect(screen.getByText('terminal.closeAgent')).toBeInTheDocument();
+  const cancel = screen.getByRole('button', { name: 'claude.cancel' });
+  expect(cancel).toHaveFocus();
+  fireEvent.click(cancel);
+  expect(terminalStore.get().tabs).toHaveLength(1);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  fireEvent.click(screen.getByLabelText('terminal.close'));
+  fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'terminal.close' }));
+  expect(terminalStore.get().tabs).toHaveLength(0);
 });

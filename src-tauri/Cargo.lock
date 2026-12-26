@@ -362,6 +362,7 @@ dependencies = [
  "gtk",
  "image",
  "lazy_static",
+ "libc",
  "lopdf",
  "objc2 0.6.5",
  "objc2-app-kit",

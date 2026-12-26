@@ -14,6 +14,7 @@ vi.hoisted(() => { Object.defineProperty(window.navigator, 'userAgent', { config
 const term = vi.hoisted(() => ({
   keyHandler: null as unknown,
   setTitle: (_title: string) => {},
+  resize: (_size: { cols: number; rows: number }) => {},
   paste: vi.fn(),
   loadAddon: vi.fn(),
   fit: vi.fn(),
@@ -52,7 +53,7 @@ vi.mock('@xterm/xterm', () => ({
     dispose() {}
     onData() {}
     onTitleChange(listener: (title: string) => void) { term.setTitle = listener; }
-    onResize() {}
+    onResize(listener: (size: { cols: number; rows: number }) => void) { term.resize = listener; }
     hasSelection() { return false; }
     attachCustomKeyEventHandler(handler: KeyHandler) { term.keyHandler = handler; }
   },
@@ -170,4 +171,11 @@ describe('TerminalView colours', () => {
     await act(async () => {});
     expect(vi.mocked(invoke).mock.calls.filter(([command]) => command === 'terminal_open')).toHaveLength(1);
   });
+});
+
+it('tells the program in the terminal when its size changes', async () => {
+  await act(async () => { render(view()); });
+  vi.mocked(invoke).mockClear();
+  term.resize({ cols: 124, rows: 60 });
+  expect(invoke).toHaveBeenCalledWith('terminal_resize', { id: 7, cols: 124, rows: 60 });
 });

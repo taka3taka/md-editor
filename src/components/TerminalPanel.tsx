@@ -1,13 +1,15 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, FolderOutlined, LabelOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
 import { DEFAULT_TERMINAL } from '../utils/terminalTheme';
 import AgentLaunchDialog from './AgentLaunchDialog';
 import AgentMenuButton, { AgentIcon } from './AgentMenu';
+import Spinner from './Spinner';
+import TerminalCloseDialog from './TerminalCloseDialog';
 import { AGENTS } from '../utils/agents';
 import { SPLITS, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
@@ -21,7 +23,7 @@ const SIZES = {
 const EDITOR_RESERVE = 240;
 
 /** Width of the terminal list on the right edge of the panel. */
-const LIST = { key: 'mdviewer.terminalListWidth', initial: 140, min: 80 };
+const LIST = { key: 'mdviewer.terminalListWidth', initial: 200, min: 80 };
 /** Room always left for the terminals while dragging the list wider. */
 const TERMINAL_RESERVE = 160;
 
@@ -30,11 +32,26 @@ const useColors = () => useTheme().palette.terminal ?? DEFAULT_TERMINAL;
 const storedSize = (position: keyof typeof SIZES) =>
   Number(localStorage.getItem(SIZES[position].key)) || SIZES[position].initial;
 
-const tabName = (tab: TerminalTab, shellName: string) =>
-  tab.agent?.name || folderName(tab.cwd) || (tab.agent ? AGENTS[tab.agent.kind].name : shellName);
-const TabIcon: React.FC<{ tab: TerminalTab; size?: number }> = ({ tab, size = 14 }) => tab.agent
-  ? <AgentIcon kind={tab.agent.kind} size={size} title={AGENTS[tab.agent.kind].name} />
-  : <TerminalIcon sx={{ fontSize: size, opacity: 0.8 }} />;
+const kindName = (tab: TerminalTab, shellName: string) => (tab.agent ? AGENTS[tab.agent.kind].name : shellName);
+const tabName = (tab: TerminalTab, shellName: string, title?: string) =>
+  tab.agent?.name || title || folderName(tab.cwd) || kindName(tab, shellName);
+
+/** The name of a terminal and what else tells it apart, without repeating the heading of its group. */
+const rowTexts = (tab: TerminalTab, shellName: string, title: string | undefined, groupBy: TerminalGrouping) => {
+  const kind = kindName(tab, shellName);
+  const folder = groupBy === 'cwd' ? undefined : folderName(tab.cwd);
+  const name = tab.agent?.name || title || folder || kind;
+  return { name, details: [kind, folder, tab.agent?.model].filter((text) => text && text !== name).join(' · ') };
+};
+
+/** What runs in a terminal; a spinner in the same color takes its place while it works. */
+const TabIcon: React.FC<{ tab: TerminalTab; size?: number; busy?: boolean }> = ({ tab, size = 14, busy }) => {
+  const { t } = useTranslation();
+  if (busy) return <Spinner size={size} color={tab.agent && AGENTS[tab.agent.kind].color} label={t('terminal.busy')} />;
+  return tab.agent
+    ? <AgentIcon kind={tab.agent.kind} size={size} title={AGENTS[tab.agent.kind].name} />
+    : <TerminalIcon sx={{ fontSize: size, opacity: 0.8 }} />;
+};
 
 const groupingKey = (prefix: 'groupBy' | 'ungrouped', by: TerminalGrouping) => prefix + by[0].toUpperCase() + by.slice(1);
 
@@ -62,32 +79,38 @@ const GroupingButton: React.FC<{ groupBy: TerminalGrouping }> = ({ groupBy }) =>
 
 /** A heading in the terminal list that folds the terminals below it. */
 const GroupSection: React.FC<{
-  group: TerminalGroup; label: string; folded: boolean; active: boolean; children: React.ReactNode;
-}> = ({ group, label, folded, active, children }) => {
+  group: TerminalGroup; label: string; folded: boolean; active: boolean; busy: boolean; groupBy: TerminalGrouping; children: React.ReactNode;
+}> = ({ group, label, folded, active, busy, groupBy, children }) => {
   const colors = useColors();
+  const { t } = useTranslation();
+  const GroupIcon = groupBy === 'project' ? LabelOutlined : FolderOutlined;
   return (
-  <Box role="presentation">
-    <Box
-      role="button"
-      tabIndex={0}
-      aria-expanded={!folded}
-      title={group.title || label}
-      onClick={() => terminalStore.toggleGroup(group.id)}
-      onKeyDown={(e) => { if (e.key === 'Enter') terminalStore.toggleGroup(group.id); }}
-      sx={{
-        display: 'flex', alignItems: 'center', gap: 0.25, pl: 0.25, pr: 1, minHeight: 24, cursor: 'pointer',
-        fontSize: '0.75rem', fontWeight: 600, bgcolor: colors.list, borderLeft: 2,
-        // Folded away, the terminal on screen is still marked here
-        borderColor: folded && active ? 'primary.main' : 'transparent',
-        '&:hover': { bgcolor: colors.hover },
-      }}
-    >
-      {folded ? <KeyboardArrowRight sx={{ fontSize: 16 }} /> : <KeyboardArrowDown sx={{ fontSize: 16 }} />}
-      <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</Box>
-      <Box component="span" sx={{ opacity: 0.6, fontWeight: 400 }}>{group.items.length}</Box>
+    <Box role="presentation" sx={{ '& + &': { borderTop: `1px solid ${colors.line}` }, pb: folded ? 0 : 0.5 }}>
+      <Box
+        role="button"
+        tabIndex={0}
+        aria-expanded={!folded}
+        title={group.title || label}
+        onClick={() => terminalStore.toggleGroup(group.id)}
+        onKeyDown={(e) => { if (e.key === 'Enter') terminalStore.toggleGroup(group.id); }}
+        sx={{
+          // Stays in view above the terminals it belongs to
+          position: 'sticky', top: 0, zIndex: 1, bgcolor: colors.screen.background,
+          display: 'flex', alignItems: 'center', gap: 0.5, pl: 0.5, pr: 1, minHeight: 28, cursor: 'pointer',
+          fontSize: '0.75rem', fontWeight: 600,
+          // Folded away, the terminal on screen is still marked here
+          boxShadow: folded && active ? (theme) => `inset 2px 0 0 ${theme.palette.primary.main}` : 'none',
+          '&:hover': { bgcolor: colors.hover },
+        }}
+      >
+        {folded ? <KeyboardArrowRight sx={{ fontSize: 16, opacity: 0.7 }} /> : <KeyboardArrowDown sx={{ fontSize: 16, opacity: 0.7 }} />}
+        <GroupIcon sx={{ fontSize: 14, opacity: 0.7 }} />
+        <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</Box>
+        {folded && busy && <Spinner size={12} label={t('terminal.busy')} />}
+        <Box component="span" sx={{ opacity: 0.6, fontWeight: 400 }}>{group.items.length}</Box>
+      </Box>
+      {!folded && children}
     </Box>
-    {!folded && children}
-  </Box>
   );
 };
 
@@ -154,7 +177,7 @@ const TerminalPanel: React.FC<{
   const colors = useColors();
   const { t } = useTranslation();
   const state = useTerminalState();
-  const { position, split, visible, tabs, activeKey, viewerHidden, groupBy, folded } = state;
+  const { position, split, visible, tabs, activeKey, viewerHidden, groupBy, folded, activity } = state;
   // With the file view hidden the panel is wide, so split like the bottom one
   const layout = splitLayout(viewerHidden ? { ...state, position: 'bottom' } : state);
   const [splitMenu, setSplitMenu] = useState<HTMLElement | null>(null);
@@ -162,6 +185,10 @@ const TerminalPanel: React.FC<{
   const [sizes, setSizes] = useState(() => ({ bottom: storedSize('bottom'), right: storedSize('right') }));
   const size = sizes[position];
   const active = tabs.find((tab) => tab.key === activeKey);
+  // Gone by itself when the terminal ends while asked about
+  const [closing, setClosing] = useState<number | null>(null);
+  const closingTab = tabs.find((tab) => tab.key === closing);
+  const addedDir = active?.agent?.addDirs.split('\n').map((dir) => dir.trim()).find(Boolean);
   const panelRef = useRef<HTMLDivElement>(null);
   const shown = visible && !hidden;
   const [shellName, setShellName] = useState('');
@@ -214,32 +241,38 @@ const TerminalPanel: React.FC<{
     });
   };
 
-  const listRow = (tab: TerminalTab, index: number) => (
+  const listRow = (tab: TerminalTab, index: number) => {
+    const { busy, title } = activity[tab.key] ?? {};
+    const { name, details } = rowTexts(tab, shellName, title, groupBy);
+    const selected = tab.key === activeKey;
+    return (
     <Box
       key={tab.key}
       role="tab"
       tabIndex={0}
-      aria-selected={tab.key === activeKey}
-      title={tab.cwd}
+      aria-selected={selected}
+      aria-busy={Boolean(busy)}
+      title={[name, details, tab.cwd].filter(Boolean).join('\n')}
       onClick={() => pick(tab.key, index)}
       onKeyDown={(e) => { if (e.key === 'Enter') pick(tab.key, index); }}
       sx={{
-        display: 'flex', alignItems: 'center', gap: 0.75, pl: 1, pr: 0.5, minHeight: 26, cursor: 'pointer',
-        fontSize: '0.75rem', borderLeft: 2,
-        borderColor: tab.key === activeKey ? 'primary.main' : 'transparent',
-        bgcolor: tab.key === activeKey ? colors.active : 'transparent',
-        '&:hover': { bgcolor: tab.key === activeKey ? colors.active : colors.hover },
+        display: 'flex', alignItems: 'center', gap: 1, mx: 0.5, my: '1px', pl: groupBy === 'none' ? 1 : 1.5, pr: 0.5, minHeight: details ? 38 : 28, cursor: 'pointer',
+        borderRadius: '4px',
+        boxShadow: selected ? (theme) => `inset 2px 0 0 ${theme.palette.primary.main}` : 'none',
+        bgcolor: selected ? colors.active : 'transparent',
+        '&:hover': { bgcolor: selected ? colors.active : colors.hover },
         // Leaves the room to the names of the other terminals
-        '&:not(:hover, :focus-within, [aria-selected=true]) .terminal-edit': { display: 'none' },
+        '&:not(:hover, :focus-within) .terminal-action': { display: 'none' },
       }}
     >
-      <TabIcon tab={tab} />
-      <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {index + 1}: {tabName(tab, shellName)}
+      <TabIcon tab={tab} busy={busy} />
+      <Box sx={{ flex: 1, minWidth: 0, '& > div': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }}>
+        <Box sx={{ fontSize: '0.75rem', lineHeight: 1.4, fontWeight: selected ? 600 : 400 }}>{name}</Box>
+        {details && <Box sx={{ fontSize: '0.6875rem', lineHeight: 1.3, opacity: 0.6 }}>{details}</Box>}
       </Box>
       {tab.agent && (
         <IconButton
-          className="terminal-edit"
+          className="terminal-action"
           size="small"
           color="inherit"
           aria-label={t('claude.edit')}
@@ -252,16 +285,22 @@ const TerminalPanel: React.FC<{
         </IconButton>
       )}
       <IconButton
+        className="terminal-action"
         size="small"
         color="inherit"
         aria-label={t('terminal.close')}
-        onClick={(e) => { e.stopPropagation(); terminalStore.close(tab.key); }}
-        sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
+        title={t('terminal.close')}
+        onClick={(e) => { e.stopPropagation(); setClosing(tab.key); }}
+        onKeyDown={(e) => e.stopPropagation()}
+        sx={{ p: 0.25, ml: 0.5, opacity: 0.6, '&:hover': { opacity: 1, color: 'error.main' } }}
       >
         <DeleteOutline sx={{ fontSize: 14 }} />
       </IconButton>
+      {/* Told apart by number when split */}
+      <Box component="span" sx={{ fontSize: '0.6875rem', opacity: 0.5, minWidth: 12, textAlign: 'right', pr: 0.5 }}>{index + 1}</Box>
     </Box>
-  );
+    );
+  };
 
   const inHeader = Boolean(headerSlot) && shown && reachesHeader(state);
   const heading = (
@@ -275,6 +314,17 @@ const TerminalPanel: React.FC<{
           : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }),
       }}
     >
+      {/* The folder worked on, which is often the added one rather than the one started in */}
+      {addedDir && (
+        <Box
+          data-testid="terminal-added-dir"
+          title={addedDir}
+          sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, maxWidth: '40%', mr: 1.5, fontSize: '0.75rem', fontWeight: 600 }}
+        >
+          <FolderOutlined sx={{ fontSize: 14, opacity: 0.7 }} />
+          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{folderName(addedDir)}</Box>
+        </Box>
+      )}
       <Box sx={{ flex: 1, minWidth: 0, fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
         {t('terminal.title')}
         {active?.cwd && <Box component="span" sx={{ ml: 1, opacity: 0.6 }}>{active.cwd}</Box>}
@@ -329,6 +379,15 @@ const TerminalPanel: React.FC<{
   return (
     <>
     <AgentLaunchDialog />
+    <TerminalCloseDialog
+      terminal={closingTab ? {
+        name: tabName(closingTab, shellName, activity[closingTab.key]?.title),
+        agent: Boolean(closingTab.agent),
+        busy: Boolean(activity[closingTab.key]?.busy),
+      } : null}
+      onCancel={() => setClosing(null)}
+      onConfirm={() => { if (closing !== null) terminalStore.close(closing); setClosing(null); }}
+    />
     {inHeader && headerSlot && createPortal(heading, headerSlot)}
     <Box
       ref={panelRef}
@@ -382,8 +441,8 @@ const TerminalPanel: React.FC<{
               >
                 {split > 1 && (
                   <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, fontSize: '0.7rem', lineHeight: '18px', flexShrink: 0, borderTop: 2, borderColor: marked ? 'primary.main' : 'transparent', opacity: marked ? 1 : 0.6 }}>
-                    <TabIcon tab={tab} size={12} />
-                    {index + 1}: {tabName(tab, shellName)}
+                    <TabIcon tab={tab} size={12} busy={activity[tab.key]?.busy} />
+                    {index + 1}: {tabName(tab, shellName, activity[tab.key]?.title)}
                   </Box>
                 )}
                 <Box sx={{ flex: 1, position: 'relative', minHeight: 0, overflow: 'hidden' }}>
@@ -394,6 +453,7 @@ const TerminalPanel: React.FC<{
                     focused={shown && isActive}
                     onExit={() => terminalStore.close(tab.key)}
                     onSession={(id) => terminalStore.setSession(tab.key, id)}
+                    onActivity={(change) => terminalStore.setActivity(tab.key, change)}
                   />
                 </Box>
               </Box>
@@ -408,6 +468,8 @@ const TerminalPanel: React.FC<{
               label={group.label || t(`terminal.${groupingKey('ungrouped', groupBy)}`)}
               folded={folded.includes(group.id)}
               active={group.items.some(({ tab }) => tab.key === activeKey)}
+              busy={group.items.some(({ tab }) => activity[tab.key]?.busy)}
+              groupBy={groupBy}
             >
               {group.items.map(({ tab, index }) => listRow(tab, index))}
             </GroupSection>

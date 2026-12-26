@@ -21,6 +21,9 @@ struct Session {
     writer: Box<dyn Write + Send>,
     master: Box<dyn MasterPty + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
+    /// The shell or agent the terminal was opened with.
+    #[cfg_attr(windows, allow(dead_code))]
+    pid: Option<u32>,
 }
 
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
@@ -114,7 +117,7 @@ pub async fn terminal_open(
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     sessions().lock().map_err(|e| fail(&e))?.insert(
         id,
-        Session { writer, master: pair.master, killer: child.clone_killer() },
+        Session { writer, master: pair.master, killer: child.clone_killer(), pid: child.process_id() },
     );
 
     let output = on_output.clone();
@@ -154,6 +157,36 @@ pub async fn terminal_resize(id: u32, cols: u16, rows: u16) -> Result<(), String
     session.master.resize(size(cols, rows)).map_err(|e| e.to_string())
 }
 
+/// What has the keyboard: the shell itself (`shell`), a command that runs
+/// until it is done (`command`), or a program that is operated with keys, such
+/// as an editor or an agent (`interactive`).
+#[cfg(unix)]
+fn foreground(master: &dyn MasterPty, pid: Option<u32>) -> &'static str {
+    let leader = master.process_group_leader().and_then(|leader| u32::try_from(leader).ok());
+    if leader.is_none() || leader == pid {
+        return "shell";
+    }
+    // Programs operated with keys read them one by one instead of whole lines
+    let lines = master.get_termios().is_some_and(|termios| {
+        let termios: libc::termios = termios.into();
+        termios.c_lflag & libc::ICANON != 0
+    });
+    if lines { "command" } else { "interactive" }
+}
+
+/// Windows does not tell.
+#[cfg(windows)]
+fn foreground(_master: &dyn MasterPty, _pid: Option<u32>) -> &'static str {
+    "interactive"
+}
+
+#[tauri::command]
+pub async fn terminal_foreground(id: u32) -> Result<&'static str, String> {
+    let map = sessions().lock().map_err(|e| e.to_string())?;
+    let session = map.get(&id).ok_or("Terminal is closed")?;
+    Ok(foreground(session.master.as_ref(), session.pid))
+}
+
 #[tauri::command]
 pub async fn terminal_close(id: u32) -> Result<(), String> {
     let session = sessions().lock().map_err(|e| e.to_string())?.remove(&id);
@@ -161,4 +194,37 @@ pub async fn terminal_close(id: u32) -> Result<(), String> {
         let _ = session.killer.kill();
     }
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn tells_a_running_command_from_the_shell_and_from_programs_operated_with_keys() {
+        let pair = native_pty_system().openpty(size(80, 24)).unwrap();
+        let mut command = CommandBuilder::new("/bin/bash");
+        command.args(["--norc", "--noprofile", "-i"]);
+        let mut child = pair.slave.spawn_command(command).unwrap();
+        let mut reader = pair.master.try_clone_reader().unwrap();
+        thread::spawn(move || {
+            let mut buffer = [0u8; 1024];
+            while reader.read(&mut buffer).is_ok_and(|n| n > 0) {}
+        });
+        let mut writer = pair.master.take_writer().unwrap();
+        let mut wait_for = |keys: &str, expected: &str| {
+            writer.write_all(keys.as_bytes()).unwrap();
+            let start = Instant::now();
+            while foreground(pair.master.as_ref(), child.process_id()) != expected {
+                assert!(start.elapsed() < Duration::from_secs(10), "never became {expected}");
+                thread::sleep(Duration::from_millis(20));
+            }
+        };
+        wait_for("", "shell");
+        wait_for("sleep 60\n", "command");
+        wait_for("\x03", "shell");
+        wait_for("bash --norc --noprofile -i\n", "interactive");
+        let _ = child.kill();
+    }
 }
