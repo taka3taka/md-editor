@@ -9,8 +9,13 @@ import { FolderTreeDisplayMode } from '../types/folderTree';
 import { formatKeyboardShortcut } from '../utils/platform';
 import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
+import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
+import { HEADER_HEIGHT_PX } from '../constants/layout';
 import { terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
+
+/** Room for the window buttons of macOS. */
+const WINDOW_BUTTONS_PX = 82;
 
 interface AppHeaderProps {
   // State
@@ -22,6 +27,10 @@ interface AppHeaderProps {
   folderTreePanelOpen: boolean;
   folderTreeDisplayMode: FolderTreeDisplayMode;
   rinActive: boolean;
+  /** Receives the place for the tabs. */
+  tabSlotRef?: React.Ref<HTMLElement>;
+  /** Width of the folder panel below, so that the tabs start where the editor does. */
+  leftWidth?: number;
 
   // Handlers
   onViewModeChange: (newViewMode: 'split' | 'editor' | 'preview') => void;
@@ -51,6 +60,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   outlineActive,
   folderTreePanelOpen,
   folderTreeDisplayMode,
+  tabSlotRef,
+  leftWidth = 0,
   onViewModeChange,
   onFileMenuOpen,
   onFileMenuClose,
@@ -69,6 +80,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
   const { visible: terminalVisible } = useTerminalState();
+  const overlayTitleBar = useOverlayTitleBar();
+  const startPadding = overlayTitleBar ? WINDOW_BUTTONS_PX : leftWidth ? 0 : 12;
 
   // Load recent files
   useEffect(() => {
@@ -92,17 +105,25 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   };
   return (
     <AppBar position="static">
-      {/* ヘッダーとボタンを小さくする */}
+      {/* ヘッダーとボタンを小さくする。macOSではタイトルバーを兼ねるので、ボタンとタブ以外の所でウインドウを動かせる */}
       <Toolbar
+        data-tauri-drag-region="deep"
+        disableGutters
         variant="dense"
         sx={{
-          minHeight: 36,
+          '&&': { minHeight: HEADER_HEIGHT_PX },
+          pr: 1.5,
+          pl: `${startPadding}px`,
           '& .MuiSvgIcon-root': { fontSize: 18 },
           '& .MuiIconButton-root': { p: 0.5 },
           '& .MuiToggleButton-root': { py: '2px', px: '6px' },
         }}
       >
-        <Box sx={{ flexGrow: 1 }} />
+        {/* The title that the window no longer shows */}
+        <Box sx={{ flexShrink: 0, boxSizing: 'border-box', minWidth: `${Math.max(0, leftWidth - startPadding)}px`, pr: overlayTitleBar ? 1.5 : 0, whiteSpace: 'nowrap', cursor: 'default', userSelect: 'none', typography: 'body2', fontSize: '0.8125rem', fontWeight: 600 }}>
+          {overlayTitleBar && t('app.title')}
+        </Box>
+        <Box ref={tabSlotRef} sx={{ flex: 1, minWidth: 0, mr: 1 }} />
 
         <ToggleButtonGroup
           value={viewMode}

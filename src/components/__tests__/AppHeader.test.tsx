@@ -1,4 +1,4 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { vi, describe, it, expect, beforeEach } from 'vitest';
 
 vi.mock('../../api/storeApi', () => ({
@@ -7,7 +7,17 @@ vi.mock('../../api/storeApi', () => ({
   },
 }));
 
+const system = vi.hoisted(() => ({ platform: 'windows', fullscreen: false, resized: () => {} }));
+
+vi.mock('@tauri-apps/api/window', () => ({
+  getCurrentWindow: () => ({
+    isFullscreen: () => Promise.resolve(system.fullscreen),
+    onResized: (listener: () => void) => { system.resized = listener; return Promise.resolve(() => {}); },
+  }),
+}));
+
 vi.mock('../../utils/platform', () => ({
+  getPlatform: () => system.platform,
   formatKeyboardShortcut: (key: string, withShift?: boolean) =>
     withShift ? `Ctrl+Shift+${key}` : `Ctrl+${key}`,
 }));
@@ -56,6 +66,19 @@ describe('AppHeader', () => {
   it('T-AH-01: does not repeat the app title', () => {
     render(<AppHeader {...props} />);
     expect(screen.queryByText('app.title')).not.toBeInTheDocument();
+  });
+
+  it('doubles as the title bar on macOS, except in full screen', async () => {
+    system.platform = 'mac';
+    render(<AppHeader {...props} />);
+    const toolbar = screen.getByText('app.title').parentElement!;
+    expect(toolbar).toHaveAttribute('data-tauri-drag-region');
+    await waitFor(() => expect(toolbar).toHaveStyle({ paddingLeft: '82px' }));
+    system.fullscreen = true;
+    act(() => system.resized());
+    await waitFor(() => expect(screen.queryByText('app.title')).not.toBeInTheDocument());
+    expect(toolbar).not.toHaveStyle({ paddingLeft: '82px' });
+    Object.assign(system, { platform: 'windows', fullscreen: false });
   });
 
   it('opens the launch settings of the chosen agent', () => {

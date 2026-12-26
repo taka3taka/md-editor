@@ -185,6 +185,8 @@ function AppDesktop() {
   const { exitVisible: rinExitVisible } = useRinExitButton(rinActive, exitRin);
   // 臨 editor width: false = 1000px centered, true = full width (session-only).
   const [rinFullWidth, setRinFullWidth] = useState(false);
+  // The tabs lie in the header, which is also the title bar on macOS
+  const [tabSlot, setTabSlot] = useState<HTMLElement | null>(null);
 
   // Whether the outline is currently showing — drives the header button's lit/dimmed
   // state. `outlineEnabled` is the master switch in the settings.
@@ -276,6 +278,8 @@ function AppDesktop() {
             folderTreePanelOpen={folderTreePanelOpen}
             folderTreeDisplayMode={appSettings.interface.folderTreeDisplayMode}
             rinActive={rinActive}
+            tabSlotRef={setTabSlot}
+            leftWidth={tabLayout === 'horizontal' && folderTreePanelOpen && appSettings.interface.folderTreeDisplayMode === 'persistent' ? tabSidebarWidth : 0}
             onViewModeChange={setViewMode}
             onRinToggle={toggleRin}
             onFileMenuOpen={handleFileMenuOpen}
@@ -303,6 +307,7 @@ function AppDesktop() {
           tabSidebarWidth={tabSidebarWidth}
           onTabSidebarWidthChange={setTabSidebarWidth}
           rinActive={rinActive}
+          tabSlot={rinActive ? null : tabSlot}
           rinFullWidth={rinFullWidth}
           tabs={tabs}
           activeTabId={activeTabId}

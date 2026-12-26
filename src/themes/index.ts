@@ -1,4 +1,4 @@
-import { createTheme, Theme } from '@mui/material/styles';
+import { alpha, createTheme, Theme } from '@mui/material/styles';
 import {
   CustomTheme,
   CustomThemeColors,
@@ -777,6 +777,14 @@ export const getActiveTabStyle = (theme: Theme) => {
   const color = root?.color ?? (dark ? palette.text.primary : palette.primary.contrastText);
   // 暗いテーマは帯がタブの並びと近い色なので、下線で選択中を示す
   return { background, hover: background, color, underline: dark ? palette.primary.main : undefined };
+};
+
+/** 帯（AppBar）の中に置いたタブの配色。chrome 指定がなければ、帯の文字色を薄く重ねて選択中を示す。 */
+export const getHeaderTabStyle = (theme: Theme) => {
+  const { palette } = theme;
+  const active = getActiveTabStyle(theme);
+  if (palette.chrome) return active;
+  return { ...active, background: alpha(active.color, 0.14), hover: alpha(active.color, 0.2) };
 };
 
 /**

@@ -19,10 +19,10 @@ vi.mock('../Preview', () => ({
 }));
 
 vi.mock('../TabBar', () => ({
-  default: ({ tabs, onHideFileView }: { tabs: { id: string; title: string }[]; onHideFileView?: () => void }) => (
+  default: ({ tabs, onHideFileView, onTabChange }: { tabs: { id: string; title: string }[]; onHideFileView?: () => void; onTabChange: (id: string) => void }) => (
     <div data-testid="tab-bar">
       {onHideFileView && <button onClick={onHideFileView}>hide</button>}
-      {tabs.map((t) => <span key={t.id}>{t.title}</span>)}
+      {tabs.map((t) => <span key={t.id} onClick={() => onTabChange(t.id)}>{t.title}</span>)}
     </div>
   ),
 }));
@@ -273,5 +273,22 @@ describe('AppContent', () => {
     act(() => terminalStore.setViewerHidden(false));
     expect(screen.getByTestId('file-view')).toBeVisible();
     act(() => terminalStore.reset());
+  });
+
+  it('puts the tabs in the header, where they outlast the file view', () => {
+    const tabSlot = document.body.appendChild(document.createElement('div'));
+    const props = { ...createDefaultProps(), tabSlot };
+    render(<AppContent {...props} />);
+    expect(tabSlot).toContainElement(screen.getByTestId('tab-bar'));
+    act(() => terminalStore.open());
+    fireEvent.click(screen.getByText('hide'));
+    expect(screen.getByTestId('file-view')).not.toBeVisible();
+    // Hidden already, so there is nothing to hide any more
+    expect(screen.queryByText('hide')).toBeNull();
+    fireEvent.click(screen.getByText('test.md'));
+    expect(screen.getByTestId('file-view')).toBeVisible();
+    expect(props.onTabChange).toHaveBeenCalledWith('tab1');
+    act(() => terminalStore.reset());
+    tabSlot.remove();
   });
 });

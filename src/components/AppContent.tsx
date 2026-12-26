@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { Box, Typography, Drawer } from '@mui/material';
 import Editor from './Editor';
 import Preview from './Preview';
@@ -33,6 +34,8 @@ interface AppContentProps {
   onTabSidebarWidthChange: (width: number) => void;
   // 臨 (Rin) focus mode active — hides all chrome.
   rinActive: boolean;
+  /** Where the header has room for the tabs; without it they are above the editor. */
+  tabSlot?: HTMLElement | null;
   // 臨 editor width: false = 1000px centered, true = full width (minus the button gutter).
   rinFullWidth: boolean;
   tabs: Tab[];
@@ -135,6 +138,7 @@ const AppContent: React.FC<AppContentProps> = ({
   tabSidebarWidth,
   onTabSidebarWidthChange,
   rinActive,
+  tabSlot,
   rinFullWidth,
   tabs,
   activeTabId,
@@ -355,6 +359,36 @@ const AppContent: React.FC<AppContentProps> = ({
     terminalStore.setViewerHidden(false);
     onFolderTreeFileClick(filePath);
   };
+
+  // The tabs stay in the header while the file view is hidden; picking one, even the active one, brings it back
+  const showTab = (tabId: string) => {
+    terminalStore.setViewerHidden(false);
+    onTabChange(tabId);
+  };
+  const tabBar = tabLayout === 'horizontal' && !rinActive && (
+    <TabBar
+      tabs={tabs}
+      activeTabId={activeTabId}
+      onTabChange={showTab}
+      onTabClose={onTabClose}
+      onNewTab={onNewTab}
+      onTabReorder={onTabReorder}
+      onTabRename={onTabRename}
+      onToggleTabPinned={onToggleTabPinned}
+      onCopyFilePath={onCopyFilePath}
+      onCopyFileName={onCopyFileName}
+      onRevealInFileManager={onRevealInFileManager}
+      onCloseOtherTabs={onCloseOtherTabs}
+      onCloseTabsToRight={onCloseTabsToRight}
+      onCloseAllTabs={onCloseAllTabs}
+      onCloseSavedTabs={onCloseSavedTabs}
+      closeButtonPosition={tabCloseButtonPosition}
+      layout={tabLayout}
+      inHeader={Boolean(tabSlot)}
+      onHideFileView={terminalVisible && !viewerHidden ? () => terminalStore.setViewerHidden(true) : undefined}
+      hideDirection={terminalPosition === 'right' ? 'left' : 'up'}
+    />
+  );
 
   // Force Monaco Editor to recalculate layout when persistent panels toggle
   useEffect(() => {
@@ -610,30 +644,9 @@ const AppContent: React.FC<AppContentProps> = ({
           changes, so moving it does not restart the shells. */}
       <Box sx={{ display: 'flex', flexDirection: terminalPosition === 'right' ? 'row' : 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
       {/* Hidden rather than removed, so the editor keeps its state */}
+      {tabSlot && createPortal(tabBar, tabSlot)}
       <Box data-testid="file-view" sx={{ display: viewerHidden ? 'none' : 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
-        {tabLayout === 'horizontal' && !rinActive && (
-          <TabBar
-            tabs={tabs}
-            activeTabId={activeTabId}
-            onTabChange={onTabChange}
-            onTabClose={onTabClose}
-            onNewTab={onNewTab}
-            onTabReorder={onTabReorder}
-            onTabRename={onTabRename}
-            onToggleTabPinned={onToggleTabPinned}
-            onCopyFilePath={onCopyFilePath}
-            onCopyFileName={onCopyFileName}
-            onRevealInFileManager={onRevealInFileManager}
-            onCloseOtherTabs={onCloseOtherTabs}
-            onCloseTabsToRight={onCloseTabsToRight}
-            onCloseAllTabs={onCloseAllTabs}
-            onCloseSavedTabs={onCloseSavedTabs}
-            closeButtonPosition={tabCloseButtonPosition}
-            layout={tabLayout}
-            onHideFileView={terminalVisible ? () => terminalStore.setViewerHidden(true) : undefined}
-            hideDirection={terminalPosition === 'right' ? 'left' : 'up'}
-          />
-        )}
+        {!tabSlot && tabBar}
         <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
           {!isInitialized || !isSettingsLoaded ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>

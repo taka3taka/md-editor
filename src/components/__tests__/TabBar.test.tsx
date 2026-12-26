@@ -50,6 +50,8 @@ vi.mock('@dnd-kit/utilities', () => ({
 // Mock scrollIntoView for jsdom
 Element.prototype.scrollIntoView = vi.fn();
 
+import { ThemeProvider } from '@mui/material';
+import { getThemeByName } from '../../themes';
 import TabBar from '../TabBar';
 import { asMock } from '../../test-utils';
 
@@ -561,5 +563,14 @@ describe('TabBar', () => {
     fireEvent.click(screen.getByLabelText('terminal.hideViewer'));
     expect(onHideFileView).toHaveBeenCalledTimes(1);
     expect(onTabClose).not.toHaveBeenCalled();
+  });
+
+  it('keeps the active tab readable in the header of a theme with its own tab color', () => {
+    render(
+      <ThemeProvider theme={getThemeByName('navy')}>
+        <TabBar {...defaultProps()} inHeader />
+      </ThemeProvider>,
+    );
+    expect(screen.getByText('File1.md').closest('[role=tab]')).toHaveStyle({ color: 'rgb(0, 0, 0)' });
   });
 });

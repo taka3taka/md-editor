@@ -30,3 +30,6 @@ export const DRAWER_WIDTH_PX = 280;
 
 /** Delay used to wait for a layout settle before focusing Monaco or dispatching resize. */
 export const LAYOUT_SETTLE_DELAY_MS = 50;
+
+/** Height of the header, which also is the title bar on macOS. */
+export const HEADER_HEIGHT_PX = 36;

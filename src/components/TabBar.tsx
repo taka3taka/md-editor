@@ -18,7 +18,7 @@ import type { Theme } from '@mui/material/styles';
 import type { SvgIconProps } from '@mui/material';
 import { Close, Add, MoreHoriz, PushPin, KeyboardDoubleArrowLeft, KeyboardDoubleArrowUp } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
-import { getActiveTabStyle } from '../themes';
+import { getActiveTabStyle, getHeaderTabStyle } from '../themes';
 import { Tab as TabType } from '../types/tab';
 import { getTabDisplayTitle, formatFilePathForDisplay } from '../utils/pathUtils';
 import { getRevealMenuLabelKey } from '../utils/revealInFileManager';
@@ -43,7 +43,7 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { dragConfig } from '../config/dragConfig';
-import { SIDEBAR_WIDTH_PX } from '../constants/layout';
+import { HEADER_HEIGHT_PX, SIDEBAR_WIDTH_PX } from '../constants/layout';
 
 // Sidebar pin toggle icon (fixed vs hover). Colored via currentColor so it
 // follows the theme. Distinct from the per-tab PushPin icon.
@@ -75,6 +75,8 @@ interface TabBarProps {
   onCloseSavedTabs?: () => void;
   /** Puts the file view away; given only while the terminal can take its space. */
   onHideFileView?: () => void;
+  /** Lies in the header of the app rather than above the editor. */
+  inHeader?: boolean;
   /** Where the file view folds to: away from the terminal. */
   hideDirection?: 'left' | 'up';
   closeButtonPosition?: 'left' | 'right';
@@ -115,7 +117,8 @@ const SortableTab: React.FC<{
   onDoubleClick?: (tabId: string) => void;
   closeButtonPosition?: 'left' | 'right';
   layout: 'horizontal' | 'vertical';
-}> = ({ tab, isActive, onClose, onClick, onContextMenu, onDoubleClick, closeButtonPosition = 'right', layout }) => {
+  inHeader?: boolean;
+}> = ({ tab, isActive, onClose, onClick, onContextMenu, onDoubleClick, closeButtonPosition = 'right', layout, inHeader = false }) => {
   const {
     attributes,
     listeners,
@@ -193,7 +196,7 @@ const SortableTab: React.FC<{
               py: 0.25,
               px: 2,
               '&.Mui-selected': (theme) => {
-                const active = getActiveTabStyle(theme);
+                const active = (inHeader ? getHeaderTabStyle : getActiveTabStyle)(theme);
                 return {
                   background: active.background,
                   color: active.color,
@@ -332,12 +335,13 @@ const SortableTab: React.FC<{
           borderTop: '2px solid',
           borderTopColor: tab.isPinned && !isActive ? 'primary.main' : 'transparent',
           ...(!isActive && {
+            ...(inHeader && { color: 'inherit' }),
             '&:hover': {
               bgcolor: 'action.hover',
             },
           }),
         }, isActive && ((theme: Theme) => {
-          const active = getActiveTabStyle(theme);
+          const active = (inHeader ? getHeaderTabStyle : getActiveTabStyle)(theme);
           return {
             background: active.background,
             boxShadow: active.underline ? `inset 0 -2px 0 ${active.underline}` : 'none',
@@ -360,6 +364,7 @@ const TabBar: React.FC<TabBarProps> = ({
   onNewTab,
   onHideFileView,
   hideDirection = 'left',
+  inHeader = false,
   onTabReorder,
   onTabRename,
   onToggleTabPinned,
@@ -497,6 +502,8 @@ const TabBar: React.FC<TabBarProps> = ({
     action?.();
   };
 
+  // The height of the header, so that the active tab fills it
+  const tabHeight = inHeader ? HEADER_HEIGHT_PX : 28;
   let content: React.ReactNode;
 
   if (layout === 'vertical') {
@@ -638,7 +645,7 @@ const TabBar: React.FC<TabBarProps> = ({
     );
   } else {
     content = (
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+      <Box sx={inHeader ? { '& .MuiIconButton-root': { color: 'inherit' } } : { borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
       <Box sx={{ display: 'flex', alignItems: 'center' }}>
         <DndContext
           sensors={sensors}
@@ -663,14 +670,15 @@ const TabBar: React.FC<TabBarProps> = ({
               variant="scrollable"
               scrollButtons="auto"
               sx={{
-                flex: 1,
+                // 帯の中では、右の空いた所をウインドウの移動に残す
+                flex: inHeader ? '0 1 auto' : 1,
                 // タブの高さを約半分にする
-                minHeight: 28,
+                minHeight: tabHeight,
                 '& .MuiTabs-indicator': {
                   display: 'none', // Hidden to use custom styling
                 },
                 '& .MuiTab-root': {
-                  minHeight: 28,
+                  minHeight: tabHeight,
                   padding: '0 8px',
                   textTransform: 'none',
                   fontSize: '0.875rem',
@@ -695,6 +703,7 @@ const TabBar: React.FC<TabBarProps> = ({
                   onDoubleClick={handleDoubleClick}
                   closeButtonPosition={closeButtonPosition}
                   layout="horizontal"
+                  inHeader={inHeader}
                 />
               ))}
             </Tabs>
