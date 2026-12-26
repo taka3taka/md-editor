@@ -267,7 +267,8 @@
         "silk": "Silk",
         "ink": "Ink",
         "navy": "Navy",
-        "darcula": "Darcula"
+        "darcula": "Darcula",
+        "clear-dark": "Clear Dark"
       },
       "presetSection": "預設集",
       "customSection": "自訂主題",

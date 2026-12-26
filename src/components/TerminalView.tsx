@@ -1,12 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { Box } from '@mui/material';
+import { Box, useTheme } from '@mui/material';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
+import { WebglAddon } from '@xterm/addon-webgl';
 import '@xterm/xterm/css/xterm.css';
 import type { ClaudeSession } from '../utils/terminalStore';
 import { getPlatform } from '../utils/platform';
+import { DEFAULT_TERMINAL, type TerminalColors } from '../utils/terminalTheme';
 
 interface TerminalViewProps {
   cwd?: string;
@@ -21,14 +23,77 @@ interface TerminalViewProps {
 
 // macOS: same look as Terminal.app. Its own "SF Mono Terminal" is private to that
 // app; ui-monospace is SF Mono, which has the same glyph widths. xterm.js spaces
-// Japanese glyphs out to two cells, so the font itself need not be 1:2.
+// Japanese glyphs out to two cells, so the font itself need not be 1:2. The
+// Japanese font is put in front once it is loaded, see loadJapaneseFont.
 // Others: BIZ UD Gothic / MS Gothic (Windows built-ins) are exactly 1:2.
 const TERMINAL_FONT = getPlatform() === 'mac'
   ? { fontFamily: "ui-monospace, 'Hiragino Sans', monospace", fontSize: 12 }
   : { fontFamily: "'BIZ UDGothic', 'MS Gothic', 'Osaka-Mono', 'Noto Sans Mono CJK JP', monospace", fontSize: 13 };
 
+const WIDE = '\u1100-\u115f\u2e80-\u9fff\uac00-\ud7a3\uf900-\ufaff\ufe30-\ufe6f\uff01-\uff60\uffe0-\uffe6';
+const RUNS = new RegExp(`[${WIDE}]+|[^${WIDE}]+`, 'g');
+const WIDE_RUN = new RegExp(`^[${WIDE}]`);
+
+/**
+ * macOS: ui-monospace brings its own Japanese fallback, a user interface font
+ * that is smaller and heavier than the Hiragino Sans W3 of Terminal.app, and it
+ * wins over the families named after it. So name that font for Japanese only.
+ */
+const JAPANESE_FONT = 'Terminal Japanese';
+let japaneseFont: Promise<boolean> | undefined;
+const loadJapaneseFont = () => {
+  if (getPlatform() !== 'mac' || typeof FontFace === 'undefined') return Promise.resolve(false);
+  japaneseFont ??= Promise.all([['HiraginoSans-W3', '400'], ['HiraginoSans-W6', '700']].map(([name, weight]) =>
+    new FontFace(JAPANESE_FONT, `local("${name}")`, {
+      weight,
+      unicodeRange: 'U+2E80-2FFF, U+3000-30FF, U+3190-9FFF, U+F900-FAFF, U+FE30-FE4F, U+FF00-FFEF, U+20000-3FFFF',
+    }).load()))
+    .then((faces) => {
+      faces.forEach((face) => document.fonts.add(face));
+      return true;
+    }, () => false);
+  return japaneseFont;
+};
+
+/** Space the text being converted out to two cells per character, as it will be once entered. */
+const alignComposition = (host: HTMLElement, cols: number) => {
+  const view = host.querySelector<HTMLElement>('.composition-view');
+  const screen = host.querySelector<HTMLElement>('.xterm-screen');
+  if (!view || !screen) return;
+  const spacing = (screen.clientWidth / cols) * 2 - TERMINAL_FONT.fontSize;
+  view.replaceChildren(...(view.textContent?.match(RUNS) ?? []).map((run) => {
+    const span = document.createElement('span');
+    span.textContent = run;
+    if (WIDE_RUN.test(run)) span.style.letterSpacing = `${spacing}px`;
+    return span;
+  }));
+};
+
+// While Japanese is being converted, xterm.js lays the text over the cursor and
+// draws no cursor of its own. Put one behind the text, as Terminal.app does.
+const compositionStyle = ({ background, foreground }: TerminalColors['screen']) => ({
+  '& .xterm .composition-view': { background, color: foreground, textDecoration: 'underline' },
+  '& .xterm .composition-view::after': {
+    content: '""',
+    display: 'inline-block',
+    width: '2px',
+    height: '1.2em',
+    verticalAlign: 'text-bottom',
+    background: foreground,
+    animation: 'terminal-caret 1.2s step-end infinite',
+  },
+  '@keyframes terminal-caret': { '50%': { opacity: 0 } },
+});
+
+/**
+ * The key Claude Code reads an image from the clipboard on. It has to be sent
+ * as a key because a terminal cannot carry the image itself.
+ */
+const imagePasteKey = () => (getPlatform() === 'windows' ? '\x1bv' : '\x16');
+
 /** One shell or Claude Code: an xterm.js screen connected to a session on the Rust side. */
 const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focused, onExit }) => {
+  const { screen } = useTheme().palette.terminal ?? DEFAULT_TERMINAL;
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<{ term: Terminal; fit: FitAddon } | null>(null);
   const onExitRef = useRef(onExit);
@@ -40,7 +105,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
     const term = new Terminal({
       ...TERMINAL_FONT,
       cursorBlink: true,
-      theme: { background: '#1e1e1e' },
+      theme: screen,
     });
     const fit = new FitAddon();
     term.loadAddon(fit);
@@ -50,6 +115,14 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
 
     let id: number | null = null;
     let disposed = false;
+    void loadJapaneseFont().then((loaded) => {
+      if (!loaded || disposed) return;
+      term.options.fontFamily = `'${JAPANESE_FONT}', ${TERMINAL_FONT.fontFamily}`;
+      if (host.clientHeight > 0) fit.fit();
+    });
+    // Runs after xterm.js has put the text into its view
+    const onComposition = () => alignComposition(host, term.cols);
+    host.addEventListener('compositionupdate', onComposition);
     // Keys typed while the shell is still starting
     let pending = '';
     const send = (data: string) => {
@@ -57,7 +130,8 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
       else void invoke('terminal_write', { id, data }).catch(() => {});
     };
 
-    // Ctrl+C copies when text is selected (otherwise it interrupts), Ctrl+V pastes
+    // Ctrl+C copies when text is selected (otherwise it interrupts), Ctrl+V pastes.
+    // Reading fails when the clipboard holds no text, such as a screenshot
     term.attachCustomKeyEventHandler((event) => {
       // Claude Code takes Esc+Enter as a line break
       if (claude && event.key === 'Enter' && event.shiftKey) {
@@ -73,7 +147,11 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
         return false;
       }
       if (event.code === 'KeyV') {
-        void readText().then((text) => { if (text) term.paste(text); });
+        void readText().catch(() => '').then((text) => {
+          if (disposed) return;
+          if (text) term.paste(text);
+          else send(imagePasteKey());
+        });
         event.preventDefault();
         return false;
       }
@@ -111,11 +189,12 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
 
     return () => {
       disposed = true;
+      host.removeEventListener('compositionupdate', onComposition);
       if (id !== null) void invoke('terminal_close', { id }).catch(() => {});
       term.dispose();
       termRef.current = null;
     };
-    // The folder only matters when the shell starts.
+    // The folder only matters when the shell starts; later themes are applied below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -131,10 +210,42 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, claude, visible, focus
   }, [visible]);
 
   useEffect(() => {
+    if (termRef.current) termRef.current.term.options.theme = screen;
+  }, [screen]);
+
+  // The standard renderer lets the browser lay out each line, so lines with
+  // Japanese drift away from the table borders. WebGL draws every character at
+  // its own cell. Browsers limit the number of WebGL contexts, hence only while
+  // visible; without one the standard renderer takes over.
+  useEffect(() => {
+    const current = termRef.current;
+    if (!visible || !current) return;
+    let webgl: WebglAddon | null = null;
+    const drop = () => {
+      // Disposing the terminal has already disposed its addons
+      if (termRef.current) webgl?.dispose();
+      webgl = null;
+    };
+    try {
+      webgl = new WebglAddon();
+      webgl.onContextLoss(() => {
+        drop();
+        current.fit.fit();
+      });
+      current.term.loadAddon(webgl);
+    } catch {
+      drop();
+    }
+    // The renderers differ slightly in cell width
+    if (hostRef.current?.clientHeight) current.fit.fit();
+    return drop;
+  }, [visible]);
+
+  useEffect(() => {
     if (focused) termRef.current?.term.focus();
   }, [focused]);
 
-  return <Box ref={hostRef} sx={{ position: 'absolute', inset: '4px 0 0 8px' }} />;
+  return <Box ref={hostRef} sx={{ position: 'absolute', inset: '4px 0 0 8px', ...compositionStyle(screen) }} />;
 };
 
 export default TerminalView;

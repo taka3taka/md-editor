@@ -19,11 +19,16 @@ vi.mock('../Preview', () => ({
 }));
 
 vi.mock('../TabBar', () => ({
-  default: ({ tabs }: { tabs: { id: string; title: string }[] }) => (
+  default: ({ tabs, onHideFileView }: { tabs: { id: string; title: string }[]; onHideFileView?: () => void }) => (
     <div data-testid="tab-bar">
+      {onHideFileView && <button onClick={onHideFileView}>hide</button>}
       {tabs.map((t) => <span key={t.id}>{t.title}</span>)}
     </div>
   ),
+}));
+
+vi.mock('../TerminalPanel', () => ({
+  default: () => <div data-testid="terminal-panel">Terminal</div>,
 }));
 
 vi.mock('../OutlinePanel', () => ({
@@ -43,6 +48,7 @@ vi.mock('../../hooks/useOutlineHeadings', () => ({
 }));
 
 import AppContent from '../AppContent';
+import { terminalStore } from '../../utils/terminalStore';
 
 const createDefaultProps = () => ({
   tabLayout: 'horizontal' as const,
@@ -255,5 +261,17 @@ describe('AppContent', () => {
   it('T-AC-15: hover mode has no width resize handle', () => {
     render(<AppContent {...createDefaultProps()} tabLayout="vertical" tabSidebarPinned={false} />);
     expect(screen.queryByTestId('sidebar-width-resize-handle')).toBeNull();
+  });
+
+  it('hides the file view from its own button while a terminal is open', () => {
+    render(<AppContent {...createDefaultProps()} />);
+    expect(screen.queryByText('hide')).toBeNull();
+    act(() => terminalStore.open());
+    fireEvent.click(screen.getByText('hide'));
+    expect(screen.getByTestId('file-view')).not.toBeVisible();
+    // The button of the terminal brings it back
+    act(() => terminalStore.setViewerHidden(false));
+    expect(screen.getByTestId('file-view')).toBeVisible();
+    act(() => terminalStore.reset());
   });
 });

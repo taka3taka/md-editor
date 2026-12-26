@@ -211,7 +211,7 @@ const AppContent: React.FC<AppContentProps> = ({
   // Whether the auto-hide vertical sidebar overlay is currently slid in (hover).
   const [sidebarOverlayOpen, setSidebarOverlayOpen] = useState(false);
 
-  const { position: terminalPosition, viewerHidden: viewerPutAway } = useTerminalState();
+  const { position: terminalPosition, visible: terminalVisible, viewerHidden: viewerPutAway } = useTerminalState();
   const viewerHidden = viewerPutAway && !rinActive;
   const fileKind = getFileKind(activeTab?.filePath);
   // Plain text files have nothing to preview, so they always show the editor
@@ -630,6 +630,8 @@ const AppContent: React.FC<AppContentProps> = ({
             onCloseSavedTabs={onCloseSavedTabs}
             closeButtonPosition={tabCloseButtonPosition}
             layout={tabLayout}
+            onHideFileView={terminalVisible ? () => terminalStore.setViewerHidden(true) : undefined}
+            hideDirection={terminalPosition === 'right' ? 'left' : 'up'}
           />
         )}
         <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>

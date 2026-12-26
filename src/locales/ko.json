@@ -267,7 +267,8 @@
         "silk": "Silk",
         "ink": "Ink",
         "navy": "Navy",
-        "darcula": "Darcula"
+        "darcula": "Darcula",
+        "clear-dark": "Clear Dark"
       },
       "presetSection": "프리셋",
       "customSection": "커스텀 테마",

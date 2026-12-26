@@ -292,6 +292,39 @@
   --color-status-text: #a0a0a7;
 }
 
+/* Clear Dark theme (the Terminal.app profile of macOS) */
+[data-theme="clear-dark"] {
+  --color-primary: #67b5ed;
+  --color-primary-hover: #84c6f3;
+  --color-background: #212734;
+  --color-surface: #2a3140;
+  --color-text: #e6e6e6;
+  --color-text-secondary: #a3adb9;
+  --color-border: #3a4554;
+  --color-border-light: #303948;
+
+  --color-code-background: rgba(230, 230, 230, 0.1);
+  --color-code-text: #e6e6e6;
+  --color-pre-background: #2a3140;
+  --color-pre-text: #e6e6e6;
+
+  --color-syntax-comment: #a3adb9;
+  --color-syntax-keyword: #d389e5;
+  --color-syntax-string: #79be7e;
+  --color-syntax-number: #e5c872;
+  --color-syntax-function: #67b5ed;
+  --color-syntax-variable: #df6c5a;
+  --color-syntax-type: #84dde0;
+
+  --color-search-highlight: #ffd54f;
+  --color-search-highlight-text: #000000;
+  --color-search-current-highlight: #ff9800;
+  --color-search-current-highlight-text: #000000;
+
+  --color-status-background: #2a3140;
+  --color-status-text: #a3adb9;
+}
+
 /* AS/400 theme (IBM Green Screen) */
 [data-theme="as400"] {
   --color-background: #000000;

@@ -267,7 +267,8 @@
         "silk": "Silk",
         "ink": "Ink",
         "navy": "Navy",
-        "darcula": "Darcula"
+        "darcula": "Darcula",
+        "clear-dark": "Clear Dark"
       },
       "presetSection": "预设",
       "customSection": "自定义主题",

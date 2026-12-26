@@ -552,4 +552,14 @@ describe('TabBar', () => {
     expect(screen.getByText('tabs.closeAll')).not.toHaveAttribute('aria-disabled');
     expect(screen.getByText('tabs.closeSaved')).toHaveAttribute('aria-disabled', 'true');
   });
+
+  it('offers to hide the file view only when it can be hidden', () => {
+    const onHideFileView = vi.fn();
+    const { rerender } = render(<TabBar {...defaultProps()} />);
+    expect(screen.queryByLabelText('terminal.hideViewer')).toBeNull();
+    rerender(<TabBar {...defaultProps()} onHideFileView={onHideFileView} />);
+    fireEvent.click(screen.getByLabelText('terminal.hideViewer'));
+    expect(onHideFileView).toHaveBeenCalledTimes(1);
+    expect(onTabClose).not.toHaveBeenCalled();
+  });
 });

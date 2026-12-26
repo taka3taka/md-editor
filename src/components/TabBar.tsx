@@ -16,7 +16,7 @@ import {
 } from '@mui/material';
 import type { Theme } from '@mui/material/styles';
 import type { SvgIconProps } from '@mui/material';
-import { Close, Add, MoreHoriz, PushPin } from '@mui/icons-material';
+import { Close, Add, MoreHoriz, PushPin, KeyboardDoubleArrowLeft, KeyboardDoubleArrowUp } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { getActiveTabStyle } from '../themes';
 import { Tab as TabType } from '../types/tab';
@@ -73,6 +73,10 @@ interface TabBarProps {
   onCloseTabsToRight?: (tabId: string) => void;
   onCloseAllTabs?: () => void;
   onCloseSavedTabs?: () => void;
+  /** Puts the file view away; given only while the terminal can take its space. */
+  onHideFileView?: () => void;
+  /** Where the file view folds to: away from the terminal. */
+  hideDirection?: 'left' | 'up';
   closeButtonPosition?: 'left' | 'right';
   layout?: 'horizontal' | 'vertical';
   // Vertical-tab sidebar: where the new-tab (+) button sits ('top' header, or
@@ -354,6 +358,8 @@ const TabBar: React.FC<TabBarProps> = ({
   onTabChange,
   onTabClose,
   onNewTab,
+  onHideFileView,
+  hideDirection = 'left',
   onTabReorder,
   onTabRename,
   onToggleTabPinned,
@@ -710,6 +716,13 @@ const TabBar: React.FC<TabBarProps> = ({
           </IconButton>
         </Tooltip>
         {moreButton && <Box sx={{ mr: 1, display: 'flex' }}>{moreButton}</Box>}
+        {onHideFileView && (
+          <Tooltip title={t('terminal.hideViewer')}>
+            <IconButton size="small" aria-label={t('terminal.hideViewer')} onClick={onHideFileView} sx={{ mr: 1, p: 0.25 }}>
+              {hideDirection === 'up' ? <KeyboardDoubleArrowUp fontSize="small" /> : <KeyboardDoubleArrowLeft fontSize="small" />}
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
     </Box>
     );

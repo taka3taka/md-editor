@@ -90,7 +90,7 @@ describe('themes array', () => {
     expect(names).toEqual([
       'default', 'navy', 'dark', 'pastel', 'vivid',
       'dawn', 'twilight', 'silk', 'ink',
-      'darcula', 'as400',
+      'darcula', 'clear-dark', 'as400',
     ]);
   });
 });
@@ -99,14 +99,14 @@ describe('getVisibleThemes', () => {
   // T-TH-04: without unlock returns 9 themes (excludes hidden)
   it('T-TH-04: returns only non-hidden themes by default', () => {
     const visible = getVisibleThemes();
-    expect(visible).toHaveLength(10);
+    expect(visible).toHaveLength(11);
     expect(visible.find(t => t.name === 'as400')).toBeUndefined();
   });
 
   // T-TH-05: with as400 unlocked returns all 10 themes
   it('T-TH-05: includes unlocked secret themes', () => {
     const visible = getVisibleThemes(['as400']);
-    expect(visible).toHaveLength(11);
+    expect(visible).toHaveLength(12);
     expect(visible.find(t => t.name === 'as400')).toBeDefined();
   });
 });
@@ -244,7 +244,7 @@ describe('getPreviewTableHeaderStyle', () => {
   });
 
   it('returns null for themes that keep the neutral header, and for custom themes', () => {
-    for (const name of ['dark', 'dawn', 'twilight', 'silk', 'ink', 'darcula', 'as400']) {
+    for (const name of ['dark', 'dawn', 'twilight', 'silk', 'ink', 'darcula', 'clear-dark', 'as400']) {
       expect(getPreviewTableHeaderStyle(name), name).toBeNull();
     }
     expect(getPreviewTableHeaderStyle('custom:anything')).toBeNull();

@@ -267,7 +267,8 @@
         "silk": "絹",
         "ink": "墨",
         "navy": "Navy",
-        "darcula": "Darcula"
+        "darcula": "Darcula",
+        "clear-dark": "Clear Dark"
       },
       "presetSection": "プリセット",
       "customSection": "カスタムテーマ",
@@ -779,8 +780,8 @@
     "title": "ターミナル",
     "moveRight": "右側に移動",
     "moveBottom": "下側に移動",
-    "hideViewer": "ファイル表示を隠してターミナルを広げる",
-    "showViewer": "ファイル表示を戻す"
+    "hideViewer": "テキストのパネルを隠す",
+    "showViewer": "テキストのパネルを戻す"
   },
   "claude": {
     "title": "Claude Codeを起動",

@@ -7,6 +7,7 @@ import {
   deriveCssVariablesFromCustom,
   isCustomThemeId,
 } from './customTheme';
+import { CLEAR_DARK_TERMINAL, type TerminalColors } from '../utils/terminalTheme';
 
 // 選択中タブを帯と別の色にするテーマだけが指定する（未指定は帯と同色）
 export interface ChromeColors {
@@ -17,13 +18,15 @@ export interface ChromeColors {
 declare module '@mui/material/styles' {
   interface Palette {
     chrome?: ChromeColors;
+    terminal?: TerminalColors;
   }
   interface PaletteOptions {
     chrome?: ChromeColors;
+    terminal?: TerminalColors;
   }
 }
 
-export type ThemeName = 'default' | 'navy' | 'dark' | 'pastel' | 'vivid' | 'dawn' | 'twilight' | 'silk' | 'ink' | 'darcula' | 'as400';
+export type ThemeName = 'default' | 'navy' | 'dark' | 'pastel' | 'vivid' | 'dawn' | 'twilight' | 'silk' | 'ink' | 'darcula' | 'clear-dark' | 'as400';
 
 /**
  * Identifier accepted wherever a theme is referenced: either a preset
@@ -474,6 +477,41 @@ const darculaTheme = createTheme({
   },
 });
 
+// Clear Dark Theme: macOS のターミナルのプロファイル「Clear Dark」と同じ配色
+const clearDarkTheme = createTheme({
+  palette: {
+    mode: 'dark',
+    primary: {
+      main: '#67b5ed',
+    },
+    secondary: {
+      main: '#d389e5',
+    },
+    background: {
+      default: '#212734',
+      paper: '#2a3140',
+    },
+    text: {
+      primary: '#e6e6e6',
+      secondary: '#a3adb9',
+    },
+    divider: '#3a4554',
+    terminal: CLEAR_DARK_TERMINAL,
+  },
+  components: {
+    MuiPaper: {
+      styleOverrides: {
+        root: {
+          backgroundImage: 'none',
+          '&::before': {
+            display: 'none',
+          },
+        },
+      },
+    },
+  },
+});
+
 // AS/400 Theme (IBM Green Screen / 5250 Terminal)
 const as400Theme = createTheme({
   palette: {
@@ -627,6 +665,11 @@ export const themes: ThemeConfig[] = [
     name: 'darcula',
     displayName: 'Darcula',
     theme: darculaTheme,
+  },
+  {
+    name: 'clear-dark',
+    displayName: 'Clear Dark',
+    theme: clearDarkTheme,
   },
   {
     name: 'as400',
