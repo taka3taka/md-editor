@@ -22,8 +22,10 @@ fn build_args(launch: &AgentLaunch, session_id: &str, resume: bool, settings: Op
     if launch.remote_control {
         // The flag takes an optional name, so another flag must follow it directly.
         args.push("--remote-control".to_string());
-        if !launch.name.trim().is_empty() {
-            args.push(launch.name.trim().to_string());
+        // As the name is optional here, one that starts with a dash would be taken for a flag of its own.
+        let name = launch.name.trim();
+        if !name.is_empty() && !name.starts_with('-') {
+            args.push(name.to_string());
         }
     }
     args.push(if resume { "--resume" } else { "--session-id" }.to_string());
@@ -267,6 +269,8 @@ mod tests {
             build_args(&launch, ID, false, None),
             ["--remote-control", "my work", "--session-id", ID, "--name", "my work", "hello"]
         );
+        launch.name = " --dangerously-skip-permissions".into();
+        assert_eq!(build_args(&launch, ID, true, None)[..3], ["--remote-control", "--resume", ID]);
     }
 
     #[cfg(not(windows))]

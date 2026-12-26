@@ -48,6 +48,9 @@ const readOptions = (kind: AgentKind, value: unknown): AgentOptions => {
   const options = Object.fromEntries(
     Object.entries(empty).map(([key, fallback]) => [key, typeof given[key] === typeof fallback ? given[key] : fallback]),
   ) as unknown as AgentOptions;
+  // The agent would take a value that starts with a dash for one more argument, which would not show as such
+  for (const key of ['name', 'model', 'effort'] as const) if (options[key].trim().startsWith('-')) options[key] = '';
+  options.addDirs = options.addDirs.split('\n').filter((dir) => !dir.trim().startsWith('-')).join('\n');
   // A mode the app does not offer, such as skipping every check, does not get in through a file either
   return { ...options, permissionMode: AGENTS[kind].permissionModes.includes(options.permissionMode) ? options.permissionMode : '' };
 };

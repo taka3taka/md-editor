@@ -9,8 +9,9 @@ import { terminalStore, useTerminalState } from '../utils/terminalStore';
 
 type Row = { terminal: FileTerminal; problem?: 'open' | 'noFolder' };
 
-const isFolder = (path: string) =>
-  invoke('read_directory', { path, showAllFiles: false }).then(() => true, () => false);
+// Not a network folder: Windows would sign in to the server just to look
+const isFolder = (path: string) => (/^[\\/]{2}/.test(path) ? Promise.resolve(false) :
+  invoke('read_directory', { path, showAllFiles: false }).then(() => true, () => false));
 
 /** Shows what is in a file before any of it is started, as it also says how the agents are run. */
 const TerminalImportDialog: React.FC = () => {
@@ -34,7 +35,9 @@ const TerminalImportDialog: React.FC = () => {
         })));
         if (!current) return;
         setRows(found);
-        setChosen(found.filter((row) => !row.problem).map((row) => row.terminal));
+        // What was written by hand into the settings has to be looked at first
+        setChosen(found.map((row) => row.terminal).filter((terminal, i) =>
+          !found[i].problem && !terminal.options.extraArgs.trim() && !terminal.options.systemPrompt.trim()));
         setFile(parsed);
       } catch {
         if (current) terminalStore.setTransfer({ error: t('terminal.importInvalid') });

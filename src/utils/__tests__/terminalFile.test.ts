@@ -64,6 +64,13 @@ describe('terminal file', () => {
     expect(defaults).toEqual({ claude: options({ model: 'opus' }) });
   });
 
+  it('takes no value that would pass for an argument', () => {
+    const [terminal] = fileOf({
+      terminals: [{ kind: 'claude', options: { name: '--dangerously-skip-permissions', model: ' -x', effort: '--y', addDirs: '/a\n--z\n/b' } }],
+    }).terminals;
+    expect(terminal.options).toEqual(options({ addDirs: '/a\n/b' }));
+  });
+
   it('refuses other files', () => {
     expect(() => parseTerminals('{"theme":"dark"}')).toThrow();
     expect(() => parseTerminals('no json')).toThrow();

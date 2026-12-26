@@ -28,6 +28,7 @@ it('starts only what is chosen, after showing how it would run', async () => {
       { kind: 'claude', cwd: '/a', options: { extraArgs: '--settings x.json', remoteControl: true } },
       { kind: 'codex', cwd: '/b' },
       { kind: 'claude', cwd: '/gone' },
+      { kind: 'claude', cwd: '\\\\server\\share' },
     ],
   }));
   expect(terminalStore.get().tabs).toHaveLength(0);
@@ -36,7 +37,10 @@ it('starts only what is chosen, after showing how it would run', async () => {
   const boxes = screen.getAllByRole('checkbox');
   expect(boxes[2]).toBeDisabled();
   expect(boxes[2]).not.toBeChecked();
-  fireEvent.click(boxes[0]);
+  expect(boxes[3]).toBeDisabled();
+  expect(vi.mocked(invoke).mock.calls.map(([, args]) => (args as { path: string }).path)).toEqual(['/a', '/b', '/gone']);
+  // Has arguments, so it is not chosen by itself
+  expect(boxes[0]).not.toBeChecked();
   fireEvent.click(screen.getByText('terminal.importStart 1'));
   expect(terminalStore.get().tabs.map((tab) => tab.cwd)).toEqual(['/b']);
   expect(terminalStore.get().transfer).toBeNull();
