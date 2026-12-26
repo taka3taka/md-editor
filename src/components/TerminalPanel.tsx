@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, FolderOutlined, LabelOutlined } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -76,6 +76,14 @@ const GroupingButton: React.FC<{ groupBy: TerminalGrouping }> = ({ groupBy }) =>
     </>
   );
 };
+
+/** A folder in the heading of the panel. Short of room it loses its beginning, as the end tells it apart. */
+const HeadingDir: React.FC<{ label: string; icon: typeof FolderOutlined; dir: string }> = ({ label, icon: Icon, dir }) => (
+  <Box title={`${label}: ${dir}`} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, whiteSpace: 'nowrap' }}>
+    <Icon titleAccess={label} sx={{ fontSize: 15, opacity: 0.7 }} />
+    <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl' }}><bdi dir="ltr">{dir}</bdi></Box>
+  </Box>
+);
 
 /** A heading in the terminal list that folds the terminals below it. */
 const GroupSection: React.FC<{
@@ -314,20 +322,9 @@ const TerminalPanel: React.FC<{
           : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }),
       }}
     >
-      {/* The folder worked on, which is often the added one rather than the one started in */}
-      {addedDir && (
-        <Box
-          data-testid="terminal-added-dir"
-          title={addedDir}
-          sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, maxWidth: '40%', mr: 1.5, fontSize: '0.75rem', fontWeight: 600 }}
-        >
-          <FolderOutlined sx={{ fontSize: 14, opacity: 0.7 }} />
-          <Box component="span" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{folderName(addedDir)}</Box>
-        </Box>
-      )}
-      <Box sx={{ flex: 1, minWidth: 0, fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-        {t('terminal.title')}
-        {active?.cwd && <Box component="span" sx={{ ml: 1, opacity: 0.6 }}>{active.cwd}</Box>}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', gap: 1.5, fontSize: '0.75rem' }}>
+        {active?.cwd ? <HeadingDir label={t('terminal.startDir')} icon={FolderOutlined} dir={active.cwd} /> : t('terminal.title')}
+        {addedDir && <HeadingDir label={t('terminal.addedDir')} icon={CreateNewFolderOutlined} dir={addedDir} />}
       </Box>
       <AgentMenuButton size="small" />
       <Tooltip title={t('terminal.split')}>

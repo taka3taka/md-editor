@@ -720,6 +720,8 @@
     "unpin": "Seitenleiste lösen"
   },
   "terminal": {
+    "startDir": "Start folder",
+    "addedDir": "Added folder",
     "closeConfirm": "Close “{{name}}”?",
     "closeBusy": "It is still working. Closing stops that work.",
     "closeAgent": "The conversation is kept. You can resume it later from the past conversations.",

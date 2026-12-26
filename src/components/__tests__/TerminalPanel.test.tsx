@@ -95,15 +95,16 @@ describe('TerminalPanel heading', () => {
   });
 });
 
-it('names the first added folder of the terminal on screen at the left of the heading', async () => {
+it('names the folder the terminal on screen started in and the first added one', async () => {
   terminalStore.reset();
   terminalStore.openAgent('claude', '/dev/a', { ...agentOptionsOf({} as TerminalTab), addDirs: '\n /dev/b/ \n/dev/c' });
   await act(async () => { render(<TerminalPanel />); });
-  const added = screen.getByTestId('terminal-added-dir');
-  expect(added).toHaveTextContent(/^b$/);
-  expect(screen.getByTestId('terminal-heading').firstElementChild).toBe(added);
+  const heading = screen.getByTestId('terminal-heading');
+  expect(within(heading).getByTitle('terminal.startDir: /dev/a')).toHaveTextContent('/dev/a');
+  expect(within(heading).getByTitle('terminal.addedDir: /dev/b/')).toHaveTextContent('/dev/b/');
   act(() => terminalStore.open('/dev/d'));
-  expect(screen.queryByTestId('terminal-added-dir')).toBeNull();
+  expect(within(heading).getByTitle('terminal.startDir: /dev/d')).toBeInTheDocument();
+  expect(within(heading).queryByTitle(/addedDir/)).toBeNull();
   act(() => terminalStore.reset());
 });
 
