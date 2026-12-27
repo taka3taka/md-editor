@@ -29,7 +29,7 @@ const NOT_FOUND: i32 = -25300;
 struct Settings {
     enabled: bool,
     relay: String,
-    /// Keys of phones that were removed while the keychain could not be changed. Not secret.
+    /// Keys of phones that were removed, whatever the keychain says. Not secret.
     revoked: Vec<String>,
 }
 
@@ -98,7 +98,10 @@ fn save_settings(app: &AppHandle, settings: &Settings) -> Result<(), String> {
     if let Some(dir) = file.parent() {
         std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
     }
-    std::fs::write(file, serde_json::to_vec(settings).map_err(|e| e.to_string())?).map_err(|e| e.to_string())
+    // Replaced as a whole, so that it is never read half written
+    let new = file.with_extension("new");
+    std::fs::write(&new, serde_json::to_vec(settings).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    std::fs::rename(new, file).map_err(|e| e.to_string())
 }
 
 /// Every build of the app has its own, by its identifier.
@@ -106,24 +109,52 @@ fn service(app: &AppHandle) -> String {
     format!("{}.remote", app.config().identifier)
 }
 
-/// Saves the phones. When the keychain cannot be changed, removals are noted in
-/// the settings instead, so that a lost phone does not come back.
+/// For changes of the settings file.
+static SETTINGS: Mutex<()> = Mutex::new(());
+/// For the keychain, which may wait for the user. A start waits for it as well, so that it sees the latest.
+static KEYCHAIN: Mutex<()> = Mutex::new(());
+
+fn lock(mutex: &'static Mutex<()>) -> MutexGuard<'static, ()> {
+    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Phones that were removed long ago are not in the keychain any more.
+const MAX_REVOKED: usize = 100;
+
+impl Settings {
+    /// Never undone: a phone that is added again comes with a new key.
+    fn revoke(&mut self, keys: &[String]) {
+        self.revoked.retain(|key| !keys.contains(key));
+        self.revoked.extend_from_slice(keys);
+        let extra = self.revoked.len().saturating_sub(MAX_REVOKED);
+        self.revoked.drain(..extra);
+    }
+}
+
+/// Saves the phones. Removals are noted in the settings first, so that a lost
+/// phone does not come back when the keychain cannot be changed, or the app
+/// ends while the system is still asking about it.
 fn save_phones(app: &AppHandle, before: &Mutex<Vec<String>>, safe: &Safe) -> Result<(), remote_link::Error> {
     let mut before = before.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let now: Vec<String> = safe.devices.iter().map(|device| device.noise.clone()).collect();
-    let result = save_safe(&service(app), safe);
-    // Only now, because saving may have waited for the user, who can change them meanwhile
-    let mut settings = load_settings(app);
-    if let Err(error) = result {
+    let removed: Vec<String> = before.iter().filter(|key| !now.contains(key)).cloned().collect();
+    let noted = if removed.is_empty() {
+        Ok(())
+    } else {
+        let _settings = lock(&SETTINGS);
+        let mut settings = load_settings(app);
+        settings.revoke(&removed);
+        save_settings(app, &settings)
+    };
+    let saved = {
+        let _keychain = lock(&KEYCHAIN);
+        save_safe(&service(app), safe)
+    };
+    if let Err(error) = saved {
         if now.iter().any(|key| !before.contains(key)) {
             return Err(error);
         }
-        settings.revoked.extend(before.iter().filter(|key| !now.contains(key)).cloned());
-        save_settings(app, &settings)?;
-    } else if !settings.revoked.is_empty() {
-        settings.revoked.clear();
-        // Keys that are not in the keychain any more do no harm
-        let _ = save_settings(app, &settings);
+        noted?;
     }
     *before = now;
     Ok(())
@@ -165,10 +196,11 @@ fn stop() {
 
 /// May wait for the user, whom the system asks about the keychain.
 fn connect(app: &AppHandle, relay: &str, turn: u64) -> Result<(), String> {
-    let mut safe = load_safe(&service(app)).map_err(|e| e.to_string())?;
+    let mut safe = {
+        let _keychain = lock(&KEYCHAIN);
+        load_safe(&service(app)).map_err(|e| e.to_string())?
+    };
     let before = Mutex::new(safe.devices.iter().map(|device| device.noise.clone()).collect());
-    let revoked = load_settings(app).revoked;
-    safe.devices.retain(|device| !revoked.contains(&device.noise));
     let save = {
         let app = app.clone();
         move |safe: &Safe| save_phones(&app, &before, safe)
@@ -179,14 +211,17 @@ fn connect(app: &AppHandle, relay: &str, turn: u64) -> Result<(), String> {
             let _ = app.emit(CHANGED, ());
         }
     };
-    let foreground = |id| terminal::foreground_of(id).unwrap_or("shell");
-    let host = Host::new(relay.into(), computer_name(), terminals().clone(), safe, foreground, save, changed);
-    let host = Arc::new(host.map_err(|e| e.to_string())?);
     let mut running = running();
     // Turned off, or changed, while the system was asking about the keychain
     if TURN.load(Ordering::SeqCst) != turn {
         return Ok(());
     }
+    // As late as possible: a phone may have been removed since the keychain was read
+    let revoked = load_settings(app).revoked;
+    safe.devices.retain(|device| !revoked.contains(&device.noise));
+    let foreground = |id| terminal::foreground_of(id).unwrap_or("shell");
+    let host = Host::new(relay.into(), computer_name(), terminals().clone(), safe, foreground, save, changed);
+    let host = Arc::new(host.map_err(|e| e.to_string())?);
     let task = tauri::async_runtime::spawn({
         let host = host.clone();
         async move { host.run().await }
@@ -239,8 +274,12 @@ pub async fn remote_configure(app: AppHandle, enabled: bool, relay: String) -> R
     }
     stop();
     let turn = TURN.load(Ordering::SeqCst);
-    let settings = Settings { enabled, relay, revoked: load_settings(&app).revoked };
-    save_settings(&app, &settings)?;
+    let settings = {
+        let _settings = lock(&SETTINGS);
+        let settings = Settings { enabled, relay, revoked: load_settings(&app).revoked };
+        save_settings(&app, &settings)?;
+        settings
+    };
     if !enabled {
         return Ok(());
     }
@@ -272,5 +311,31 @@ pub async fn remote_answer(number: String, allow: bool) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn remote_revoke(key: String) -> Result<(), String> {
-    host()?.revoke(&key).map_err(|e| e.to_string())
+    let asked = host()?;
+    let result = asked.revoke(&key);
+    // It may have been started again meanwhile, with the phone still in its list
+    if let Ok(current) = host()
+        && !Arc::ptr_eq(&asked, &current)
+    {
+        return current.revoke(&key).map_err(|e| e.to_string());
+    }
+    result.map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Settings;
+
+    #[test]
+    fn removed_phones_stay_removed() {
+        let mut settings = Settings::default();
+        settings.revoke(&["a".into()]);
+        settings.revoke(&["b".into(), "a".into()]);
+        assert_eq!(settings.revoked, ["b", "a"]);
+        let many: Vec<String> = (0..99).map(|n| n.to_string()).collect();
+        settings.revoke(&many);
+        assert_eq!((settings.revoked.len(), settings.revoked[0].as_str()), (100, "a"));
+        let read: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        assert_eq!(read.revoked, settings.revoked);
+    }
 }
