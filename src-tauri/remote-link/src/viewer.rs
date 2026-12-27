@@ -43,6 +43,8 @@ pub struct Registration {
 pub enum Command {
     Watch(u32),
     Unwatch,
+    /// Give the terminal that is being watched this size, or its own again.
+    Fit(Option<(u32, u16, u16)>),
     /// Type into the terminal that is being watched.
     Type(u32, Input, oneshot::Sender<Outcome>),
     /// The app was put away. What was typed is not done later.
@@ -222,12 +224,13 @@ pub async fn pair(code: &Code, keys: &Keys, name: &str, check: impl FnOnce(Strin
 pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceiver<Command>, mut on: impl FnMut(Event)) {
     let mut watching = None;
     let mut editor = String::new();
+    let mut fit = None;
     let mut typing = Typing::new();
     let mut wait = WAIT;
     loop {
         on(Event::State(State::Connecting));
         let mut was_live = false;
-        let error = match session(to, keys, commands, &mut watching, &mut editor, &mut typing, |event| {
+        let error = match session(to, keys, commands, &mut watching, &mut editor, &mut fit, &mut typing, |event| {
             was_live |= matches!(event, Event::State(State::Live));
             on(event);
         })
@@ -251,6 +254,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
                 Ok(None) => return,
                 Ok(Some(Command::Watch(id))) => watching = Some(id),
                 Ok(Some(Command::Unwatch)) => watching = None,
+                Ok(Some(Command::Fit(size))) => fit = size,
                 Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
                 Ok(Some(Command::Away)) => typing.give_up_all(),
                 Ok(Some(Command::Wake)) => break,
@@ -259,6 +263,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 /// Ends without an error only when `commands` is closed.
 async fn session(
     to: &Registration,
@@ -266,6 +271,7 @@ async fn session(
     commands: &mut UnboundedReceiver<Command>,
     watching: &mut Option<u32>,
     editor: &mut String,
+    fit: &mut Option<(u32, u16, u16)>,
     typing: &mut Typing,
     mut on: impl FnMut(Event),
 ) -> Result<(), Error> {
@@ -307,6 +313,12 @@ async fn session(
                     *watching = None;
                     if live { say(&mut socket, &mut sealed, &FromPhone::Unwatch).await? }
                 }
+                Some(Command::Fit(size)) => {
+                    *fit = size;
+                    if live {
+                        say(&mut socket, &mut sealed, &size.map_or(FromPhone::Unfit, |(id, cols, rows)| FromPhone::Fit { id, cols, rows })).await?;
+                    }
+                }
                 Some(Command::Type(id, input, done)) => typing.add(id, input, done),
                 Some(Command::Away) => typing.give_up_all(),
                 Some(Command::Wake) => {
@@ -328,7 +340,12 @@ async fn session(
                         if !live {
                             live = true;
                             on(Event::State(State::Live));
-                            if let Some(id) = *watching { say(&mut socket, &mut sealed, &FromPhone::Watch { id }).await? }
+                            if let Some(id) = *watching {
+                                say(&mut socket, &mut sealed, &FromPhone::Watch { id }).await?;
+                                if let Some((id, cols, rows)) = fit.filter(|fit| fit.0 == id) {
+                                    say(&mut socket, &mut sealed, &FromPhone::Fit { id, cols, rows }).await?;
+                                }
+                            }
                         }
                         on(Event::List(terminals, may_type));
                     }

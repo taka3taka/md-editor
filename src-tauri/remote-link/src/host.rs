@@ -123,6 +123,8 @@ pub trait Editor: Send + Sync {
     fn foreground(&self, id: u32) -> &'static str;
     /// Must not wait for the program in the terminal; fails when it does not read.
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
+    /// Gives a terminal the size of a phone, or its own again.
+    fn fit(&self, id: u32, size: Option<(u16, u16)>);
     /// A phone has typed into this terminal.
     fn typed(&self, id: u32);
     /// May wait for the user.
@@ -168,7 +170,45 @@ pub struct Host {
     on: Arc<AtomicBool>,
     /// Counts how often typing was forbidden, so that the latest answer of the user counts.
     denials: AtomicU64,
+    fits: Arc<Fits>,
     editor: Arc<dyn Editor>,
+}
+
+/// The terminals that have the size of a phone, with the number of the `Fit` that gave it.
+#[derive(Default)]
+struct Fits {
+    next: AtomicU64,
+    current: Mutex<HashMap<u32, u64>>,
+}
+
+/// Gives the terminal its own size again when the phone leaves, however that happens.
+struct Fit {
+    terminal: u32,
+    number: u64,
+    fits: Arc<Fits>,
+    editor: Arc<dyn Editor>,
+}
+
+impl Fit {
+    fn new(fits: &Arc<Fits>, editor: &Arc<dyn Editor>, terminal: u32, size: (u16, u16)) -> Self {
+        let number = fits.next.fetch_add(1, Ordering::SeqCst);
+        let mut current = lock(&fits.current);
+        current.insert(terminal, number);
+        editor.fit(terminal, Some(size));
+        drop(current);
+        Self { terminal, number, fits: fits.clone(), editor: editor.clone() }
+    }
+}
+
+impl Drop for Fit {
+    fn drop(&mut self) {
+        let mut current = lock(&self.fits.current);
+        // Another phone, or a new size, may have taken over
+        if current.get(&self.terminal) == Some(&self.number) {
+            current.remove(&self.terminal);
+            self.editor.fit(self.terminal, None);
+        }
+    }
 }
 
 struct TurnOff(Arc<AtomicBool>);
@@ -218,6 +258,7 @@ impl Host {
             typing: Arc::default(),
             on: Arc::default(),
             denials: AtomicU64::new(0),
+            fits: Arc::default(),
             editor,
         })
     }
@@ -330,6 +371,18 @@ impl Host {
         if allow { saved } else { saved.or(noted) }
     }
 
+    /// The user of the Mac wants the terminal in its own size.
+    pub fn unfit(&self, terminal: u32) {
+        let mut current = lock(&self.fits.current);
+        if current.remove(&terminal).is_some() {
+            self.editor.fit(terminal, None);
+        }
+    }
+
+    fn may_type(&self, relay: Option<&String>) -> bool {
+        lock(&self.safe).devices.iter().any(|device| device.may_type && Some(&device.relay) == relay)
+    }
+
     fn set_typing(&self, key: &str, allow: bool) {
         // It may have been removed meanwhile
         if let Some(device) = lock(&self.safe).devices.iter_mut().find(|device| device.noise == key) {
@@ -438,6 +491,7 @@ struct Peer {
     /// The code with which it is being added.
     turn: Option<u64>,
     watch: Option<Watch>,
+    fit: Option<Fit>,
     /// The terminals it was told about, and whether it may type.
     list: Option<(Vec<Terminal>, bool)>,
     /// The input it waits for.
@@ -516,7 +570,7 @@ impl Session<'_> {
                 };
                 let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
                 let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
-                self.peers.insert(id, Peer { stage, since: Instant::now(), relay: key, turn, watch: None, list: None, typing: None, sent: 0, received: 0 });
+                self.peers.insert(id, Peer { stage, since: Instant::now(), relay: key, turn, watch: None, fit: None, list: None, typing: None, sent: 0, received: 0 });
             }
             FromRelay::Close { id } => self.forget(id),
             _ => return Err("Unexpected message of the relay".into()),
@@ -613,12 +667,21 @@ impl Session<'_> {
             Stage::Live(mut sealed) => {
                 match serde_json::from_slice(&sealed.open(message)?)? {
                     FromPhone::Watch { id: terminal } => {
+                        peer.fit = None;
                         peer.watch = self.host.terminals.watch(terminal);
                         if peer.watch.is_none() {
                             self.say(id, &mut sealed, FromMac::Gone { id: terminal })?;
                         }
                     }
-                    FromPhone::Unwatch => peer.watch = None,
+                    FromPhone::Unwatch => (peer.watch, peer.fit) = (None, None),
+                    FromPhone::Fit { id: terminal, cols, rows } => {
+                        // It changes what the user of the Mac sees, so looking is not enough
+                        if self.host.may_type(peer.relay.as_ref()) && peer.watch.as_ref().is_some_and(|watch| watch.id == terminal) {
+                            let size = (cols.clamp(20, 300), rows.clamp(10, 200));
+                            peer.fit = Some(Fit::new(&self.host.fits, &self.host.editor, terminal, size));
+                        }
+                    }
+                    FromPhone::Unfit => peer.fit = None,
                     FromPhone::Type { run, sender, n, id: terminal, until, input } => {
                         let request = Request { run, sender, n, terminal, until, input };
                         self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
@@ -698,7 +761,7 @@ impl Session<'_> {
     fn send_list(&mut self, id: u32) -> Result<(), Error> {
         let terminals = self.host.terminals.list();
         let Some(mut peer) = self.peers.remove(&id) else { return Ok(()) };
-        let may_type = lock(&self.host.safe).devices.iter().any(|device| device.may_type && Some(&device.relay) == peer.relay.as_ref());
+        let may_type = self.host.may_type(peer.relay.as_ref());
         let list = Some((terminals, may_type));
         if let Stage::Live(sealed) = &mut peer.stage
             && peer.list != list
@@ -761,7 +824,7 @@ impl Session<'_> {
         match watch.next() {
             Next::Nothing => {}
             Next::Closed => {
-                peer.watch = None;
+                (peer.watch, peer.fit) = (None, None);
                 self.say(id, sealed, FromMac::Gone { id: terminal })?;
             }
             Next::Screen { cols, rows, data } => {
@@ -795,6 +858,8 @@ impl Session<'_> {
             };
             if !stays {
                 self.drop_peer(id)?;
+            } else if peer.fit.is_some() && !self.host.may_type(peer.relay.as_ref()) && let Some(peer) = self.peers.get_mut(&id) {
+                peer.fit = None;
             }
         }
         let ticket = lock(&self.host.pairing).as_ref().map(|pairing| pairing.secret.ticket());

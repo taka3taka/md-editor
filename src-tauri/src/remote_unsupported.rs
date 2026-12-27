@@ -46,6 +46,9 @@ pub async fn remote_revoke() -> Result<(), String> {
 }
 
 #[tauri::command]
+pub async fn remote_unfit() {}
+
+#[tauri::command]
 pub async fn remote_allow_typing() -> Result<(), String> {
     Err(UNSUPPORTED.into())
 }

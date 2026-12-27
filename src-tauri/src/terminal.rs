@@ -21,6 +21,9 @@ use crate::remote;
 struct Session {
     keyboard: Keyboard,
     master: Box<dyn MasterPty + Send>,
+    /// In the editor, whatever a phone made of it.
+    own_size: (u16, u16),
+    phone_size: Option<(u16, u16)>,
     killer: Box<dyn ChildKiller + Send + Sync>,
     /// The shell or agent the terminal was opened with.
     #[cfg_attr(windows, allow(dead_code))]
@@ -150,7 +153,7 @@ pub async fn terminal_open(
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     sessions().lock().map_err(|e| fail(&e))?.insert(
         id,
-        Session { keyboard: Keyboard::new(writer), master: pair.master, killer: child.clone_killer(), pid: child.process_id() },
+        Session { keyboard: Keyboard::new(writer), master: pair.master, own_size: (cols, rows), phone_size: None, killer: child.clone_killer(), pid: child.process_id() },
     );
 
     remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
@@ -205,11 +208,27 @@ pub fn write_if_read(id: u32, data: &[u8]) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn terminal_resize(id: u32, cols: u16, rows: u16) -> Result<(), String> {
-    {
-        let map = sessions().lock().map_err(|e| e.to_string())?;
-        let session = map.get(&id).ok_or("Terminal is closed")?;
-        session.master.resize(size(cols, rows)).map_err(|e| e.to_string())?;
+    change_size(id, |session| session.own_size = (cols, rows))
+}
+
+/// The size of a phone, or its own again.
+#[cfg(target_os = "macos")]
+pub fn fit(id: u32, size: Option<(u16, u16)>) -> Result<(), String> {
+    change_size(id, |session| session.phone_size = size)
+}
+
+fn change_size(id: u32, change: impl FnOnce(&mut Session)) -> Result<(), String> {
+    let mut map = sessions().lock().map_err(|e| e.to_string())?;
+    let session = map.get_mut(&id).ok_or("Terminal is closed")?;
+    let used = |session: &Session| session.phone_size.unwrap_or(session.own_size);
+    let before = used(session);
+    change(session);
+    let (cols, rows) = used(session);
+    if (cols, rows) == before {
+        return Ok(());
     }
+    session.master.resize(size(cols, rows)).map_err(|e| e.to_string())?;
+    drop(map);
     remote::resized(id, cols, rows);
     Ok(())
 }
@@ -278,7 +297,7 @@ mod tests {
             let child = pair.slave.spawn_command(command).unwrap();
             let keyboard = Keyboard::new(pair.master.take_writer().unwrap());
             let mut reader = pair.master.try_clone_reader().unwrap();
-            sessions().lock().unwrap().insert(id, Session { keyboard, master: pair.master, killer: child.clone_killer(), pid: child.process_id() });
+            sessions().lock().unwrap().insert(id, Session { keyboard, master: pair.master, own_size: (80, 24), phone_size: None, killer: child.clone_killer(), pid: child.process_id() });
             let (told, output) = mpsc::channel();
             thread::spawn(move || {
                 let mut buffer = [0u8; 1024];
@@ -300,6 +319,14 @@ mod tests {
         write_if_read(other, b"hello\n").unwrap();
         assert!(echo.recv_timeout(Duration::from_secs(2)).unwrap().contains("hello"));
         assert!(foreground_of(stuck).is_ok());
+        // The size of a phone lasts until it leaves, and the editor's latest comes back
+        let used = || sessions().lock().unwrap()[&other].master.get_size().map(|size| (size.cols, size.rows)).unwrap();
+        fit(other, Some((50, 30))).unwrap();
+        assert_eq!(used(), (50, 30));
+        tauri::async_runtime::block_on(terminal_resize(other, 120, 40)).unwrap();
+        assert_eq!(used(), (50, 30));
+        fit(other, None).unwrap();
+        assert_eq!(used(), (120, 40));
         tauri::async_runtime::block_on(terminal_close(stuck)).unwrap();
         tauri::async_runtime::block_on(terminal_close(other)).unwrap();
         assert!(begin.elapsed() < Duration::from_secs(3));

@@ -156,7 +156,8 @@ pub fn run() {
             remote::remote_cancel_pairing,
             remote::remote_answer,
             remote::remote_revoke,
-            remote::remote_allow_typing
+            remote::remote_allow_typing,
+            remote::remote_unfit
         ])
         .setup(|app| {
             remote::start(app.handle());

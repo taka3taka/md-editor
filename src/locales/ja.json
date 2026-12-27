@@ -836,7 +836,8 @@
     "moveBottom": "下側に移動",
     "hideViewer": "テキストのパネルを隠す",
     "showViewer": "テキストのパネルを戻す",
-    "phone": "iPhone から入力がありました"
+    "phone": "iPhone から入力がありました",
+    "phoneSize": "iPhone の幅で表示しています。キーを押すと戻ります"
   },
   "claude": {
     "choose": "AIのターミナルを開く",

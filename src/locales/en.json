@@ -836,7 +836,8 @@
     "moveBottom": "Move to Bottom",
     "hideViewer": "Hide File View",
     "showViewer": "Show File View",
-    "phone": "Typed from a phone"
+    "phone": "Typed from a phone",
+    "phoneSize": "In the size of a phone. Press a key to go back."
   },
   "claude": {
     "choose": "Open an AI Terminal",

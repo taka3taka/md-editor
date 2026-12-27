@@ -27,6 +27,9 @@ pub enum FromPhone {
     Hello,
     Watch { id: u32 },
     Unwatch,
+    /// Give the terminal that is being watched the size of the phone, until it leaves.
+    Fit { id: u32, cols: u16, rows: u16 },
+    Unfit,
     /// Type into the terminal that is being watched. `sender` and `n` tell whether
     /// it was already done, when it is sent again after the connection was lost.
     Type {

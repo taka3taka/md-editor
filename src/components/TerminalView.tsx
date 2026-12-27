@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, useTheme } from '@mui/material';
+import { useTranslation } from 'react-i18next';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
 import { Terminal } from '@xterm/xterm';
@@ -9,7 +10,7 @@ import '@xterm/xterm/css/xterm.css';
 import type { AgentSession, TerminalActivity } from '../utils/terminalStore';
 import { AGENTS } from '../utils/agents';
 import { ActivityMeter, TICK_MS, busyFromTitle, nameFromTitle, sessionFromTitle } from '../utils/terminalActivity';
-import { onRemoteTyped } from '../api/remoteApi';
+import { onRemoteFit, onRemoteTyped, unfitRemote } from '../api/remoteApi';
 import { getPlatform } from '../utils/platform';
 import { DEFAULT_TERMINAL, type TerminalColors } from '../utils/terminalTheme';
 
@@ -100,8 +101,11 @@ const imagePasteKey = () => (getPlatform() === 'windows' ? '\x1bv' : '\x16');
 /** One shell or agent: an xterm.js screen connected to a session on the Rust side. */
 const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focused, onExit, onSession, onActivity }) => {
   const { screen } = useTheme().palette.terminal ?? DEFAULT_TERMINAL;
+  const { t } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
-  const termRef = useRef<{ term: Terminal; fit: FitAddon } | null>(null);
+  const termRef = useRef<{ term: Terminal; fit: { fit: () => void } } | null>(null);
+  /** A phone gave the terminal its size. */
+  const [phoneSized, setPhoneSized] = useState(false);
   const [openId, setOpenId] = useState<number | null>(null);
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
@@ -118,8 +122,10 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
       cursorBlink: true,
       theme: screen,
     });
-    const fit = new FitAddon();
-    term.loadAddon(fit);
+    const addon = new FitAddon();
+    term.loadAddon(addon);
+    let phoneSize: [number, number] | null = null;
+    const fit = { fit: () => { if (phoneSize) term.resize(...phoneSize); else addon.fit(); } };
     term.open(host);
     fit.fit();
     termRef.current = { term, fit };
@@ -186,11 +192,20 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     };
 
     term.onData(send);
-    term.onKey(() => onActivityRef.current?.({ phone: false }));
+    term.onKey(() => {
+      onActivityRef.current?.({ phone: false });
+      if (phoneSize && id !== null) void unfitRemote(id).catch(() => {});
+    });
+    const fitted = onRemoteFit((fittedId, size) => {
+      if (disposed || fittedId !== id) return;
+      phoneSize = size;
+      setPhoneSized(size !== null);
+      if (size || host.clientHeight > 0) fit.fit();
+    });
     const typed = onRemoteTyped((typedId) => { if (!disposed && typedId === id) onActivityRef.current?.({ phone: true }); });
     term.onResize(({ cols, rows }) => {
       meter.onInput(performance.now());
-      if (id !== null) void invoke('terminal_resize', { id, cols, rows }).catch(() => {});
+      if (id !== null && !phoneSize) void invoke('terminal_resize', { id, cols, rows }).catch(() => {});
     });
     term.onTitleChange((title) => {
       titleBusy = busyFromTitle(title);
@@ -229,6 +244,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
       disposed = true;
       clearInterval(watch);
       void typed.then((stop) => stop(), () => {});
+      void fitted.then((stop) => stop(), () => {});
       host.removeEventListener('compositionupdate', onComposition);
       if (id !== null) void invoke('terminal_close', { id }).catch(() => {});
       term.dispose();
@@ -292,7 +308,16 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     if (focused) termRef.current?.term.focus();
   }, [focused]);
 
-  return <Box ref={hostRef} sx={{ position: 'absolute', inset: '4px 0 0 8px', ...compositionStyle(screen) }} />;
+  return (
+    <>
+      <Box ref={hostRef} sx={{ position: 'absolute', inset: '4px 0 0 8px', ...compositionStyle(screen) }} />
+      {phoneSized && (
+        <Box role="status" sx={{ position: 'absolute', top: 8, right: 16, px: 1, py: 0.5, fontSize: '0.75rem', borderRadius: '4px', bgcolor: 'primary.main', color: 'primary.contrastText', pointerEvents: 'none' }}>
+          {t('terminal.phoneSize')}
+        </Box>
+      )}
+    </>
+  );
 };
 
 export default TerminalView;

@@ -17,6 +17,8 @@ const term = vi.hoisted(() => ({
   resize: (_size: { cols: number; rows: number }) => {},
   key: () => {},
   phoneTyped: (_event: { payload: number }) => {},
+  phoneFits: (_event: { payload: [number, [number, number] | null] }) => {},
+  setSize: vi.fn(),
   paste: vi.fn(),
   loadAddon: vi.fn(),
   fit: vi.fn(),
@@ -27,7 +29,11 @@ const term = vi.hoisted(() => ({
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve(7)), Channel: class {} }));
 vi.mock('@tauri-apps/api/event', () => ({
-  listen: (_: string, handler: typeof term.phoneTyped) => { term.phoneTyped = handler; return Promise.resolve(() => {}); },
+  listen: (name: string, handler: never) => {
+    if (name === 'remote-fit') term.phoneFits = handler;
+    else term.phoneTyped = handler;
+    return Promise.resolve(() => {});
+  },
 }));
 vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({ readText: vi.fn(), writeText: vi.fn() }));
 vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit = term.fit; } }));
@@ -48,6 +54,7 @@ vi.mock('@xterm/xterm', () => ({
     rows = 24;
     options = term.options;
     paste = term.paste;
+    resize = (cols: number, rows: number) => { term.setSize(cols, rows); term.resize({ cols, rows }); };
     loadAddon = term.loadAddon;
     open(host: HTMLElement) {
       host.innerHTML = '<div class="xterm-screen"></div><textarea></textarea><div class="composition-view"></div>';
@@ -196,5 +203,22 @@ describe('TerminalView and phones', () => {
     expect(onActivity).toHaveBeenLastCalledWith({ phone: true });
     term.key();
     expect(onActivity).toHaveBeenLastCalledWith({ phone: false });
+  });
+
+  it('takes the size of a phone until a key is pressed here', async () => {
+    const { queryByRole } = render(view());
+    await act(async () => {});
+    vi.mocked(invoke).mockClear();
+    await act(async () => { term.phoneFits({ payload: [8, [50, 30]] }); });
+    expect(term.setSize).not.toHaveBeenCalled();
+    await act(async () => { term.phoneFits({ payload: [7, [50, 30]] }); });
+    expect(term.setSize).toHaveBeenCalledWith(50, 30);
+    // It is not the size this window would give it
+    expect(invoke).not.toHaveBeenCalledWith('terminal_resize', expect.anything());
+    expect(queryByRole('status')).toBeInTheDocument();
+    term.key();
+    expect(invoke).toHaveBeenCalledWith('remote_unfit', { id: 7 });
+    await act(async () => { term.phoneFits({ payload: [7, null] }); });
+    expect(queryByRole('status')).toBeNull();
   });
 });

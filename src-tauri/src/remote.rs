@@ -20,6 +20,8 @@ use crate::agent::{AgentKind, AgentLaunch};
 use crate::terminal;
 
 const CHANGED: &str = "remote-changed";
+/// With the number of a terminal, and the size a phone gave it or nothing.
+const FIT: &str = "remote-fit";
 /// With the number of the terminal a phone has typed into.
 const TYPED: &str = "remote-typed";
 const ACCOUNT: &str = "keys-and-phones";
@@ -193,6 +195,12 @@ impl Editor for ThisEditor {
         Ok(terminal::write_if_read(id, bytes)?)
     }
 
+    fn fit(&self, id: u32, size: Option<(u16, u16)>) {
+        // Before the program draws in the new size
+        let _ = self.0.emit(FIT, (id, size));
+        let _ = terminal::fit(id, size);
+    }
+
     fn typed(&self, id: u32) {
         let _ = self.0.emit(TYPED, id);
     }
@@ -335,6 +343,14 @@ pub async fn remote_revoke(key: String) -> Result<(), String> {
         return current.revoke(&key).map_err(|e| e.to_string());
     }
     result.map_err(|e| e.to_string())
+}
+
+/// Somebody is at the Mac, so the terminal gets its own size again.
+#[tauri::command]
+pub async fn remote_unfit(id: u32) {
+    if let Ok(host) = host() {
+        host.unfit(id);
+    }
 }
 
 /// Let a phone type, or only look again.

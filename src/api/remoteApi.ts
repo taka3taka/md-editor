@@ -43,3 +43,8 @@ export const allowRemoteTyping = (key: string, allow: boolean) => invoke<void>('
 export const onRemoteChanged = (handler: () => void) => listen('remote-changed', handler);
 /** Tells the id of a terminal that a phone has typed into. */
 export const onRemoteTyped = (handler: (id: number) => void) => listen<number>('remote-typed', ({ payload }) => handler(payload));
+/** Tells that a phone gave a terminal its size, or left. */
+export const onRemoteFit = (handler: (id: number, size: [cols: number, rows: number] | null) => void) =>
+  listen<[number, [number, number] | null]>('remote-fit', ({ payload }) => handler(...payload));
+/** Gives the terminal its own size again. */
+export const unfitRemote = (id: number) => invoke<void>('remote_unfit', { id });
