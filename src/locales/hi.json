@@ -831,7 +831,55 @@
     "launch": "Start",
     "searching": "Searching…",
     "notFound": "Nothing was found",
-    "searchHelp": "Search by title, by what was said, or by session ID. With several words all of them have to be there",
-    "searchHelpTitles": "Search by title or session ID"
+    "searchHelp": "Search by title, by what was said, or by session ID. With several words all of them have to be there"
+  },
+  "history": {
+    "title": "Conversation History",
+    "back": "Back to the list",
+    "loading": "Loading",
+    "failed": "The history could not be read",
+    "searchAll": "Search all projects (text, title, session ID)",
+    "searchFolder": "Search this project",
+    "findHere": "Find in this conversation",
+    "scope": "Agents to search",
+    "onlyAgent": "{{name}} only",
+    "everyAgent": "All three agents",
+    "filter": "Filter by folder",
+    "sort": "Sort",
+    "sortBy": {
+      "modified": "Last used",
+      "name": "Folder name",
+      "count": "Conversations"
+    },
+    "count": "{{count}} conversations",
+    "moreRows": "Show more ({{count}} left)",
+    "notFound": "Nothing was found",
+    "noProjects": "No conversations",
+    "noSessions": "No conversations",
+    "tooMany": "Only the 100 newest are shown. Add words to narrow the search",
+    "withoutFolder": "(no folder)",
+    "automatic": "Automatic",
+    "showAutomatic": "Show automatic runs",
+    "automaticHelp": "Conversations started by a program, such as claude -p or codex exec",
+    "you": "You",
+    "done": "{{count}} steps",
+    "kind": {
+      "thinking": "Thinking",
+      "tool": "Tool",
+      "result": "Result",
+      "note": "Added automatically"
+    },
+    "cut": "The rest is not shown because it is too long",
+    "nothing": "There is nothing to show",
+    "before": "Load earlier",
+    "after": "Load later",
+    "toTop": "To the beginning",
+    "toBottom": "To the end",
+    "previous": "Previous match",
+    "next": "Next match",
+    "copyId": "Copy session ID",
+    "copied": "Copied",
+    "resume": "Resume",
+    "noFolder": "The start folder is gone, so this cannot be resumed"
   }
 }

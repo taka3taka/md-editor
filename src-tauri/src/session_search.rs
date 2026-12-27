@@ -3,16 +3,14 @@
 //! Transcripts add up to gigabytes, so they are read by several threads, a line
 //! at a time, and only the lines with a word in them are taken apart.
 
-use std::fs::File;
-use std::io::{BufRead, BufReader};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use std::sync::Mutex;
 
 use regex::bytes::{Regex, RegexBuilder};
 use serde_json::Value;
 
 use crate::agent::{self, MAX_SESSIONS, SavedSession};
+use crate::transcript::{self, Item};
 
 const THREADS: usize = 8;
 const MAX_WORDS: usize = 8;
@@ -85,96 +83,122 @@ fn excerpt(text: &str, word: &str) -> String {
     format!("{}{}", if start > 0 { "…" } else { "" }, agent::shorten(&rest))
 }
 
-/// What a person or an agent said in a line of a transcript, of Claude Code or of Codex.
-fn spoken(line: &Value) -> Option<String> {
-    let message = [&line["message"], &line["payload"]].into_iter().find(|message| message.is_object())?;
-    if line["isMeta"] == true || !matches!(message["role"].as_str(), Some("user" | "assistant")) {
-        return None;
-    }
-    let is_said = |text: &&str| !text.trim_start().starts_with(['<', '#']) || message["role"] == "assistant";
-    let text = match &message["content"] {
-        Value::String(text) => Some(text.as_str()).filter(is_said)?.to_string(),
-        Value::Array(parts) => parts.iter().filter_map(|part| part["text"].as_str()).filter(is_said).collect::<Vec<_>>().join("\n"),
-        _ => return None,
-    };
-    (!text.is_empty()).then_some(text)
+/// Calls `visit` with the messages that may have one of the words in them.
+fn messages(path: &Path, words: &[&Word], turn: &Turn, mut visit: impl FnMut(u64, &str) -> bool) -> Option<()> {
+    let may_have = |line: &[u8]| line.is_empty() || words.iter().any(|word| word.line.as_ref().is_some_and(|regex| regex.is_match(line)));
+    let said = |items: Vec<Item>| items.into_iter().filter(Item::is_said).map(|item| item.text).collect::<Vec<_>>().join("\n");
+    // The first line after the next search began ends this one
+    let wanted = |line: &[u8]| turn.is_over() || may_have(line);
+    transcript::each(path, wanted, |at, items| !turn.is_over() && visit(at, &said(items)))
 }
 
-/// Whether all of the words were said, with an excerpt around one of them.
-fn heard(path: &Path, mut words: Vec<&Word>, turn: &Turn) -> Option<String> {
+/// Whether all of the words were said, with the first place and an excerpt from there.
+fn heard(path: &Path, words: &[&Word], turn: &Turn) -> Option<(u64, String)> {
     if words.iter().any(|word| word.line.is_none()) {
         return None;
     }
-    let mut reader = BufReader::with_capacity(1 << 20, File::open(path).ok()?);
-    let mut line = Vec::new();
+    let mut missing = words.to_vec();
     let mut found = None;
-    while !turn.is_over() {
-        line.clear();
-        if reader.read_until(b'\n', &mut line).ok()? == 0 {
-            return None;
-        }
-        if !words.iter().any(|word| word.line.as_ref().is_some_and(|regex| regex.is_match(&line))) {
-            continue;
-        }
-        let Some(text) = serde_json::from_slice(&line).ok().as_ref().and_then(spoken) else { continue };
+    messages(path, words, turn, |at, text| {
         let lower = text.to_lowercase();
-        words.retain(|word| {
+        missing.retain(|word| {
             let is_said = lower.contains(&word.text);
             if is_said && found.is_none() {
-                found = Some(excerpt(&text, &word.text));
+                found = Some((at, excerpt(text, &word.text)));
             }
             !is_said
         });
-        if words.is_empty() {
-            return found;
-        }
-    }
-    None
+        !missing.is_empty()
+    });
+    found.filter(|_| missing.is_empty())
 }
 
-/// The transcript of a conversation, of which the title may have to be read first.
+/// The messages with all of the words in them.
+pub fn places(query: &Query, path: &Path, turn: &Turn, max: usize) -> Vec<(u64, String)> {
+    let words: Vec<&Word> = query.0.iter().collect();
+    let mut found = Vec::new();
+    messages(path, &words, turn, |at, text| {
+        if query.matches(&[text]) {
+            found.push((at, excerpt(text, &words[0].text)));
+        }
+        found.len() < max
+    });
+    found
+}
+
+/// A saved conversation, of which the title may have to be read first.
+#[derive(Clone)]
 pub struct Candidate {
     pub id: String,
+    pub cwd: String,
     pub modified: u64,
     pub transcript: PathBuf,
     pub title: Option<String>,
+    /// Started by a program, as far as that is known without the title.
+    pub automatic: bool,
 }
 
-/// Looks through the candidates, the newest first. `title` reads a missing title,
-/// or tells that a person did not hold the conversation.
-pub fn search(query: &Query, candidates: &[Candidate], title: impl Fn(&Path) -> Option<String> + Sync, turn: &Turn) -> Vec<SavedSession> {
+pub struct Found {
+    /// Of the candidate.
+    pub index: usize,
+    pub title: String,
+    /// What was said and where, when that is why it was found.
+    pub excerpt: Option<String>,
+    pub at: Option<u64>,
+}
+
+/// `work` on each of `all`, by several threads.
+pub fn in_parallel<T: Sync, R: Send>(all: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
     let next = AtomicUsize::new(0);
-    let found: Mutex<Vec<(usize, SavedSession)>> = Mutex::default();
-    let lock = || found.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let look = |candidate: &Candidate| {
-        let title = candidate.title.clone().or_else(|| title(&candidate.transcript))?;
-        let missing = query.missing(&[&title, &candidate.id]);
-        let excerpt = if missing.is_empty() { None } else { Some(heard(&candidate.transcript, missing, turn)?) };
-        Some(SavedSession { id: candidate.id.clone(), title, modified: candidate.modified, excerpt })
-    };
-    std::thread::scope(|scope| {
-        for _ in 0..THREADS {
-            scope.spawn(|| {
-                // In order, so that the newest are there when there are enough
-                while !turn.is_over() && lock().len() < MAX_SESSIONS {
-                    let index = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(candidate) = candidates.get(index) else { break };
-                    if let Some(session) = look(candidate) {
-                        lock().push((index, session));
-                    }
-                }
-            });
+    let run = || {
+        let mut done = Vec::new();
+        while let Some((index, one)) = Some(next.fetch_add(1, Ordering::Relaxed)).and_then(|index| Some((index, all.get(index)?))) {
+            done.push((index, work(one)));
         }
+        done
+    };
+    let mut done: Vec<(usize, R)> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..THREADS.min(all.len())).map(|_| scope.spawn(run)).collect();
+        threads.into_iter().flat_map(|thread| thread.join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))).collect()
     });
-    let mut found = found.into_inner().unwrap_or_else(|poisoned| poisoned.into_inner());
-    found.sort_by_key(|(index, _)| *index);
-    found.truncate(MAX_SESSIONS);
-    found.into_iter().map(|(_, session)| session).collect()
+    done.sort_by_key(|(index, _)| *index);
+    done.into_iter().map(|(_, result)| result).collect()
+}
+
+/// Looks through the candidates, the newest first. `title` tells the title, or
+/// None for a conversation that is not wanted.
+pub fn search(query: &Query, candidates: &[Candidate], title: impl Fn(&Candidate) -> Option<String> + Sync, turn: &Turn, max: usize) -> Vec<Found> {
+    let count = AtomicUsize::new(0);
+    let look = |index: usize| {
+        // In order, so that the newest are there when there are enough
+        if turn.is_over() || count.load(Ordering::Relaxed) >= max {
+            return None;
+        }
+        let candidate = &candidates[index];
+        let title = title(candidate)?;
+        let missing = query.missing(&[&title, &candidate.id]);
+        let (at, excerpt) = if missing.is_empty() { (None, None) } else { heard(&candidate.transcript, &missing, turn).map(|(at, text)| (Some(at), Some(text)))? };
+        count.fetch_add(1, Ordering::Relaxed);
+        Some(Found { index, title, excerpt, at })
+    };
+    let indices: Vec<usize> = (0..candidates.len()).collect();
+    let mut found: Vec<Found> = in_parallel(&indices, |index| look(*index)).into_iter().flatten().collect();
+    found.truncate(max);
+    found
+}
+
+/// The same for the choice of a conversation to go on with.
+pub fn saved(query: &Query, candidates: &[Candidate], title: impl Fn(&Candidate) -> Option<String> + Sync, turn: &Turn) -> Vec<SavedSession> {
+    search(query, candidates, title, turn, MAX_SESSIONS)
+        .into_iter()
+        .map(|Found { index, title, excerpt, .. }| SavedSession { id: candidates[index].id.clone(), title, modified: candidates[index].modified, excerpt })
+        .collect()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
 
     /// The latest search is the same for all tests, so they take turns.
     static ONE: Mutex<()> = Mutex::new(());
@@ -183,7 +207,7 @@ mod tests {
         let one = |(n, (title, lines)): (usize, &(&str, &str))| {
             let transcript = dir.join(n.to_string());
             std::fs::write(&transcript, lines).unwrap();
-            Candidate { id: format!("{n}1234567-89ab"), modified: 0, transcript, title: Some(title.to_string()) }
+            Candidate { id: format!("{n}1234567-89ab"), cwd: String::new(), modified: 0, transcript, title: Some(title.to_string()), automatic: false }
         };
         transcripts.iter().enumerate().map(one).collect()
     }
@@ -192,7 +216,7 @@ mod tests {
         let _one = ONE.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
         let dir = tempfile::tempdir().unwrap();
         let query = Query::new(text).unwrap();
-        search(&query, &candidates(dir.path(), transcripts), |_| None, &Turn::new()).into_iter().map(|session| (session.title, session.excerpt)).collect()
+        search(&query, &candidates(dir.path(), transcripts), |one| one.title.clone(), &Turn::new(), 9).into_iter().map(|session| (session.title, session.excerpt)).collect()
     }
 
     const CLAUDE: &str = r#"{"type":"user","message":{"role":"user","content":"中継サーバーの \"設計\" を書いて"}}
@@ -230,7 +254,9 @@ mod tests {
         let all = candidates(dir.path(), &[("a", CLAUDE)]);
         let turn = Turn::new();
         let _next = Turn::new();
-        assert!(search(&Query::new("a").unwrap(), &all, |_| None, &turn).is_empty());
+        assert!(search(&Query::new("a").unwrap(), &all, |one| one.title.clone(), &turn, 9).is_empty());
+        assert!(places(&Query::new("noise").unwrap(), &all[0].transcript, &turn, 9).is_empty());
+        assert_eq!(places(&Query::new("NOISE 暗号").unwrap(), &all[0].transcript, &Turn::new(), 9).len(), 1);
         assert!(Query::new("  ").is_none());
     }
 

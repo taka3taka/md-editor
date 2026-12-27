@@ -117,6 +117,8 @@ export interface TerminalState {
   agentDialog: { kind: AgentKind; cwd?: string; tab?: TerminalTab } | null;
   /** The content of a file with terminals to choose from, or why it could not be read or written. */
   transfer: { content?: string; error?: string } | null;
+  /** The saved conversations are being looked through. */
+  history: boolean;
 }
 
 const POSITION_KEY = 'mdviewer.terminalPosition';
@@ -150,6 +152,7 @@ export const initialState = (): TerminalState => {
     activity: {},
     agentDialog: null,
     transfer: null,
+    history: false,
   };
 };
 let state: TerminalState = initialState();
@@ -228,6 +231,18 @@ export const terminalStore = {
     rememberProject(options.project);
     add({ key: nextKey++, cwd, agent: { ...options, kind, uid: crypto.randomUUID(), sessionId } });
   },
+  setHistory(history: boolean) {
+    set({ ...state, history });
+  },
+  /** Go on with a saved conversation, in the terminal it is open in if there is one. */
+  resume(kind: AgentKind, cwd: string, sessionId: string) {
+    // Codex tells only the start of the id
+    const isIt = ({ agent }: TerminalTab) => agent?.kind === kind && agent.sessionId !== '' && sessionId.startsWith(agent.sessionId);
+    const open = state.tabs.find(isIt);
+    if (open) set({ ...state, visible: true, activeKey: open.key, folded: unfoldFor(open) });
+    else this.openAgent(kind, cwd, { ...loadAgentOptions(kind), name: '' }, sessionId);
+    this.setHistory(false);
+  },
   /** Remember the conversation an agent says it is in. */
   setSession(key: number, sessionId: string) {
     if (!state.tabs.some((tab) => tab.key === key && tab.agent && tab.agent.sessionId !== sessionId)) return;
@@ -282,7 +297,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
   },
 };
 

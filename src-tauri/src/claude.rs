@@ -5,15 +5,18 @@
 //! to a new id, so a SessionStart hook (this executable, run with
 //! `--cc-session-hook`) records the current one in a small file per terminal.
 
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 use std::path::{Path, PathBuf};
+use std::sync::{LazyLock, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use portable_pty::CommandBuilder;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession, add_dir_flags, is_uuid, split_args};
 use crate::session_search::{self, Candidate, Query, Turn};
+use crate::transcript;
 
 const HOOK_FLAG: &str = "--cc-session-hook";
 /// The same, when Claude Code asks the user something.
@@ -67,16 +70,55 @@ fn has_transcript(config: &Path, session_id: &str) -> bool {
 /// Transcripts reach hundreds of megabytes, so only their ends are read.
 const PEEK: u64 = 64 * 1024;
 
+fn folder_name(cwd: &str) -> String {
+    cwd.encode_utf16().map(|unit| char::from_u32(unit.into()).filter(char::is_ascii_alphanumeric).unwrap_or('-')).collect()
+}
+
+/// The folder in which the conversations in `dir` were held. Its name does not
+/// tell, but the lines do. A conversation may have moved on to other folders.
+fn cwd_of(dir: &Path, sessions: &[Candidate]) -> String {
+    let name = dir.file_name().unwrap_or_default().to_string_lossy().into_owned();
+    let is_it = |cwd: &str| {
+        let cwd = folder_name(cwd);
+        cwd == name || (cwd.len() > 200 && name.starts_with(&cwd[..200]))
+    };
+    let told = |session: &Candidate| {
+        let mut file = File::open(&session.transcript).ok()?;
+        [true, false].into_iter().find_map(|from_end| peek(&mut file, from_end).iter().find_map(|line| line["cwd"].as_str().filter(|cwd| is_it(cwd)).map(str::to_string)))
+    };
+    // The name leads back to the same place, when nothing else is known
+    sessions.iter().take(20).find_map(told).unwrap_or(name)
+}
+
+/// The conversations in `cwd`, or in every folder.
+pub fn all_sessions(cwd: Option<&Path>) -> Vec<Candidate> {
+    let Some(config) = config_dir() else { return Vec::new() };
+    if let Some(cwd) = cwd {
+        let mut sessions = transcript_dir(&config, cwd).map(|dir| transcripts(&dir, &[])).unwrap_or_default();
+        sessions.iter_mut().for_each(|session| session.cwd = cwd.to_string_lossy().into_owned());
+        return sessions;
+    }
+    let dirs: Vec<PathBuf> = std::fs::read_dir(config.join("projects")).into_iter().flatten().flatten().map(|entry| entry.path()).collect();
+    let in_dir = |dir: &PathBuf| {
+        let mut sessions = transcripts(dir, &[]);
+        let cwd = cwd_of(dir, &sessions);
+        sessions.iter_mut().for_each(|session| session.cwd.clone_from(&cwd));
+        sessions
+    };
+    session_search::in_parallel(&dirs, in_dir).into_iter().flatten().collect()
+}
+
+pub fn find_transcript(id: &str) -> Option<PathBuf> {
+    let projects = std::fs::read_dir(config_dir()?.join("projects")).ok()?;
+    projects.flatten().map(|project| project.path().join(format!("{id}.jsonl"))).find(|path| path.is_file())
+}
+
 /// Where Claude Code keeps the transcripts of the conversations in `cwd`.
 fn transcript_dir(config: &Path, cwd: &Path) -> Option<PathBuf> {
     let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
     let path = cwd.to_string_lossy();
     // Windows prefixes canonical paths with \\?\
-    let path = path.strip_prefix(r"\\?\").unwrap_or(&path);
-    let name: String = path
-        .encode_utf16()
-        .map(|unit| char::from_u32(unit.into()).filter(char::is_ascii_alphanumeric).unwrap_or('-'))
-        .collect();
+    let name = folder_name(path.strip_prefix(r"\\?\").unwrap_or(&path));
     let projects = config.join("projects");
     if name.len() <= 200 {
         return Some(projects.join(name));
@@ -107,29 +149,52 @@ fn peek(file: &mut File, from_end: bool) -> Vec<serde_json::Value> {
         .collect()
 }
 
-/// What to call a conversation, or None for one that a person did not hold.
-fn session_title(path: &Path) -> Option<String> {
+/// What the ends of a transcript tell about a conversation.
+#[derive(Clone)]
+pub struct About {
+    /// None when nothing was said yet.
+    pub title: Option<String>,
+    /// By `claude -p` or a program built on the SDK.
+    pub automatic: bool,
+}
+
+/// What was read before, with the time of the file then.
+static KNOWN: LazyLock<Mutex<HashMap<PathBuf, (u64, About)>>> = LazyLock::new(Mutex::default);
+
+pub fn about(path: &Path, modified: u64) -> Option<About> {
+    let known = || KNOWN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some((_, about)) = known().get(path).filter(|(then, _)| *then == modified) {
+        return Some(about.clone());
+    }
+    let about = read_about(path)?;
+    known().insert(path.to_path_buf(), (modified, about.clone()));
+    Some(about)
+}
+
+fn read_about(path: &Path) -> Option<About> {
     let mut file = File::open(path).ok()?;
-    let mut lines = peek(&mut file, true);
-    let entrypoint = |lines: &[serde_json::Value]| {
-        lines.iter().rev().find_map(|line| line["entrypoint"].as_str().map(str::to_string))
-    };
-    // Runs of `claude -p` and of programs built on the SDK
-    let mut started_by = entrypoint(&lines);
-    if started_by.is_none() {
-        lines.splice(0..0, peek(&mut file, false));
-        started_by = entrypoint(&lines);
-    }
-    if started_by.is_some_and(|name| name.starts_with("sdk")) {
-        return None;
-    }
-    [("custom-title", "customTitle"), ("ai-title", "aiTitle"), ("last-prompt", "lastPrompt")]
-        .into_iter()
-        .find_map(|(kind, key)| {
+    let entrypoint = |lines: &[serde_json::Value]| lines.iter().rev().find_map(|line| line["entrypoint"].as_str().map(str::to_string));
+    let named = |lines: &[serde_json::Value]| {
+        [("custom-title", "customTitle"), ("ai-title", "aiTitle"), ("last-prompt", "lastPrompt")].into_iter().find_map(|(kind, key)| {
             let text = lines.iter().rev().filter(|line| line["type"] == kind).find_map(|line| line[key].as_str())?;
-            let title = agent::shorten(text);
-            (!title.is_empty()).then_some(title)
+            Some(agent::shorten(text)).filter(|title| !title.is_empty())
         })
+    };
+    let lines = peek(&mut file, true);
+    let (mut started_by, mut title) = (entrypoint(&lines), named(&lines));
+    if started_by.is_none() || title.is_none() {
+        let first = peek(&mut file, false);
+        started_by = started_by.or_else(|| entrypoint(&first));
+        // Without a name it is called by what was said first
+        let said = || transcript::first_said(path).map(|text| agent::shorten(&text));
+        title = title.or_else(|| named(&first)).or_else(said);
+    }
+    Some(About { title, automatic: started_by.is_some_and(|name| name.starts_with("sdk")) })
+}
+
+/// What to call a conversation, or None for one that a person did not hold.
+fn session_title(session: &Candidate) -> Option<String> {
+    about(&session.transcript, session.modified).filter(|about| !about.automatic)?.title
 }
 
 /// The transcripts in `dir`, newest first.
@@ -150,7 +215,7 @@ fn transcripts(dir: &Path, skip: &[String]) -> Vec<Candidate> {
         .into_iter()
         .map(|(modified, id, transcript)| {
             let modified = modified.duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64);
-            Candidate { id, modified, transcript, title: None }
+            Candidate { id, cwd: String::new(), modified, transcript, title: None, automatic: false }
         })
         .collect()
 }
@@ -158,9 +223,7 @@ fn transcripts(dir: &Path, skip: &[String]) -> Vec<Candidate> {
 fn list_sessions(dir: &Path, skip: &[String]) -> Vec<SavedSession> {
     transcripts(dir, skip)
         .into_iter()
-        .filter_map(|Candidate { id, modified, transcript, .. }| {
-            Some(SavedSession { title: session_title(&transcript)?, id, modified, excerpt: None })
-        })
+        .filter_map(|session| Some(SavedSession { title: session_title(&session)?, id: session.id, modified: session.modified, excerpt: None }))
         .take(MAX_SESSIONS)
         .collect()
 }
@@ -173,7 +236,7 @@ pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path, query
     let Some(dir) = config_dir().and_then(|config| transcript_dir(&config, cwd)) else { return Vec::new() };
     match query {
         None => list_sessions(&dir, &skip),
-        Some(query) => session_search::search(query, &transcripts(&dir, &skip), session_title, turn),
+        Some(query) => session_search::saved(query, &transcripts(&dir, &skip), session_title, turn),
     }
 }
 

@@ -13,7 +13,7 @@ use crate::{claude, codex, gemini};
 
 pub const MAX_SESSIONS: usize = 50;
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Default, Clone, Copy, PartialEq, Deserialize, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AgentKind {
     #[default]
@@ -113,7 +113,19 @@ pub fn split_args(text: &str) -> Vec<String> {
 pub fn open_database(path: &Path) -> Option<Connection> {
     let database = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY).ok()?;
     database.busy_timeout(Duration::from_secs(1)).ok()?;
-    Some(database)
+    // Reading needs a file next to it when it has a write-ahead log, which is gone while nobody uses it
+    if database.query_row("SELECT count(*) FROM sqlite_schema", [], |_| Ok(())).is_ok() {
+        return Some(database);
+    }
+    let mut log = path.as_os_str().to_owned();
+    log.push("-wal");
+    if !path.is_file() || Path::new(&log).exists() {
+        return None;
+    }
+    // Then nothing is missing from the file itself
+    let mut address = url::Url::from_file_path(path).ok()?;
+    address.set_query(Some("immutable=1"));
+    Connection::open_with_flags(address.as_str(), OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_URI).ok()
 }
 
 #[cfg(windows)]
@@ -171,6 +183,6 @@ pub fn saved_sessions(kind: AgentKind, cwd: &Path, open: &[AgentLaunch], state_d
     match kind {
         AgentKind::Claude => claude::saved_sessions(cwd, &open, &state_dir.join("claude-sessions"), query, &turn),
         AgentKind::Codex => codex::saved_sessions(cwd, &open, query, &turn),
-        AgentKind::Gemini => gemini::saved_sessions(cwd, &open, &state_dir.join("gemini-sessions"), query),
+        AgentKind::Gemini => gemini::saved_sessions(cwd, &open, &state_dir.join("gemini-sessions"), query, &turn),
     }
 }

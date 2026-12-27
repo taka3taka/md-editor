@@ -41,8 +41,10 @@ mod codex;
 mod gemini;
 #[cfg_attr(not(target_os = "macos"), path = "remote_unsupported.rs")]
 mod remote;
+mod history;
 mod session_search;
 mod terminal;
+mod transcript;
 
 // Re-export types
 pub use types::*;
@@ -146,6 +148,11 @@ pub fn run() {
             terminal::terminal_open,
             terminal::terminal_shell_name,
             terminal::agent_sessions,
+            history::history_projects,
+            history::history_sessions,
+            history::history_search,
+            history::history_page,
+            history::history_find,
             terminal::terminal_write,
             terminal::terminal_resize,
             terminal::terminal_close,

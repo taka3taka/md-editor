@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Box, Typography, Menu, MenuItem, IconButton, Tooltip, Divider } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
-import { ZoomIn, ZoomOut, RestartAlt, WrapText, Save, SettingsOutlined, HelpOutline } from '@mui/icons-material';
+import { ZoomIn, ZoomOut, RestartAlt, WrapText, Save, SettingsOutlined, HelpOutline, History } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { ThemeId, getVisibleThemes } from '../themes';
 import { formatKeyboardShortcut } from '../utils/platform';
+import { terminalStore } from '../utils/terminalStore';
 import { CustomTheme, isCustomThemeId } from '../themes/customTheme';
 
 interface StatusBarProps {
@@ -361,6 +362,10 @@ const StatusBar: React.FC<StatusBarProps> = ({
           anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
           transformOrigin={{ vertical: 'bottom', horizontal: 'right' }}
         >
+          <MenuItem onClick={() => { terminalStore.setHistory(true); setAppMenu(null); }}>
+            <History sx={{ mr: 1 }} />
+            {t('history.title')}
+          </MenuItem>
           <MenuItem onClick={() => { onSettingsOpen?.(); setAppMenu(null); }}>
             <SettingsOutlined sx={{ mr: 1 }} />
             {t('buttons.settings')}

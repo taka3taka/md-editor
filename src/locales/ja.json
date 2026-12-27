@@ -872,7 +872,55 @@
     "launch": "起動",
     "searching": "探しています…",
     "notFound": "見つかりません",
-    "searchHelp": "題名、会話の本文、セッションIDで検索できます。空白で区切ると、すべてを含む会話を探します",
-    "searchHelpTitles": "題名とセッションIDで検索できます"
+    "searchHelp": "題名、会話の本文、セッションIDで検索できます。空白で区切ると、すべてを含む会話を探します"
+  },
+  "history": {
+    "title": "会話の履歴",
+    "back": "一覧に戻る",
+    "loading": "読み込み中",
+    "failed": "履歴を読み込めませんでした",
+    "searchAll": "すべてのプロジェクトの会話を検索（本文、題名、セッションID）",
+    "searchFolder": "このプロジェクトの会話を検索",
+    "findHere": "この会話の中を検索",
+    "scope": "検索するAI",
+    "onlyAgent": "{{name}}だけ",
+    "everyAgent": "3つのAIすべて",
+    "filter": "フォルダ名で絞り込む",
+    "sort": "並べ替え",
+    "sortBy": {
+      "modified": "最後に使った日",
+      "name": "フォルダ名",
+      "count": "会話の数"
+    },
+    "count": "{{count}}件",
+    "moreRows": "さらに表示（残り{{count}}件）",
+    "notFound": "見つかりません",
+    "noProjects": "会話がありません",
+    "noSessions": "会話がありません",
+    "tooMany": "新しい順に100件まで表示しています。語を足すと絞り込めます",
+    "withoutFolder": "（フォルダなし）",
+    "automatic": "自動",
+    "showAutomatic": "自動実行も表示",
+    "automaticHelp": "プログラムが自動で実行した会話（claude -p や codex exec など）",
+    "you": "あなた",
+    "done": "コマンドなど {{count}}件",
+    "kind": {
+      "thinking": "考えた過程",
+      "tool": "実行",
+      "result": "結果",
+      "note": "自動で渡された文"
+    },
+    "cut": "長いため、ここまで表示しています",
+    "nothing": "表示できる発言がありません",
+    "before": "前を読み込む",
+    "after": "続きを読み込む",
+    "toTop": "先頭へ",
+    "toBottom": "末尾へ",
+    "previous": "前の一致",
+    "next": "次の一致",
+    "copyId": "セッションIDをコピー",
+    "copied": "コピーしました",
+    "resume": "続きから再開",
+    "noFolder": "開始フォルダが見つからないため、再開できません"
   }
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Divider, IconButton, ListItemIcon, ListItemText, Menu, MenuItem, Tooltip } from '@mui/material';
-import { AutoAwesome, FileDownloadOutlined, FileUploadOutlined } from '@mui/icons-material';
+import { AutoAwesome, FileDownloadOutlined, FileUploadOutlined, History } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { AGENTS, AGENT_KINDS, type AgentKind } from '../utils/agents';
 import { terminalStore, useTerminalState } from '../utils/terminalStore';
@@ -41,6 +41,10 @@ const AgentMenuButton: React.FC<{ size?: 'small' | 'medium' }> = ({ size = 'medi
           </MenuItem>
         ))}
         <Divider />
+        <MenuItem dense onClick={() => { setMenu(null); terminalStore.setHistory(true); }}>
+          <ListItemIcon><History sx={{ fontSize: 18 }} /></ListItemIcon>
+          <ListItemText>{t('history.title')}</ListItemText>
+        </MenuItem>
         <MenuItem dense disabled={!hasAgents} onClick={() => { setMenu(null); void exportToFile(); }}>
           <ListItemIcon><FileUploadOutlined sx={{ fontSize: 18 }} /></ListItemIcon>
           <ListItemText>{t('terminal.export')}</ListItemText>

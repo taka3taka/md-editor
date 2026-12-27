@@ -45,19 +45,27 @@ fn find_session(database: &Connection, start: &str) -> Option<String> {
     }
 }
 
-/// The conversations in `cwd`, newest first.
-fn list_sessions(database: &Connection, cwd: &str, open: &[&str]) -> rusqlite::Result<Vec<Candidate>> {
-    // The sources are those a person talks to, as in the list of `codex resume`
+/// The conversations in `cwd` or in every folder, newest first.
+fn list_sessions(database: &Connection, cwd: Option<&str>, open: &[&str]) -> rusqlite::Result<Vec<Candidate>> {
+    // A person talks to the first two sources, as in the list of `codex resume`; `codex exec` is for programs
     let mut query = database.prepare(
-        "SELECT id, coalesce(nullif(name, ''), nullif(title, ''), first_user_message), updated_at, rollout_path FROM threads
-         WHERE cwd = ?1 AND archived = 0 AND source IN ('cli', 'vscode') AND first_user_message <> ''
+        "SELECT id, coalesce(nullif(name, ''), nullif(title, ''), first_user_message), updated_at, rollout_path, cwd, source FROM threads
+         WHERE (?1 IS NULL OR cwd = ?1) AND archived = 0 AND source IN ('cli', 'vscode', 'exec') AND first_user_message <> ''
          ORDER BY updated_at DESC",
     )?;
     let found = query.query_map([cwd], |row| {
         let title: String = row.get(1)?;
         let seconds: i64 = row.get(2)?;
         let transcript: String = row.get(3)?;
-        Ok(Candidate { id: row.get(0)?, title: Some(agent::shorten(&title)), modified: seconds.max(0) as u64 * 1000, transcript: transcript.into() })
+        let source: String = row.get(5)?;
+        Ok(Candidate {
+            id: row.get(0)?,
+            cwd: row.get(4)?,
+            title: Some(agent::shorten(&title)),
+            modified: seconds.max(0) as u64 * 1000,
+            transcript: transcript.into(),
+            automatic: source == "exec",
+        })
     })?;
     Ok(found
         .flatten()
@@ -65,20 +73,33 @@ fn list_sessions(database: &Connection, cwd: &str, open: &[&str]) -> rusqlite::R
         .collect())
 }
 
+pub fn all_sessions(cwd: Option<&str>) -> Vec<Candidate> {
+    database().and_then(|database| list_sessions(&database, cwd, &[]).ok()).unwrap_or_default()
+}
+
+/// The transcript as it was named at first. An old one is compressed and has another ending.
+pub fn transcript(id: &str) -> Option<PathBuf> {
+    let path: String = database()?.query_row("SELECT rollout_path FROM threads WHERE id = ?1", [id], |row| row.get(0)).ok()?;
+    Some(path.into())
+}
+
 pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], query: Option<&Query>, turn: &Turn) -> Vec<SavedSession> {
     let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
     let cwd = cwd.to_string_lossy();
     let open: Vec<&str> = open.iter().map(|launch| launch.session_id.as_str()).filter(|id| !id.is_empty()).collect();
-    let all = database()
-        .and_then(|database| list_sessions(&database, cwd.strip_prefix(r"\\?\").unwrap_or(&cwd), &open).ok())
-        .unwrap_or_default();
+    let all: Vec<Candidate> = database()
+        .and_then(|database| list_sessions(&database, Some(cwd.strip_prefix(r"\\?\").unwrap_or(&cwd)), &open).ok())
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|session| !session.automatic)
+        .collect();
     match query {
         None => all
             .into_iter()
             .take(MAX_SESSIONS)
             .map(|Candidate { id, modified, title, .. }| SavedSession { id, title: title.unwrap_or_default(), modified, excerpt: None })
             .collect(),
-        Some(query) => session_search::search(query, &all, |_| None, turn),
+        Some(query) => session_search::saved(query, &all, |session| session.title.clone(), turn),
     }
 }
 
@@ -178,7 +199,10 @@ mod tests {
             (&ids[3], "/other", "cli", "", 4),
             (&ids[4], "/w", "cli", "open", 5),
         ]);
-        let found = list_sessions(&database, "/w", &[&ids[4][..29]]).unwrap();
+        let found = list_sessions(&database, Some("/w"), &[&ids[4][..29]]).unwrap();
+        assert_eq!(found.iter().map(|session| session.automatic).collect::<Vec<_>>(), [true, false, false]);
+        assert_eq!(list_sessions(&database, None, &[]).unwrap().len(), 5);
+        let found: Vec<_> = found.into_iter().filter(|session| !session.automatic).collect();
         let found: Vec<_> = found.iter().map(|session| (&session.id, session.title.as_deref(), session.modified)).collect();
         assert_eq!(found, [(&ids[1], Some("Mine"), 2000), (&ids[0], Some("a long title"), 1000)]);
     }

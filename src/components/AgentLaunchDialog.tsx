@@ -147,7 +147,7 @@ const AgentLaunchDialog: React.FC = () => {
                   </li>
                 )}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label={t('claude.session')} placeholder={t('claude.newSession')} helperText={t(kind === 'gemini' ? 'claude.searchHelpTitles' : 'claude.searchHelp')} InputLabelProps={{ ...params.InputLabelProps, shrink: true }} />
+                  <TextField {...params} size="small" label={t('claude.session')} placeholder={t('claude.newSession')} helperText={t('claude.searchHelp')} InputLabelProps={{ ...params.InputLabelProps, shrink: true }} />
                 )}
               />
             )}

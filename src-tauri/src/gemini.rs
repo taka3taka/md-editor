@@ -9,7 +9,7 @@ use portable_pty::CommandBuilder;
 use rusqlite::Connection;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession};
-use crate::session_search::Query;
+use crate::session_search::{self, Candidate, Query, Turn};
 
 /// Precedes the id whenever the CLI shows another conversation.
 const LOG_MARK: &str = "Streaming conversation ";
@@ -62,8 +62,8 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     agent::program("agy", build_args(launch, &log, saved.as_deref()))
 }
 
-/// What was said is not saved in a form that can be read, so only the title and id are searched.
-fn list_sessions(database: &Connection, cwd: &Path, open: &[String], query: Option<&Query>) -> rusqlite::Result<Vec<SavedSession>> {
+/// All conversations, newest first, with the folders each was held in.
+fn list_sessions(database: &Connection) -> rusqlite::Result<Vec<(Candidate, Vec<PathBuf>)>> {
     let mut statement = database.prepare(
         "SELECT conversation_id, coalesce(nullif(title, ''), preview), workspace_uris,
                 CAST(strftime('%s', last_modified_time) AS INTEGER)
@@ -74,36 +74,52 @@ fn list_sessions(database: &Connection, cwd: &Path, open: &[String], query: Opti
         let title: String = row.get(1)?;
         let folders: String = row.get(2)?;
         let seconds: Option<i64> = row.get(3)?;
-        let session = SavedSession {
-            id: row.get(0)?,
-            title: agent::shorten(&title),
+        let id: String = row.get(0)?;
+        let folders: Vec<PathBuf> = serde_json::from_str::<Vec<String>>(&folders)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|uri| url::Url::parse(uri).ok()?.to_file_path().ok())
+            .collect();
+        let session = Candidate {
+            cwd: folders.first().map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default(),
+            transcript: transcript(&id).unwrap_or_default(),
+            id,
+            title: Some(agent::shorten(&title)),
             modified: seconds.unwrap_or(0).max(0) as u64 * 1000,
-            excerpt: None,
+            automatic: false,
         };
         Ok((session, folders))
     })?;
-    let in_cwd = |folders: &str| {
-        serde_json::from_str::<Vec<String>>(folders).unwrap_or_default().iter().any(|uri| {
-            url::Url::parse(uri).ok().and_then(|url| url.to_file_path().ok()).is_some_and(|folder| folder == cwd)
-        })
-    };
-    Ok(found
-        .flatten()
-        .filter(|(session, folders)| {
-            agent::is_uuid(&session.id) && !session.title.is_empty() && !open.contains(&session.id) && in_cwd(folders)
-        })
-        .map(|(session, _)| session)
-        .filter(|session| query.is_none_or(|query| query.matches(&[&session.title, &session.id])))
-        .take(MAX_SESSIONS)
-        .collect())
+    Ok(found.flatten().filter(|(session, _)| agent::is_uuid(&session.id) && session.title.as_ref().is_some_and(|title| !title.is_empty())).collect())
 }
 
-pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path, query: Option<&Query>) -> Vec<SavedSession> {
-    let open: Vec<String> = open.iter().filter_map(|launch| current_session(launch, state_dir)).collect();
-    data_dir()
+/// The conversations in `cwd`, or in every folder.
+pub fn all_sessions(cwd: Option<&Path>) -> Vec<Candidate> {
+    let all = data_dir()
         .and_then(|dir| agent::open_database(&dir.join("conversation_summaries.db")))
-        .and_then(|database| list_sessions(&database, cwd, &open, query).ok())
-        .unwrap_or_default()
+        .and_then(|database| list_sessions(&database).ok())
+        .unwrap_or_default();
+    // One without a folder has an empty name for it
+    let is_in = |cwd: &Path, session: &Candidate, folders: &[PathBuf]| Path::new(&session.cwd) == cwd || folders.iter().any(|folder| folder == cwd);
+    all.into_iter().filter(|(session, folders)| cwd.is_none_or(|cwd| is_in(cwd, session, folders))).map(|(session, _)| session).collect()
+}
+
+pub fn transcript(id: &str) -> Option<PathBuf> {
+    Some(data_dir()?.join("conversations").join(format!("{id}.db")))
+}
+
+pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path, query: Option<&Query>, turn: &Turn) -> Vec<SavedSession> {
+    let open: Vec<String> = open.iter().filter_map(|launch| current_session(launch, state_dir)).collect();
+    let mut all = all_sessions(Some(cwd));
+    all.retain(|session| !open.contains(&session.id));
+    match query {
+        None => all
+            .into_iter()
+            .take(MAX_SESSIONS)
+            .map(|Candidate { id, modified, title, .. }| SavedSession { id, title: title.unwrap_or_default(), modified, excerpt: None })
+            .collect(),
+        Some(query) => session_search::saved(query, &all, |session| session.title.clone(), turn),
+    }
 }
 
 #[cfg(test)]
@@ -174,10 +190,9 @@ mod tests {
                 )
                 .unwrap();
         }
-        let found = list_sessions(&database, &cwd, &[id(6)], None).unwrap();
-        let titles: Vec<_> = found.iter().map(|session| (session.title.as_str(), session.modified)).collect();
-        assert_eq!(titles, [("Fix it", 2000), ("first words", 1000)]);
-        let count = |text: &str| list_sessions(&database, &cwd, &[], Query::new(text).as_ref()).unwrap().len();
-        assert_eq!((count("fix"), count(&id(1)), count("nothing")), (1, 1, 0));
+        let found = list_sessions(&database).unwrap();
+        let sessions: Vec<_> = found.iter().map(|(session, _)| (session.title.as_deref().unwrap(), session.modified, session.cwd.as_str())).collect();
+        let cwd = cwd.to_string_lossy();
+        assert_eq!(sessions, [("open", 6000, &*cwd), ("elsewhere", 4000, "/x"), ("Fix it", 2000, &*cwd), ("first words", 1000, &*cwd)]);
     }
 }

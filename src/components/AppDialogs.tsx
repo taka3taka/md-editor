@@ -7,6 +7,7 @@ import SaveBeforeCloseDialog from './SaveBeforeCloseDialog';
 import UpdateDialog, { UpdateDialogPhase } from './UpdateDialog';
 import WhatsNewDialog from './WhatsNewDialog';
 import MilestoneDialog from './MilestoneDialog';
+import HistoryDialog from './history/HistoryDialog';
 import { AppSettings } from '../types/settings';
 import { SettingsFocusTarget } from '../types/settingsFocus';
 import { UpdateInfo, DownloadProgress } from '../api/updaterApi';
@@ -144,6 +145,7 @@ const AppDialogs: React.FC<AppDialogsProps> = ({
       </Snackbar>
 
       {/* Settings dialog */}
+      <HistoryDialog />
       <Settings
         open={settingsOpen}
         onClose={onSettingsClose}
