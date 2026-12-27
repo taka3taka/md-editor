@@ -1,4 +1,4 @@
-# MD Editor
+# MD-E
 
 WindowsとmacOS（Appleシリコン）向けのMarkdownエディタです。[Bokuchi](https://github.com/Bokuchi-Editor/bokuchi) 1.2.1（MIT License）を基にしています。Tauri v2、React、TypeScript、Rustで作られています。
 
@@ -22,7 +22,7 @@ PlantUMLとMarpは、設定で有効にすると使えます。
 
 ## インストール
 
-ビルドでできる `MD Editor_1.0.0_x64-setup.exe` を実行します。現在のユーザーにインストールされ、`.md` と `.markdown` が関連付けられます。署名がないため、SmartScreenの警告が出る場合は「詳細情報」から「実行」を選びます。
+ビルドでできる `MD-E_1.0.0_x64-setup.exe` を実行します。現在のユーザーにインストールされ、`.md` と `.markdown` が関連付けられます。署名がないため、SmartScreenの警告が出る場合は「詳細情報」から「実行」を選びます。
 
 ## 使い方
 

@@ -75,8 +75,8 @@ const EmptyState: React.FC<EmptyStateProps> = ({
     >
       <Box
         component="img"
-        src="/bokuchi-icon.png"
-        alt="MD Editor"
+        src="/icon.png"
+        alt="MD-E"
         sx={{ width: 72, height: 72 }}
       />
 

@@ -52,7 +52,7 @@ interface PreviewProps {
   onOpenSettings?: (target?: SettingsFocusTarget) => void;
 }
 
-const BASE_PREVIEW_FONT_SIZE_PX = 16;
+const BASE_PREVIEW_FONT_SIZE_PX = 13;
 const BASE_PREVIEW_LINE_HEIGHT = 1.6;
 const EXPORT_ERROR_AUTO_HIDE_MS = 6000;
 
@@ -233,7 +233,8 @@ const MarkdownPreview: React.FC<PreviewProps> = ({ content, darkMode, theme, glo
             // overlay positioning, this is the second wall if anything slips past.
             transform: 'scale(1)',
             fontSize: `${Math.round(BASE_PREVIEW_FONT_SIZE_PX * zoomLevel)}px`,
-            lineHeight: `${Math.round(BASE_PREVIEW_LINE_HEIGHT * zoomLevel)}`,
+            // Relative to the font size, which already follows the zoom
+            lineHeight: BASE_PREVIEW_LINE_HEIGHT,
             // AS/400 keeps its terminal font regardless of the user setting —
             // the easter-egg look is part of the theme (#471).
             fontFamily: theme === 'as400'

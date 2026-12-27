@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Editor",
+    "title": "MD-E",
     "loading": "Memuat...",
     "noTabsOpen": "Tidak ada tab yang terbuka. Buat tab baru untuk memulai."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Memulai",
       "basicUsage": "Penggunaan Dasar",
-      "basicUsageDescription": "MD Editor adalah editor Markdown yang powerful dengan pratinjau real-time. Anda dapat menulis konten Markdown di editor dan melihat hasil yang dirender secara instan di panel pratinjau.",
+      "basicUsageDescription": "MD-E adalah editor Markdown yang powerful dengan pratinjau real-time. Anda dapat menulis konten Markdown di editor dan melihat hasil yang dirender secara instan di panel pratinjau.",
       "fileOperations": "Operasi File",
       "newFile": "File Baru",
       "newFileDescription": "Buat file kosong baru untuk mulai menulis.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Fitur",
-      "description": "MD Editor menyediakan beberapa fitur canggih untuk meningkatkan pengalaman pengeditan Markdown Anda.",
+      "description": "MD-E menyediakan beberapa fitur canggih untuk meningkatkan pengalaman pengeditan Markdown Anda.",
       "explorer": {
         "title": "Penjelajah (Pohon Folder)",
         "description": "Jelajahi dan buka file langsung dari sidebar pohon folder. Buka folder untuk menampilkan struktur direktorinya dan navigasi cepat antar file.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Pintasan Keyboard",
-      "description": "Berikut adalah semua pintasan keyboard yang tersedia di MD Editor:",
+      "description": "Berikut adalah semua pintasan keyboard yang tersedia di MD-E:",
       "categories": {
         "fileOperations": "Operasi File",
         "navigation": "Navigasi",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Panduan Cepat",
-      "description": "Mulai dengan MD Editor hanya dalam beberapa langkah:",
+      "description": "Mulai dengan MD-E hanya dalam beberapa langkah:",
       "step1": {
         "title": "Langkah 1: Buat Dokumen Pertama Anda",
         "description": "Mulai menulis segera",
@@ -249,7 +249,7 @@
         "tip3": "Gunakan tampilan terbagi untuk melihat Markdown dan pratinjau Anda berdampingan"
       }
     },
-    "starOnGitHub": "Beri MD Editor bintang di GitHub"
+    "starOnGitHub": "Beri MD-E bintang di GitHub"
   },
   "settings": {
     "title": "Pengaturan",
@@ -287,7 +287,7 @@
       "editorModeDark": "Gelap",
       "editorModeDescription": "Panel editor menggunakan skin Terang/Gelap bawaan Monaco — warna di atas tidak memengaruhinya.",
       "resetToBase": "Atur ulang warna ke dasar ({{name}})",
-      "backToDefault": "Atur ulang ke tema Default",
+      "backToDefault": "Atur ulang ke tema Clear Dark",
       "doneEditing": "Selesai",
       "contrastWarning": "Kontras antara teks dan latar belakang rendah — teks mungkin sulit dibaca.",
       "applied": "Diterapkan",
@@ -711,8 +711,8 @@
     }
   },
   "starPrompt": {
-    "title": "Suka dengan MD Editor?",
-    "body": "MD Editor bersifat sumber terbuka. Jika bermanfaat, bintang di GitHub membantu orang lain menemukannya.",
+    "title": "Suka dengan MD-E?",
+    "body": "MD-E bersifat sumber terbuka. Jika bermanfaat, bintang di GitHub membantu orang lain menemukannya.",
     "star": "Beri Bintang di GitHub",
     "later": "Nanti",
     "never": "Jangan tampilkan lagi",
@@ -721,11 +721,11 @@
   "milestone": {
     "close": "Terima kasih",
     "thankYou": {
-      "title": "MD Editor 1.0.0 telah hadir",
-      "body1": "Terima kasih banyak telah selalu menggunakan MD Editor.",
-      "body2": "Berkat unduhan, isu, dan pull request dari semua orang, MD Editor bisa tumbuh sejauh ini.",
+      "title": "MD-E 1.0.0 telah hadir",
+      "body1": "Terima kasih banyak telah selalu menggunakan MD-E.",
+      "body2": "Berkat unduhan, isu, dan pull request dari semua orang, MD-E bisa tumbuh sejauh ini.",
       "body3": "Kami akan terus menyempurnakannya, jadi dukungan Anda yang berkelanjutan sangat berarti bagi kami.",
-      "body4": "Kami akan sangat senang jika Anda merekomendasikan MD Editor kepada rekan dan teman Anda.",
+      "body4": "Kami akan sangat senang jika Anda merekomendasikan MD-E kepada rekan dan teman Anda.",
       "body5": "Terima kasih, dan kami menantikan dukungan Anda selanjutnya."
     }
   },

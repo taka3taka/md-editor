@@ -403,18 +403,19 @@ describe('MarkdownPreview – content rendering', () => {
     });
 
     const preview = container.querySelector('.markdown-preview') as HTMLElement;
-    // Default base is 16px * 1.5 = 24px
-    expect(preview.style.fontSize).toBe('24px');
+    // Default base is 13px * 1.5 = 20px
+    expect(preview.style.fontSize).toBe('20px');
   });
 
-  // T-PV-08: default zoom level is 16px
-  it('T-PV-08: default zoomLevel renders 16px font', async () => {
+  // T-PV-08: default zoom level is 13px
+  it('T-PV-08: default zoomLevel renders 13px font', async () => {
     const { container } = await renderPreviewContent({
       content: 'Normal text',
     });
 
     const preview = container.querySelector('.markdown-preview') as HTMLElement;
-    expect(preview.style.fontSize).toBe('16px');
+    expect(preview.style.fontSize).toBe('13px');
+    expect(preview.style.lineHeight).toBe('1.6');
   });
 });
 

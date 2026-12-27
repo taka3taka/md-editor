@@ -35,7 +35,7 @@ export const useSettings = ({
 }: UseSettingsParams) => {
   const { i18n } = useTranslation();
 
-  const [theme, setTheme] = useState<ThemeId>('default');
+  const [theme, setTheme] = useState<ThemeId>(DEFAULT_APP_SETTINGS.appearance.theme);
   const [language, setLanguage] = useState('en');
   const [tabLayout, setTabLayout] = useState<'horizontal' | 'vertical'>('horizontal');
   const [tabSidebarPinned, setTabSidebarPinned] = useState(true);
@@ -87,7 +87,7 @@ export const useSettings = ({
 
         let themeToApply = settings.appearance.theme;
         if (isCustomThemeId(themeToApply) && !loadedCustomThemes.some((c) => c.id === themeToApply)) {
-          themeToApply = 'default';
+          themeToApply = DEFAULT_APP_SETTINGS.appearance.theme;
         }
         setAppSettings({
           ...settings,
@@ -230,7 +230,7 @@ export const useSettings = ({
       if (nextCustomThemes.some((c) => c.id === theme)) {
         applyThemeToDocument(theme);
       } else {
-        handleThemeChange('default');
+        handleThemeChange(DEFAULT_APP_SETTINGS.appearance.theme);
       }
     }
 

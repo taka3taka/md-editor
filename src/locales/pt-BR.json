@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Editor",
+    "title": "MD-E",
     "loading": "Carregando...",
     "noTabsOpen": "Nenhuma aba aberta. Crie uma nova aba para começar."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Primeiros passos",
       "basicUsage": "Uso básico",
-      "basicUsageDescription": "MD Editor é um poderoso editor Markdown com visualização em tempo real. Você pode escrever conteúdo Markdown no editor e ver o resultado renderizado instantaneamente no painel de visualização.",
+      "basicUsageDescription": "MD-E é um poderoso editor Markdown com visualização em tempo real. Você pode escrever conteúdo Markdown no editor e ver o resultado renderizado instantaneamente no painel de visualização.",
       "fileOperations": "Operações de arquivo",
       "newFile": "Novo arquivo",
       "newFileDescription": "Crie um novo arquivo vazio para começar a escrever.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Funcionalidades",
-      "description": "O MD Editor oferece diversas funcionalidades poderosas para aprimorar sua experiência de edição Markdown.",
+      "description": "O MD-E oferece diversas funcionalidades poderosas para aprimorar sua experiência de edição Markdown.",
       "explorer": {
         "title": "Explorador (Árvore de pastas)",
         "description": "Navegue e abra arquivos diretamente pela barra lateral da árvore de pastas. Abra uma pasta para exibir sua estrutura de diretórios e navegar rapidamente entre os arquivos.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Atalhos de teclado",
-      "description": "Aqui estão todos os atalhos de teclado disponíveis no MD Editor:",
+      "description": "Aqui estão todos os atalhos de teclado disponíveis no MD-E:",
       "categories": {
         "fileOperations": "Operações de arquivo",
         "navigation": "Navegação",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Guia de início rápido",
-      "description": "Comece com o MD Editor em apenas alguns passos:",
+      "description": "Comece com o MD-E em apenas alguns passos:",
       "step1": {
         "title": "Passo 1: Crie seu primeiro documento",
         "description": "Comece a escrever imediatamente",
@@ -249,7 +249,7 @@
         "tip3": "Use a visualização dividida para ver seu Markdown e visualização lado a lado"
       }
     },
-    "starOnGitHub": "Dar uma estrela ao MD Editor no GitHub"
+    "starOnGitHub": "Dar uma estrela ao MD-E no GitHub"
   },
   "settings": {
     "title": "Configurações",
@@ -287,7 +287,7 @@
       "editorModeDark": "Escuro",
       "editorModeDescription": "O painel do editor usa o estilo claro/escuro integrado do Monaco — as cores acima não o afetam.",
       "resetToBase": "Redefinir cores para a base ({{name}})",
-      "backToDefault": "Redefinir para o tema Default",
+      "backToDefault": "Redefinir para o tema Clear Dark",
       "doneEditing": "Concluído",
       "contrastWarning": "Baixo contraste entre o texto e o fundo — o texto pode ficar difícil de ler.",
       "applied": "Aplicado",
@@ -711,8 +711,8 @@
     }
   },
   "starPrompt": {
-    "title": "Gostando do MD Editor?",
-    "body": "O MD Editor é de código aberto. Se ele tem sido útil, uma estrela no GitHub ajuda outras pessoas a encontrá-lo.",
+    "title": "Gostando do MD-E?",
+    "body": "O MD-E é de código aberto. Se ele tem sido útil, uma estrela no GitHub ajuda outras pessoas a encontrá-lo.",
     "star": "Dar estrela no GitHub",
     "later": "Mais tarde",
     "never": "Não mostrar novamente",
@@ -721,11 +721,11 @@
   "milestone": {
     "close": "Obrigado",
     "thankYou": {
-      "title": "O MD Editor 1.0.0 chegou",
-      "body1": "Muito obrigado por sempre usar o MD Editor.",
-      "body2": "Graças aos downloads, issues e pull requests de todos, o MD Editor cresceu até aqui.",
+      "title": "O MD-E 1.0.0 chegou",
+      "body1": "Muito obrigado por sempre usar o MD-E.",
+      "body2": "Graças aos downloads, issues e pull requests de todos, o MD-E cresceu até aqui.",
       "body3": "Vamos continuar aprimorando-o, então o seu apoio contínuo significa muito para nós.",
-      "body4": "Ficaríamos muito felizes se você recomendasse o MD Editor aos seus colegas e amigos.",
+      "body4": "Ficaríamos muito felizes se você recomendasse o MD-E aos seus colegas e amigos.",
       "body5": "Obrigado, e contamos com o seu apoio contínuo."
     }
   },

@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Editor",
+    "title": "MD-E",
     "loading": "載入中...",
     "noTabsOpen": "沒有開啟的標籤頁。建立新標籤頁開始使用。"
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "入門指南",
       "basicUsage": "基本用法",
-      "basicUsageDescription": "MD Editor 是一個功能強大的 Markdown 編輯器，具有即時預覽功能。您可以在編輯器中編寫 Markdown 內容，並在預覽面板中即時查看渲染結果。",
+      "basicUsageDescription": "MD-E 是一個功能強大的 Markdown 編輯器，具有即時預覽功能。您可以在編輯器中編寫 Markdown 內容，並在預覽面板中即時查看渲染結果。",
       "fileOperations": "檔案操作",
       "newFile": "新增檔案",
       "newFileDescription": "建立一個新的空白檔案開始編寫。",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "功能",
-      "description": "MD Editor 提供了多種強大的功能來增強您的 Markdown 編輯體驗。",
+      "description": "MD-E 提供了多種強大的功能來增強您的 Markdown 編輯體驗。",
       "explorer": {
         "title": "檔案總管（資料夾樹）",
         "description": "透過資料夾樹側邊欄直接瀏覽和開啟檔案。開啟資料夾以顯示其目錄結構，快速在檔案之間導航。",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "鍵盤快速鍵",
-      "description": "以下是 MD Editor 中可用的所有鍵盤快速鍵：",
+      "description": "以下是 MD-E 中可用的所有鍵盤快速鍵：",
       "categories": {
         "fileOperations": "檔案操作",
         "navigation": "導航",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "快速入門指南",
-      "description": "只需幾個步驟即可開始使用 MD Editor：",
+      "description": "只需幾個步驟即可開始使用 MD-E：",
       "step1": {
         "title": "步驟1：建立您的第一個文件",
         "description": "立即開始寫作",
@@ -249,7 +249,7 @@
         "tip3": "使用分割檢視並排查看您的 Markdown 和預覽"
       }
     },
-    "starOnGitHub": "在 GitHub 上為 MD Editor 給星"
+    "starOnGitHub": "在 GitHub 上為 MD-E 給星"
   },
   "settings": {
     "title": "設定",
@@ -287,7 +287,7 @@
       "editorModeDark": "深色",
       "editorModeDescription": "編輯器區域使用 Monaco 內建的淺色/深色外觀，上述顏色設定不會影響它。",
       "resetToBase": "將顏色重設為基礎主題（{{name}}）",
-      "backToDefault": "重設為 Default 主題",
+      "backToDefault": "重設為 Clear Dark 主題",
       "doneEditing": "完成",
       "contrastWarning": "文字與背景的對比度較低，文字可能難以閱讀。",
       "applied": "已套用",
@@ -711,8 +711,8 @@
     }
   },
   "starPrompt": {
-    "title": "喜歡 MD Editor 嗎？",
-    "body": "MD Editor 是開源軟體。如果它對您有幫助，在 GitHub 上給一顆星可以讓更多人發現它。",
+    "title": "喜歡 MD-E 嗎？",
+    "body": "MD-E 是開源軟體。如果它對您有幫助，在 GitHub 上給一顆星可以讓更多人發現它。",
     "star": "在 GitHub 上給星",
     "later": "稍後",
     "never": "不再顯示",
@@ -721,11 +721,11 @@
   "milestone": {
     "close": "謝謝",
     "thankYou": {
-      "title": "MD Editor 1.0.0 正式推出",
-      "body1": "非常感謝您一直以來使用 MD Editor。",
-      "body2": "多虧了大家的下載、提交的問題與 Pull Request，MD Editor 才能成長至今。",
+      "title": "MD-E 1.0.0 正式推出",
+      "body1": "非常感謝您一直以來使用 MD-E。",
+      "body2": "多虧了大家的下載、提交的問題與 Pull Request，MD-E 才能成長至今。",
       "body3": "今後我們也會持續改進，懇請您一如既往地給予支持。",
-      "body4": "若您願意將 MD Editor 推薦給您的同事與朋友，我們將深感榮幸。",
+      "body4": "若您願意將 MD-E 推薦給您的同事與朋友，我們將深感榮幸。",
       "body5": "衷心感謝，期待今後能繼續得到您的支持與愛護。"
     }
   },

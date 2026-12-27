@@ -56,7 +56,7 @@ describe('useSettings', () => {
   // T-SETT-01: initial default state
   it('T-SETT-01: starts with default settings', () => {
     const { result } = renderHook(() => useSettings({ ...defaultParams(), isInitialized: false }));
-    expect(result.current.theme).toBe('default');
+    expect(result.current.theme).toBe('clear-dark');
     expect(result.current.language).toBe('en');
     expect(result.current.isSettingsLoaded).toBe(false);
   });
@@ -168,9 +168,9 @@ describe('useSettings', () => {
       expect(result.current.isSettingsLoaded).toBe(true);
     });
 
-    expect(result.current.theme).toBe('default');
-    expect(result.current.appSettings.appearance.theme).toBe('default');
-    expect(applyThemeToDocument).toHaveBeenCalledWith('default');
+    expect(result.current.theme).toBe('clear-dark');
+    expect(result.current.appSettings.appearance.theme).toBe('clear-dark');
+    expect(applyThemeToDocument).toHaveBeenCalledWith('clear-dark');
   });
 
   // T-SETT-10: a saved custom theme that exists is restored as-is
@@ -248,8 +248,8 @@ describe('useSettings', () => {
       result.current.handleCustomThemesChange([]);
     });
 
-    expect(result.current.theme).toBe('default');
-    expect(applyThemeToDocument).toHaveBeenCalledWith('default');
+    expect(result.current.theme).toBe('clear-dark');
+    expect(applyThemeToDocument).toHaveBeenCalledWith('clear-dark');
   });
 
   // T-SETT-13: a failing settings load must not leave the app stuck waiting.
@@ -268,7 +268,7 @@ describe('useSettings', () => {
       });
 
       // Defaults remain in place instead of half-applied settings
-      expect(result.current.theme).toBe('default');
+      expect(result.current.theme).toBe('clear-dark');
       expect(result.current.language).toBe('en');
     } finally {
       consoleErrorSpy.mockRestore();

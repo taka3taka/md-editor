@@ -158,9 +158,9 @@ describe('storeApi.loadTheme', () => {
     expect(await storeApi.loadTheme()).toBe('darcula');
   });
 
-  it('returns "default" when null', async () => {
+  it('returns the default theme when null', async () => {
     mockStore.get.mockResolvedValue(null);
-    expect(await storeApi.loadTheme()).toBe('default');
+    expect(await storeApi.loadTheme()).toBe('clear-dark');
   });
 });
 

@@ -51,7 +51,7 @@ const ThemeMiniPreview: React.FC<ThemeMiniPreviewProps> = ({ colors, mode }) => 
           fontWeight: 600,
         }}
       >
-        <span>MD Editor — sample.md</span>
+        <span>MD-E — sample.md</span>
         <Box
           component="span"
           sx={{

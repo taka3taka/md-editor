@@ -157,10 +157,10 @@ export const storeApi = {
     try {
       const storeInstance = await getStore();
       const theme = await storeInstance.get('theme') as ThemeId;
-      return theme || 'default';
+      return theme || DEFAULT_APP_SETTINGS.appearance.theme;
     } catch (error) {
       console.error('Failed to load theme:', error);
-      return 'default';
+      return DEFAULT_APP_SETTINGS.appearance.theme;
     }
   },
 

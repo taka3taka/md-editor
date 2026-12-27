@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MD Editor",
+  "productName": "MD-E",
   "mainBinaryName": "md-editor",
   "version": "1.0.0",
   "identifier": "com.nogataka.mdviewer",
@@ -14,7 +14,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "MD Editor",
+        "title": "MD-E",
         "width": 1200,
         "height": 800,
         "minWidth": 800,
@@ -48,11 +48,11 @@
       "nsis"
     ],
     "icon": [
-      "icons/bokuchi-icon_32x32.png",
-      "icons/bokuchi-icon_128x128.png",
-      "icons/bokuchi-icon_128x128@2x.png",
-      "icons/bokuchi.icns",
-      "icons/bokuchi.ico"
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
     ],
     "windows": {
       "nsis": {

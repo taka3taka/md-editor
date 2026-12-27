@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Editor",
+    "title": "MD-E",
     "loading": "読み込み中...",
     "noTabsOpen": "タブが開かれていません。新しいタブを作成して開始してください。"
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "基本的な使い方",
       "basicUsage": "基本的な使い方",
-      "basicUsageDescription": "MD Editorはリアルタイムプレビュー機能を持つ強力なMarkdownエディターです。エディターでMarkdownコンテンツを書き、プレビューパネルでレンダリング結果を即座に確認できます。",
+      "basicUsageDescription": "MD-Eはリアルタイムプレビュー機能を持つ強力なMarkdownエディターです。エディターでMarkdownコンテンツを書き、プレビューパネルでレンダリング結果を即座に確認できます。",
       "fileOperations": "ファイル操作",
       "newFile": "新規ファイル",
       "newFileDescription": "新しい空のファイルを作成して書き始めます。",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "機能紹介",
-      "description": "MD EditorはMarkdown編集体験を向上させるさまざまな機能を提供しています。",
+      "description": "MD-EはMarkdown編集体験を向上させるさまざまな機能を提供しています。",
       "explorer": {
         "title": "エクスプローラー（フォルダツリー）",
         "description": "サイドバーのフォルダツリーからファイルを直接閲覧・オープンできます。フォルダを開くとディレクトリ構造が表示され、ファイル間を素早く移動できます。",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "キーボードショートカット",
-      "description": "MD Editorで利用可能なすべてのキーボードショートカットです：",
+      "description": "MD-Eで利用可能なすべてのキーボードショートカットです：",
       "categories": {
         "fileOperations": "ファイル操作",
         "navigation": "ナビゲーション",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "クイックスタートガイド",
-      "description": "数ステップでMD Editorを始めましょう：",
+      "description": "数ステップでMD-Eを始めましょう：",
       "step1": {
         "title": "ステップ1: 最初のドキュメントを作成",
         "description": "すぐに書き始めましょう",
@@ -249,7 +249,7 @@
         "tip3": "分割表示を使用してMarkdownとプレビューを並べて表示"
       }
     },
-    "starOnGitHub": "GitHub で MD Editor にスターする"
+    "starOnGitHub": "GitHub で MD-E にスターする"
   },
   "settings": {
     "title": "設定",
@@ -287,7 +287,7 @@
       "editorModeDark": "ダーク",
       "editorModeDescription": "エディタ本体は Monaco 内蔵のライト/ダークスキンを使用します（上記の色設定はエディタ本体には影響しません）。",
       "resetToBase": "ベース（{{name}}）の色に戻す",
-      "backToDefault": "Default テーマに戻す",
+      "backToDefault": "Clear Dark テーマに戻す",
       "doneEditing": "完了",
       "contrastWarning": "テキストと背景のコントラストが低く、文字が読みにくくなる可能性があります。",
       "applied": "適用中",
@@ -734,8 +734,8 @@
     }
   },
   "starPrompt": {
-    "title": "MD Editor を気に入っていただけましたか？",
-    "body": "MD Editor はオープンソースです。お役に立てていたら、GitHub のスターが他の方に見つけてもらう助けになります。",
+    "title": "MD-E を気に入っていただけましたか？",
+    "body": "MD-E はオープンソースです。お役に立てていたら、GitHub のスターが他の方に見つけてもらう助けになります。",
     "star": "GitHub でスターする",
     "later": "あとで",
     "never": "今後表示しない",
@@ -744,11 +744,11 @@
   "milestone": {
     "close": "ありがとう",
     "thankYou": {
-      "title": "MD Editor 1.0.0 をリリースしました",
-      "body1": "いつもMD Editorをご利用いただきまして、誠にありがとうございます。",
-      "body2": "みなさんのダウンロード、Issue、PRのご協力により、MD Editorはここまで進化をすることが出来ました。",
+      "title": "MD-E 1.0.0 をリリースしました",
+      "body1": "いつもMD-Eをご利用いただきまして、誠にありがとうございます。",
+      "body2": "みなさんのダウンロード、Issue、PRのご協力により、MD-Eはここまで進化をすることが出来ました。",
       "body3": "これからも改善をしていきますのでご協力をお願い致します。",
-      "body4": "周りの仲間・ご友人にもぜひMD Editorを勧めていただけると幸せです。",
+      "body4": "周りの仲間・ご友人にもぜひMD-Eを勧めていただけると幸せです。",
       "body5": "今後ともよろしくお願い致します"
     }
   },

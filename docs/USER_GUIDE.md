@@ -10,7 +10,7 @@
 macOS版はAppleの公証を受けていません。起動を止められた場合は、「システム設定」の「プライバシーとセキュリティ」で許可するか、次のコマンドを実行します。
 
 ```bash
-xattr -dr com.apple.quarantine "/Applications/MD Editor.app"
+xattr -dr com.apple.quarantine "/Applications/MD-E.app"
 ```
 
 ## 基本の操作
@@ -110,7 +110,7 @@ macOSでは `Ctrl` を `Cmd` に読み替えます。
 - 登録できるのは3台までです。iPhoneをなくしたときは、同じ画面で削除してください。すぐに見られなくなります
 - QRコードは1回だけ使え、2分で無効になります。設定を閉じても無効になります
 - 通信はMacとiPhoneの間で暗号化され、中継サーバーは中身を読めません。鍵はキーチェーンに保管します
-- Macがスリープしているときと、MD Editorを終了しているときは見られません
+- Macがスリープしているときと、MD-Eを終了しているときは見られません
 
 ## Markdown以外のファイル
 

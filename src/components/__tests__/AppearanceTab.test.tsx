@@ -186,11 +186,11 @@ describe('AppearanceTab', () => {
     const button = screen.getByTestId('back-to-default-theme');
     expect(button).not.toBeDisabled();
     fireEvent.click(button);
-    expect(onSettingChange).toHaveBeenCalledWith('appearance', 'theme', 'default');
+    expect(onSettingChange).toHaveBeenCalledWith('appearance', 'theme', 'clear-dark');
   });
 
   it('T-AT-12: back-to-default button is disabled on default theme', () => {
-    renderTab({ theme: 'default' });
+    renderTab({ theme: 'clear-dark' });
     expect(screen.getByTestId('back-to-default-theme')).toBeDisabled();
   });
 

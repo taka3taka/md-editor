@@ -1,6 +1,6 @@
 {
   "app": {
-    "title": "MD Editor",
+    "title": "MD-E",
     "loading": "Laden...",
     "noTabsOpen": "Keine Tabs geöffnet. Erstellen Sie einen neuen Tab, um zu beginnen."
   },
@@ -58,7 +58,7 @@
     "gettingStarted": {
       "title": "Erste Schritte",
       "basicUsage": "Grundlegende Verwendung",
-      "basicUsageDescription": "MD Editor ist ein leistungsstarker Markdown-Editor mit Echtzeit-Vorschau. Sie können Markdown-Inhalte im Editor schreiben und das gerenderte Ergebnis sofort im Vorschau-Bereich sehen.",
+      "basicUsageDescription": "MD-E ist ein leistungsstarker Markdown-Editor mit Echtzeit-Vorschau. Sie können Markdown-Inhalte im Editor schreiben und das gerenderte Ergebnis sofort im Vorschau-Bereich sehen.",
       "fileOperations": "Dateioperationen",
       "newFile": "Neue Datei",
       "newFileDescription": "Erstellen Sie eine neue leere Datei, um mit dem Schreiben zu beginnen.",
@@ -120,7 +120,7 @@
     },
     "features": {
       "title": "Funktionen",
-      "description": "MD Editor bietet mehrere leistungsstarke Funktionen, um Ihre Markdown-Bearbeitungserfahrung zu verbessern.",
+      "description": "MD-E bietet mehrere leistungsstarke Funktionen, um Ihre Markdown-Bearbeitungserfahrung zu verbessern.",
       "explorer": {
         "title": "Explorer (Ordnerbaum)",
         "description": "Durchsuchen und öffnen Sie Dateien direkt über die Ordnerbaum-Seitenleiste. Öffnen Sie einen Ordner, um seine Verzeichnisstruktur anzuzeigen und schnell zwischen Dateien zu navigieren.",
@@ -170,7 +170,7 @@
     },
     "keyboardShortcuts": {
       "title": "Tastenkürzel",
-      "description": "Hier sind alle in MD Editor verfügbaren Tastenkürzel:",
+      "description": "Hier sind alle in MD-E verfügbaren Tastenkürzel:",
       "categories": {
         "fileOperations": "Dateioperationen",
         "navigation": "Navigation",
@@ -203,7 +203,7 @@
     },
     "tutorials": {
       "title": "Schnellstart-Anleitung",
-      "description": "Beginnen Sie mit MD Editor in nur wenigen Schritten:",
+      "description": "Beginnen Sie mit MD-E in nur wenigen Schritten:",
       "step1": {
         "title": "Schritt 1: Erstellen Sie Ihr erstes Dokument",
         "description": "Beginnen Sie sofort mit dem Schreiben",
@@ -249,7 +249,7 @@
         "tip3": "Verwenden Sie die geteilte Ansicht, um Ihr Markdown und die Vorschau nebeneinander zu sehen"
       }
     },
-    "starOnGitHub": "MD Editor auf GitHub einen Stern geben"
+    "starOnGitHub": "MD-E auf GitHub einen Stern geben"
   },
   "settings": {
     "title": "Einstellungen",
@@ -287,7 +287,7 @@
       "editorModeDark": "Dunkel",
       "editorModeDescription": "Der Editorbereich verwendet das integrierte Hell/Dunkel-Design von Monaco – die obigen Farben haben darauf keinen Einfluss.",
       "resetToBase": "Farben auf Basis ({{name}}) zurücksetzen",
-      "backToDefault": "Auf Default-Theme zurücksetzen",
+      "backToDefault": "Auf Clear Dark-Theme zurücksetzen",
       "doneEditing": "Fertig",
       "contrastWarning": "Geringer Kontrast zwischen Text und Hintergrund – der Text könnte schwer lesbar sein.",
       "applied": "Angewendet",
@@ -711,8 +711,8 @@
     }
   },
   "starPrompt": {
-    "title": "Gefällt Ihnen MD Editor?",
-    "body": "MD Editor ist Open Source. Wenn es Ihnen geholfen hat, hilft ein GitHub-Stern anderen, es zu finden.",
+    "title": "Gefällt Ihnen MD-E?",
+    "body": "MD-E ist Open Source. Wenn es Ihnen geholfen hat, hilft ein GitHub-Stern anderen, es zu finden.",
     "star": "Stern auf GitHub vergeben",
     "later": "Später",
     "never": "Nicht mehr anzeigen",
@@ -721,11 +721,11 @@
   "milestone": {
     "close": "Danke",
     "thankYou": {
-      "title": "MD Editor 1.0.0 ist da",
-      "body1": "Vielen herzlichen Dank, dass Sie MD Editor immer wieder verwenden.",
-      "body2": "Dank der vielen Downloads, gemeldeten Probleme und Pull Requests von allen ist MD Editor bis hierher gewachsen.",
-      "body3": "Wir werden MD Editor weiter verbessern, und Ihre anhaltende Unterstützung bedeutet uns sehr viel.",
-      "body4": "Wir würden uns sehr freuen, wenn Sie MD Editor Ihren Kolleginnen, Kollegen und Freunden weiterempfehlen.",
+      "title": "MD-E 1.0.0 ist da",
+      "body1": "Vielen herzlichen Dank, dass Sie MD-E immer wieder verwenden.",
+      "body2": "Dank der vielen Downloads, gemeldeten Probleme und Pull Requests von allen ist MD-E bis hierher gewachsen.",
+      "body3": "Wir werden MD-E weiter verbessern, und Ihre anhaltende Unterstützung bedeutet uns sehr viel.",
+      "body4": "Wir würden uns sehr freuen, wenn Sie MD-E Ihren Kolleginnen, Kollegen und Freunden weiterempfehlen.",
       "body5": "Vielen Dank, und wir freuen uns auf Ihre weitere Unterstützung."
     }
   },

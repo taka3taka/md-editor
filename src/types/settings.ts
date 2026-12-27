@@ -134,7 +134,7 @@ export const DEFAULT_EDITOR_SETTINGS: EditorSettings = {
 };
 
 export const DEFAULT_APPEARANCE_SETTINGS: AppearanceSettings = {
-  theme: 'default',
+  theme: 'clear-dark',
   showLineNumbers: true,
 };
 

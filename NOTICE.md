@@ -1,6 +1,6 @@
 # NOTICE
 
-MD Editor は Bokuchi 1.2.1（https://github.com/Bokuchi-Editor/bokuchi）を基に改変したものです。
+MD-E は Bokuchi 1.2.1（https://github.com/Bokuchi-Editor/bokuchi）を基に改変したものです。
 Bokuchi は MIT License です。著作権表示と条文は LICENSE（インストール先では LICENSE-Bokuchi.txt）を参照してください。
 
 ## 本家からの変更点
@@ -15,6 +15,7 @@ Bokuchi は MIT License です。著作権表示と条文は LICENSE（インス
 - Windows のパスで相対画像が表示されない不具合を修正
 - 初期設定を日本語表示、Mermaid 有効に変更
 - テーマ「Navy」（濃紺の帯、薄い灰色の選択中タブ）を追加
-- テーマ「Clear Dark」（macOSのターミナルの同名のプロファイルの配色。組み込みのターミナルも同じ色になる）を追加
+- テーマ「Clear Dark」（macOSのターミナルの同名のプロファイルの配色。組み込みのターミナルも同じ色になる）を追加し、最初のテーマにする
+- プレビューの文字と行間を小さくする
 - ヘッダーとタブを低くし、ボタンのアイコンを変更。集中モード(臨)のボタンを削除
 - ファイル選択をキャンセルすると読み込み失敗と表示される不具合を修正

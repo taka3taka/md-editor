@@ -24,7 +24,7 @@ import {
 } from '../../themes';
 import type { CustomTheme } from '../../themes/customTheme';
 import { CONTRAST_WARNING_THRESHOLD, contrastRatio } from '../../utils/colorUtils';
-import type { AppSettings } from '../../types/settings';
+import { DEFAULT_APPEARANCE_SETTINGS, type AppSettings } from '../../types/settings';
 import type { SettingChangeHandler } from './SettingControls';
 import ThemeCard, { ThemeGalleryEntry, ThemePaletteStrip } from './ThemeCard';
 import ThemeMiniPreview from './ThemeMiniPreview';
@@ -233,8 +233,8 @@ const AppearanceTab: React.FC<AppearanceTabProps> = ({
             <Button
               size="small"
               startIcon={<RestartAlt />}
-              onClick={() => applyTheme('default')}
-              disabled={activeTheme === 'default'}
+              onClick={() => applyTheme(DEFAULT_APPEARANCE_SETTINGS.theme)}
+              disabled={activeTheme === DEFAULT_APPEARANCE_SETTINGS.theme}
               data-testid="back-to-default-theme"
               sx={{ flexShrink: 0 }}
             >

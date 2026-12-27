@@ -65,13 +65,13 @@ export function buildPreviewStyles(
             }
 
             .markdown-preview h1 {
-              font-size: 2em;
+              font-size: 1.6em;
               border-bottom: 1px solid ${palette.divider};
               padding-bottom: 0.3em;
             }
 
             .markdown-preview h2 {
-              font-size: 1.5em;
+              font-size: 1.35em;
               border-bottom: 1px solid ${palette.divider};
               padding-bottom: 0.3em;
             }
