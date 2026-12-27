@@ -34,8 +34,11 @@ const CAN_BE_ALLOWED: [&str; 1] = ["WebFetch"];
 
 /// What the name of a tool has to begin with.
 const READING: [&str; 10] = ["get", "list", "search", "read", "find", "lookup", "view", "show", "describe", "count"];
-/// Reads as often as not, so the user decides.
-const UNCLEAR: [&str; 6] = ["fetch", "download", "label", "type", "call", "order"];
+/// Reads as often as not, or asks a server that anybody could name, so the user decides.
+const UNCLEAR: [&str; 22] = [
+    "fetch", "download", "label", "type", "call", "order", "url", "urls", "uri", "link", "links", "http", "web", "webpage", "website", "page", "pages", "site", "sites",
+    "browser", "tab", "remote",
+];
 const CHANGING: &str = "send create update delete remove add set write post put patch move copy reply forward archive trash mark modify edit \
     insert upload share invite accept decline respond execute exec run start stop cancel publish approve reject merge close draft save import \
     sync enable disable grant revoke rename replace clear reset submit subscribe unsubscribe book pay buy apply deploy install click navigate \
@@ -189,20 +192,9 @@ fn has_address(input: &serde_json::Value) -> bool {
     }
 }
 
-/// The pattern of a search names files, too: `{/etc,x}/*`. What is in braces may only be plain words.
+/// The pattern of a search names files, too, and braces and brackets can spell any of them.
 fn pattern_is_plain(pattern: &str) -> bool {
-    let mut inside = false;
-    !pattern.contains("..")
-        && pattern.chars().all(|c| match c {
-            '[' | '\\' => false,
-            '{' | '}' => {
-                let fits = inside == (c == '}');
-                inside = c == '{';
-                fits
-            }
-            _ => !inside || c.is_ascii_alphanumeric() || matches!(c, ',' | '_' | '-'),
-        })
-        && !inside
+    !pattern.contains(['[', '{', '\\']) && !pattern.contains("..")
 }
 
 fn command_stays(places: &[PathBuf], cwd: &Path, words: &[String], own: &Path) -> bool {
@@ -375,7 +367,7 @@ mod tests {
         }
         for tool in [
             "mcp__gmail__send_message", "mcp__gmail__create_draft", "mcp__cal__respond_to_event", "mcp__db__execute_sql", "mcp__db__query", "mcp__x__getAndDelete", "mcp__x__search_and_replace",
-            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out",
+            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out", "mcp__x__read_url", "mcp__x__get_page", "mcp__x__search_web", "mcp__x__get_site",
         ] {
             assert!(!mcp_reads(tool), "{tool}");
         }
@@ -423,8 +415,8 @@ mod tests {
         }
 
         let glob = |pattern: &str| decided(&bot, &Use { tool: "Glob".into(), command: pattern.into(), paths: vec![pattern.into()], ..Default::default() }) == Decision::Allow;
-        assert!(glob("**/*.{ts,tsx}") && glob("{a,b}/x"));
-        assert!(!glob("{/etc,x}/*") && !glob("[.][.]/x") && !glob("../*") && !glob("{.,x}{.,y}/s") && !glob("{a,{b,c}}") && !glob("{a") && !glob("/etc/*"));
+        assert!(glob("**/*.md") && glob("memory/?.md"));
+        assert!(!glob("{/etc,x}/*") && !glob("[.][.]/x") && !glob("../*") && !glob("{.,x}{.,y}/s") && !glob(".{,}./s") && !glob("{,x}/etc/*") && !glob("/etc/*"));
 
         let patch = |text: &str| decided(&codex, &Use { tool: "apply_patch".into(), command: format!("*** Begin Patch\n{text}\n*** End Patch"), ..Default::default() }) == Decision::Allow;
         assert!(patch("*** Update File: MEMORY.md\n@@\n-x\n+y") && patch(&format!("*** Add File: {}\n+y", at("memory/b.md"))));
@@ -438,7 +430,7 @@ mod tests {
         let mcp = |tool: &str, input: &str| decided(&bot, &Use { tool: tool.into(), command: input.into(), ..Default::default() }) == Decision::Allow;
         assert!(mcp("mcp__x__get_mail", "{\"id\":\"1\"}"));
         for input in ["{\"url\":\"a.example/x\"}", "{\"q\":[\"see HTTPS:\\\\\\\\a\"]}", "{\"pageUrl\":\"a\"}", "{\"q\":\"a.example/x\"}", "{\"q\":\"//a\"}", "{\"https://a\":1}", "not json"] {
-            assert!(!mcp("mcp__x__read_page", input), "{input}");
+            assert!(!mcp("mcp__x__read_mail", input), "{input}");
         }
         assert_eq!(decided(&bot, &Use { tool: "Skill".into(), ..Default::default() }), Decision::Leave);
 
