@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::num::NonZeroU16;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use crate::activity::{Meter, busy_from_title, name_from_title};
 use crate::boundary::Boundary;
@@ -13,6 +13,9 @@ use crate::proto::Terminal;
 
 /// What a phone has not been sent yet. More than this is given up for a new picture of the screen.
 const MAX_PENDING: usize = 1_000_000;
+/// For how long the same screen is not answered again. A slow program would
+/// take the second answer for the question it asks next.
+const ANSWERED: Duration = Duration::from_secs(3);
 
 /// What the editor knows about a terminal.
 #[derive(Clone, Default, PartialEq)]
@@ -42,6 +45,8 @@ struct Tap {
     busy: bool,
     /// Counts what could have changed the screen.
     version: u64,
+    /// The version a phone answered to last, and when.
+    answered: Option<(u64, Instant)>,
     viewers: Vec<Weak<Mutex<Pending>>>,
 }
 
@@ -96,7 +101,7 @@ impl Terminals {
 
     pub fn open(&self, id: u32, cols: u16, rows: u16, label: Label) {
         let parser = vt100::Parser::new_with_callbacks(at_least_one(rows), at_least_one(cols), 0, Title::default());
-        let tap = Tap { parser: Some(parser), boundary: Boundary::default(), label, meter: Meter::default(), busy: false, version: 0, viewers: Vec::new() };
+        let tap = Tap { parser: Some(parser), boundary: Boundary::default(), label, meter: Meter::default(), busy: false, version: 0, answered: None, viewers: Vec::new() };
         lock(&self.0).insert(id, Arc::new(Mutex::new(tap)));
     }
 
@@ -187,6 +192,17 @@ impl Terminals {
             let screen = parser.screen();
             Look { version, text: screen.contents(), bracketed_paste: screen.bracketed_paste(), application_cursor: screen.application_cursor() }
         })
+    }
+
+    /// Notes that this version of the screen gets an answer. False when it had one just before.
+    pub fn answer(&self, id: u32, version: u64) -> bool {
+        let Some(tap) = self.get(id) else { return false };
+        let mut tap = lock(&tap);
+        if tap.answered.is_some_and(|(answered, at)| answered == version && at.elapsed() < ANSWERED) {
+            return false;
+        }
+        tap.answered = Some((version, Instant::now()));
+        true
     }
 
     /// Look at a terminal until the result is dropped.

@@ -6,6 +6,9 @@ use crate::tap::{Look, Terminals};
 
 /// Bytes of text at once.
 pub const MAX_TEXT: usize = 8 * 1024;
+/// The same for programs without a paste mode. macOS keeps no more than about
+/// this of a line, and Ctrl+C would have to wait behind the rest.
+const MAX_LINE: usize = 1000;
 /// How long a program may take to show the text.
 const SHOWN: Duration = Duration::from_secs(2);
 const LOOK: Duration = Duration::from_millis(40);
@@ -71,14 +74,11 @@ fn times_shown(screen: &str, text: &str, editor: bool) -> usize {
     times
 }
 
-/// Not the start of a choice, such as `3.`
+/// Ends like a prompt, and is not the start of a choice, such as `❯ 3.`
 fn is_prompt(before: &str) -> bool {
-    let mut end = before.chars().rev();
-    match end.next() {
-        None => false,
-        Some('.' | ')' | ':') => !end.next().is_some_and(|c| c.is_ascii_alphanumeric()),
-        Some(_) => true,
-    }
+    let choice = before.trim_start_matches(['❯', '›', '>', '*']);
+    let is_choice = choice.strip_suffix(['.', ')', ':']).is_some_and(|name| (1..=2).contains(&name.chars().count()) && name.chars().all(|c| c.is_ascii_alphanumeric()));
+    before.ends_with(['❯', '›', '>', '$', '%', '#', '✗', '➜', '»', 'λ', ':', ')', ']']) && !is_choice
 }
 
 pub struct Typist<'a> {
@@ -93,6 +93,10 @@ pub struct Typist<'a> {
 impl Typist<'_> {
     fn look(&self, id: u32) -> Result<Look, Outcome> {
         self.terminals.look(id).ok_or(Outcome::Closed)
+    }
+
+    fn answer(&self, id: u32, version: u64) -> Result<(), Outcome> {
+        if self.terminals.answer(id, version) { Ok(()) } else { Err(Outcome::Answered) }
     }
 
     fn write(&self, id: u32, bytes: &[u8], until: SystemTime) -> Result<(), Outcome> {
@@ -111,24 +115,34 @@ impl Typist<'_> {
     }
 
     fn try_perform(&self, id: u32, input: &Input, until: SystemTime) -> Result<(), Outcome> {
+        if SystemTime::now() > until {
+            return Err(Outcome::Late);
+        }
         let before = self.look(id)?;
-        let is_answered = self.answers == Some(before.version);
+        let is_current = self.answers == Some(before.version);
         let text = match input {
             Input::Key { key, .. } => {
-                if key.confirms() && !is_answered {
-                    return Err(Outcome::Changed);
+                let bytes = key.bytes(before.application_cursor).ok_or(Outcome::Unsuitable)?;
+                if key.confirms() {
+                    if !is_current {
+                        return Err(Outcome::Changed);
+                    }
+                    self.answer(id, before.version)?;
                 }
-                return self.write(id, &key.bytes(before.application_cursor).ok_or(Outcome::Unsuitable)?, until);
+                return self.write(id, &bytes, until);
             }
             Input::Text { text, .. } => clean(text),
         };
-        if text.trim().is_empty() || text.len() > MAX_TEXT || (text.contains('\n') && !before.bracketed_paste) {
+        if text.trim().is_empty() || text.len() > if before.bracketed_paste { MAX_TEXT } else { MAX_LINE } || (text.contains('\n') && !before.bracketed_paste) {
             return Err(Outcome::Unsuitable);
         }
         // Could be the answer to a question, even before Enter
         let is_answer = !before.bracketed_paste || text.trim().chars().count() <= SHORT || text.trim().chars().all(|c| c.is_ascii_digit());
-        if is_answer && !is_answered {
-            return Err(Outcome::Changed);
+        if is_answer {
+            if !is_current {
+                return Err(Outcome::Changed);
+            }
+            self.answer(id, before.version)?;
         }
         let paste = if before.bracketed_paste { format!("\x1b[200~{text}\x1b[201~") } else { text.clone() };
         let editor = before.bracketed_paste;
@@ -148,6 +162,8 @@ impl Typist<'_> {
         if !is_shown()? {
             return Err(Outcome::NotShown);
         }
+        // Enter answers what is shown now
+        self.answer(id, self.look(id)?.version)?;
         self.write(id, b"\r", until).map_err(|outcome| if outcome == Outcome::Late { Outcome::NotShown } else { outcome })
     }
 }
@@ -196,6 +212,10 @@ mod tests {
         for answer in ["No", "Yes", "1", "続けて", &"長".repeat(LONG), "a\nb"] {
             assert_eq!(typed("\x1b[?2004h❯ ", text(answer), question, |_| true).0, Outcome::NotShown, "{answer}");
         }
+        for prompt in ["➜  work git:(main) ", "(gdb) ", "user@mac work % ", "host:~ user$ "] {
+            assert_eq!(typed(&format!("\x1b[?2004h{prompt}"), text("ls"), plain, |_| true).0, Outcome::Done, "{prompt}");
+        }
+        assert_eq!(typed("\x1b[?2004h❯ ", text("y"), |_| "\r\nnpm run deploy".into(), |_| true).0, Outcome::NotShown);
         for answer in ["No", "1", "はい"] {
             assert_eq!(typed("\x1b[?2004h❯ ", text(answer), plain, |_| true).0, Outcome::Done, "{answer}");
         }
@@ -212,6 +232,9 @@ mod tests {
         let version = terminals.look(1).map(|look| look.version);
         assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, false), Outcome::Done);
         assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, true), Outcome::Late);
+        // A second one could only be meant for a question that is not there yet
+        assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, false), Outcome::Answered);
+        assert_eq!(perform(text("y"), version, false), Outcome::Answered);
         terminals.output(1, b"another question [y/N] ");
         assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, false), Outcome::Changed);
         // Without a paste mode any text is an answer, and otherwise short text and numbers
@@ -234,7 +257,8 @@ mod tests {
         assert_eq!(typed("\x1b[?2004h> ", text("a\x1b[201~\x03b\tc\u{9b}d\r\n"), plain, |_| true).1, ["\x1b[200~a[201~b cd\x1b[201~", "\r"]);
         assert_eq!(typed("> ", text("a\nb"), plain, |_| true), (Outcome::Unsuitable, vec![]));
         assert_eq!(typed("> ", text(" \x1b\n"), plain, |_| true), (Outcome::Unsuitable, vec![]));
-        assert_eq!(typed("> ", text(&"x".repeat(MAX_TEXT + 1)), plain, |_| true), (Outcome::Unsuitable, vec![]));
+        assert_eq!(typed("> ", text(&"x".repeat(MAX_LINE + 1)), plain, |_| true), (Outcome::Unsuitable, vec![]));
+        assert_eq!(typed("\x1b[?2004h> ", text(&"x".repeat(MAX_TEXT + 1)), plain, |_| true), (Outcome::Unsuitable, vec![]));
     }
 
     #[test]

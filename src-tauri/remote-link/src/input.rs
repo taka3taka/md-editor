@@ -45,6 +45,8 @@ pub enum Outcome {
     Refused,
     /// The screen is not the one the phone answered to.
     Changed,
+    /// This screen was answered already, and has not changed since.
+    Answered,
     /// The text did not show up, so Enter was not pressed.
     NotShown,
     /// Empty, too long, or several lines for a program that would run each of them.
