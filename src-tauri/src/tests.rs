@@ -1441,3 +1441,12 @@ fn test_save_file_through_links() {
     assert_eq!(std::fs::read_to_string(at(".zshrc")).unwrap(), "old");
     assert!(!at(".zprofile").exists());
 }
+
+#[cfg(unix)]
+#[test]
+fn test_write_image_past_a_link_that_leads_nowhere() {
+    let dir = tempfile::tempdir().unwrap();
+    std::os::unix::fs::symlink(dir.path().join("elsewhere"), dir.path().join("a.png")).unwrap();
+    assert_eq!(write_image_dedup(dir.path(), "a.png", b"x").unwrap(), "a-1.png");
+    assert!(!dir.path().join("elsewhere").exists());
+}

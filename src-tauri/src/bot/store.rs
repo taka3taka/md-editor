@@ -98,11 +98,14 @@ impl Store {
         Ok(())
     }
 
-    /// Remember the agent it starts with. Tells whether it was another before.
-    pub fn starts_with(&self, id: &str, agent: &str) -> Result<bool> {
-        let before: Option<String> = self.0.query_row("SELECT started_with FROM bots WHERE id = ?1", [id], |row| row.get(0))?;
+    /// The agent it was started with last.
+    pub fn started_with(&self, id: &str) -> Result<Option<String>> {
+        self.0.query_row("SELECT started_with FROM bots WHERE id = ?1", [id], |row| row.get(0))
+    }
+
+    pub fn set_started_with(&self, id: &str, agent: &str) -> Result<()> {
         self.0.execute("UPDATE bots SET started_with = ?2 WHERE id = ?1", [id, agent])?;
-        Ok(before.is_some_and(|before| before != agent))
+        Ok(())
     }
 
     /// What the conversation was told. Each bot has one, so another replaces it.
@@ -165,11 +168,12 @@ mod tests {
     }
 
     #[test]
-    fn notices_another_agent() {
+    fn remembers_the_agent() {
         let store = Store::open(Path::new(":memory:")).unwrap();
         store.add(&Bot { id: "a".into(), ..Default::default() }).unwrap();
-        let changes = ["claude", "claude", "codex"].map(|agent| store.starts_with("a", agent).unwrap());
-        assert_eq!(changes, [false, false, true]);
+        assert_eq!(store.started_with("a").unwrap(), None);
+        store.set_started_with("a", "codex").unwrap();
+        assert_eq!(store.started_with("a").unwrap().as_deref(), Some("codex"));
     }
 
     #[test]

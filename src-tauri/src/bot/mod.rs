@@ -67,13 +67,19 @@ impl Bot {
         if self.work_dirs().any(|dir| !Path::new(dir).is_absolute() || !Path::new(dir).is_dir()) {
             return Err("invalidFolder".into());
         }
+        self.real_work_dirs().map(|_| ())
+    }
+
+    /// The work folders without links, which could be changed later.
+    fn real_work_dirs(&self) -> Result<Vec<PathBuf>, String> {
+        let dirs = self.work_dirs().map(|dir| Path::new(dir).canonicalize()).collect::<Result<Vec<_>, _>>().map_err(|_| "invalidFolder")?;
         // There it could change what the hooks run, and the other bots
         let own = agent::home_dir().map(|home| home.join(".md-e")).unwrap_or_default();
-        let real = |dir: &str| Path::new(dir).canonicalize().unwrap_or_default();
-        if self.permission != Permission::Ask && self.work_dirs().any(|dir| own.starts_with(real(dir)) || real(dir).starts_with(&own)) {
+        let own = own.canonicalize().unwrap_or(own);
+        if self.permission != Permission::Ask && dirs.iter().any(|dir| own.starts_with(dir) || dir.starts_with(&own)) {
             return Err("ownFolder".into());
         }
-        Ok(())
+        Ok(dirs)
     }
 
     fn work_dirs(&self) -> impl Iterator<Item = &str> {
@@ -204,13 +210,17 @@ const CODEX_SANDBOX: &str = "workspace-write";
 /// Fill in a launch from the record of the bot, whatever the page asked for.
 fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<(), String> {
     let bot = bots.store.bot(&launch.bot).map_err(|e| e.to_string())?.ok_or("deleted")?;
+    let work_dirs = bot.real_work_dirs()?;
     let dir = bots.root.join(&bot.folder);
     // The mark of the owner comes first
     home::renew(&dir, &bot)?;
-    if bots.store.starts_with(&bot.id, if bot.agent == AgentKind::Codex { "codex" } else { "claude" }).map_err(|e| e.to_string())? {
+    let agent = if bot.agent == AgentKind::Codex { "codex" } else { "claude" };
+    if bots.store.started_with(&bot.id).map_err(|e| e.to_string())?.is_some_and(|before| before != agent) {
         home::change_agent(&dir)?;
         home::renew(&dir, &bot)?;
     }
+    // Only now, or what could not be put aside would be there the next time
+    bots.store.set_started_with(&bot.id, agent).map_err(|e| e.to_string())?;
     launch.kind = bot.agent;
     launch.model = bot.model.clone();
     launch.effort = bot.effort.clone();
@@ -225,7 +235,7 @@ fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<()
     .into();
     // Codex writes into added folders without asking
     let told_only = bot.agent == AgentKind::Codex && bot.permission == Permission::Ask;
-    launch.add_dirs = if told_only { String::new() } else { bot.work_dirs().collect::<Vec<_>>().join("\n") };
+    launch.add_dirs = if told_only { String::new() } else { work_dirs.iter().map(|dir| dir.to_string_lossy()).collect::<Vec<_>>().join("\n") };
     launch.add_dirs_memory = false;
     launch.system_prompt.clear();
     launch.extra_args.clear();
@@ -275,8 +285,13 @@ pub fn check_saved(path: &Path) -> Result<(), String> {
 }
 
 fn check_saved_in(root: &Path, path: &Path) -> Result<(), String> {
-    let Ok(below) = path.strip_prefix(root) else { return Ok(()) };
-    let mut at = root.to_path_buf();
+    // By where they really are, as there are other ways to write the same path
+    let Ok(root) = root.canonicalize() else { return Ok(()) };
+    let mut above: Vec<&Path> = path.ancestors().collect();
+    above.reverse();
+    let inside = above.into_iter().find(|dir| dir.canonicalize().is_ok_and(|real| real.starts_with(&root)));
+    let Some((inside, below)) = inside.and_then(|dir| Some((dir, path.strip_prefix(dir).ok()?))) else { return Ok(()) };
+    let mut at = inside.to_path_buf();
     for step in below.components() {
         at.push(step);
         if !matches!(step, std::path::Component::Normal(_)) || std::fs::symlink_metadata(&at).is_ok_and(|data| data.is_symlink()) {
@@ -438,7 +453,7 @@ mod tests {
     fn the_record_decides_how_the_agent_starts() {
         let dir = tempfile::tempdir().unwrap();
         let bots = bots(dir.path());
-        let work = dir.path().to_string_lossy().into_owned();
+        let work = dir.path().canonicalize().unwrap().to_string_lossy().into_owned();
         create(&bots, Bot { work_dirs: format!("{work}\n\n"), ..bot("ミナ") }, "").unwrap();
         let launch = launched(&bots);
         assert_eq!((launch.permission_mode.as_str(), launch.add_dirs.as_str(), launch.extra_args.as_str()), ("manual", work.as_str(), ""));
@@ -481,6 +496,25 @@ mod tests {
     }
 
     #[test]
+    fn what_the_last_agent_left_stays_out_even_after_a_failure() {
+        let dir = tempfile::tempdir().unwrap();
+        let bots = bots(dir.path());
+        let made = create(&bots, bot("a"), "").unwrap();
+        let home = bots.root.join(made.folder);
+        update(&bots, Bot { agent: AgentKind::Codex, ..bot("a") }).unwrap();
+        launched(&bots);
+        std::fs::write(home.join(".claude/settings.json"), "{}").unwrap();
+        update(&bots, bot("a")).unwrap();
+        let set_writable = |mode| std::fs::set_permissions(&home, std::os::unix::fs::PermissionsExt::from_mode(mode)).unwrap();
+        set_writable(0o500);
+        let mut launch = AgentLaunch { bot: ID.into(), ..Default::default() };
+        assert!(prepare(&bots, &mut launch, PathBuf::new()).is_err());
+        set_writable(0o700);
+        launched(&bots);
+        assert!(!home.join(".claude/settings.json").exists());
+    }
+
+    #[test]
     fn a_link_that_the_bot_left_is_not_saved_through() {
         let dir = tempfile::tempdir().unwrap();
         let (root, home) = (dir.path().join("bots"), dir.path().join("bots/a"));
@@ -492,6 +526,12 @@ mod tests {
         assert!(check("a/SOUL.md") && check("a/new.md"));
         assert!(!check("a/MEMORY.md") && !check("a/memory/x.md") && !check("a/../../x.md"));
         assert!(check_saved_in(&root, &dir.path().join("elsewhere.md")).is_ok());
+        // Another way to the same place
+        std::os::unix::fs::symlink(&root, dir.path().join("other")).unwrap();
+        assert!(check_saved_in(&root, &dir.path().join("other/a/SOUL.md")).is_ok());
+        for file in ["other/a/MEMORY.md", "other/a/memory/x.md", "bots/../bots/a/MEMORY.md"] {
+            assert!(check_saved_in(&root, &dir.path().join(file)).is_err(), "{file}");
+        }
     }
 
     #[test]

@@ -281,6 +281,7 @@ pub async fn save_image_bytes(
 ) -> Result<String, String> {
     validate_asset_subdir(&subdir)?;
     let dir = Path::new(&dest_dir).join(&subdir);
+    crate::bot::check_saved(&dir)?;
     fs::create_dir_all(&dir)
         .map_err(|e| format!("Failed to create image directory: {} ({:?})", e, e.kind()))?;
     let name = write_image_dedup(&dir, &filename, &bytes)?;
@@ -306,6 +307,7 @@ pub async fn copy_image_asset(
         .map(|n| n.to_string_lossy().to_string())
         .ok_or_else(|| "Invalid source image path".to_string())?;
     let dir = Path::new(&dest_dir).join(&subdir);
+    crate::bot::check_saved(&dir)?;
     fs::create_dir_all(&dir)
         .map_err(|e| format!("Failed to create image directory: {} ({:?})", e, e.kind()))?;
     let name = write_image_dedup(&dir, &filename, &bytes)?;
@@ -359,9 +361,13 @@ pub(crate) fn write_image_dedup(dir: &Path, filename: &str, bytes: &[u8]) -> Res
         };
         let target = dir.join(&candidate);
         if !target.exists() {
-            fs::write(&target, bytes)
-                .map_err(|e| format!("Failed to write image: {} ({:?})", e, e.kind()))?;
-            return Ok(candidate);
+            // Fails for a link that leads nowhere, which only seems to be free
+            let new = fs::OpenOptions::new().write(true).create_new(true).open(&target);
+            match new.and_then(|mut file| std::io::Write::write_all(&mut file, bytes)) {
+                Ok(()) => return Ok(candidate),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(format!("Failed to write image: {} ({:?})", e, e.kind())),
+            }
         }
         // Reuse an identical existing file instead of piling up duplicates.
         if let Ok(existing) = fs::read(&target) {

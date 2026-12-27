@@ -48,7 +48,7 @@ const STARTS_WITH: [&str; 8] = [".claude", ".agents", ".codex", ".mcp.json", "sk
 /// Put aside what another agent left. One could write there without asking what
 /// lets the next one do more, such as a hook.
 pub fn change_agent(dir: &Path) -> Result<(), String> {
-    let now = text(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(std::io::Error::other))?.as_secs();
+    let now = text(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(std::io::Error::other))?.as_nanos();
     let aside = text(Folder::make(dir, &[".mde", &format!("before-{now}")]))?;
     let home = text(Folder::open(dir, &[]))?;
     STARTS_WITH.iter().try_for_each(|name| text(home.hand_over(name, &aside)))
