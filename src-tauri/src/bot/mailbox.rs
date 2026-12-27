@@ -113,7 +113,11 @@ fn guard(home: &Path, agent: &str, input: &str) -> Option<String> {
     let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_string();
     let given = &input["tool_input"];
     let tool = text(&input["tool_name"]);
-    let command = if tool.starts_with("mcp__") { given.to_string() } else { text(&given["command"]) };
+    let command = match tool.as_str() {
+        name if name.starts_with("mcp__") => given.to_string(),
+        "Glob" => text(&given["pattern"]),
+        _ => text(&given["command"]),
+    };
     // The pattern of Glob is a path as well, that of Grep is not
     let named = ["file_path", "path", "notebook_path", if tool == "Glob" { "pattern" } else { "" }];
     let paths = named.iter().filter_map(|name| given[name].as_str()).map(str::to_string).collect();

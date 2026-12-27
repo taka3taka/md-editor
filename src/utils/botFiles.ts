@@ -6,6 +6,19 @@ const IN_BOT = /\/\.md-e\/bots\/[^/]+\//;
 export const isBotFile = (path?: string): boolean => Boolean(path && IN_BOT.test(path));
 const isMemory = (path?: string) => isBotFile(path) && path!.endsWith('/MEMORY.md');
 
+/** Whether a browser would ask another server for this address. */
+const leadsAway = (address: string): boolean => {
+  // It leaves these out before it reads the address
+  const plain = [...address].filter((c) => c > ' ').join('');
+  if (/^https?:/i.test(plain)) return true;
+  try {
+    const { protocol, host } = new URL(plain, 'https://here.invalid/');
+    return !['data:', 'blob:'].includes(protocol) && host !== 'here.invalid';
+  } catch {
+    return true;
+  }
+};
+
 /**
  * Takes away what would load something from the internet when it is shown. Words from a mail could
  * make a bot write an address that tells its server what the bot has read.
@@ -15,7 +28,7 @@ export const withoutRemote = (html: string): string => {
   for (const element of body.querySelectorAll('*')) {
     for (const { name, value } of [...element.attributes]) {
       const link = name === 'href' && element.tagName === 'A';
-      const loads = name === 'style' ? /url|image|\\/i.test(value) : /^[^a-z/\\]*(https?:|[/\\]{2})/i.test(value) || (name === 'srcset' && value);
+      const loads = name === 'style' ? /url|image|\\/i.test(value) : name === 'srcset' || (/src|href|poster|background|data$|action/.test(name) && leadsAway(value));
       if (!link && loads) element.removeAttribute(name);
     }
   }
