@@ -39,6 +39,8 @@ mod agent;
 mod claude;
 mod codex;
 mod gemini;
+#[cfg_attr(not(target_os = "macos"), path = "remote_unsupported.rs")]
+mod remote;
 mod terminal;
 
 // Re-export types
@@ -146,9 +148,18 @@ pub fn run() {
             terminal::terminal_write,
             terminal::terminal_resize,
             terminal::terminal_close,
-            terminal::terminal_foreground
+            terminal::terminal_foreground,
+            terminal::terminal_label,
+            remote::remote_status,
+            remote::remote_configure,
+            remote::remote_pair,
+            remote::remote_cancel_pairing,
+            remote::remote_answer,
+            remote::remote_revoke
         ])
         .setup(|app| {
+            remote::start(app.handle());
+
             // Get command line arguments
             let args: Vec<String> = std::env::args().collect();
             println!("Command line args: {:?}", args);

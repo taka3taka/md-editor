@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Box, useTheme } from '@mui/material';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { readText, writeText } from '@tauri-apps/plugin-clipboard-manager';
@@ -101,6 +101,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
   const { screen } = useTheme().palette.terminal ?? DEFAULT_TERMINAL;
   const hostRef = useRef<HTMLDivElement>(null);
   const termRef = useRef<{ term: Terminal; fit: FitAddon } | null>(null);
+  const [openId, setOpenId] = useState<number | null>(null);
   const onExitRef = useRef(onExit);
   onExitRef.current = onExit;
   const onSessionRef = useRef(onSession);
@@ -203,6 +204,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
           return;
         }
         id = opened;
+        setOpenId(opened);
         if (pending) send(pending);
         void invoke('terminal_resize', { id, cols: term.cols, rows: term.rows }).catch(() => {});
       })
@@ -274,6 +276,13 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     if (hostRef.current?.clientHeight) current.fit.fit();
     return drop;
   }, [visible]);
+
+  // For the list on a phone
+  const name = agent?.name ?? '';
+  const project = agent?.project ?? '';
+  useEffect(() => {
+    if (openId !== null) void invoke('terminal_label', { id: openId, name, project }).catch(() => {});
+  }, [openId, name, project]);
 
   useEffect(() => {
     if (focused) termRef.current?.term.focus();

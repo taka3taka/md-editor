@@ -1,0 +1,652 @@
+//! The side of the Mac: lets in the phones that were added, and shows them the terminals.
+
+use std::collections::{BTreeSet, HashMap};
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, Instant, SystemTime};
+
+use futures_util::{SinkExt, StreamExt};
+use serde::{Deserialize, Serialize};
+use tokio::sync::{Notify, mpsc};
+use tokio_tungstenite::tungstenite::Message;
+
+use crate::Error;
+use crate::activity;
+use crate::code::{Code, Secret};
+use crate::keys::{self, Keys};
+use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
+use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
+use crate::relay::{self, FromRelay, ID_BYTES, Refusal, ToRelay};
+use crate::tap::{Next, Terminals, Watch};
+
+pub const MAX_DEVICES: usize = 3;
+const PAIRING: Duration = Duration::from_secs(120);
+const PAIRING_FAILURES: u32 = 3;
+const HANDSHAKE: Duration = Duration::from_secs(10);
+/// How often new output is sent.
+const FLUSH: Duration = Duration::from_millis(16);
+/// Bytes on the way to a phone, after which the rest waits here.
+const WINDOW: u64 = 256 * 1024;
+/// The relay is heard from every 25 seconds.
+const SILENCE: Duration = Duration::from_secs(60);
+const WAIT: Duration = Duration::from_secs(1);
+const MAX_WAIT: Duration = Duration::from_secs(30);
+/// Space for the header of a message with the content of a terminal.
+const CHUNK: usize = MAX_PLAIN - 16;
+const QUEUE: usize = 64;
+/// More than the relay lets in.
+const MAX_PEERS: usize = 8;
+
+#[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
+pub struct Device {
+    pub name: String,
+    /// The key of the phone.
+    pub noise: String,
+    /// What the relay recognizes the phone by.
+    pub relay: String,
+    /// Milliseconds since 1970.
+    pub added: u64,
+}
+
+/// What has to be kept secret and safe from changes.
+#[derive(Clone, Serialize, Deserialize)]
+pub struct Safe {
+    pub keys: Keys,
+    pub devices: Vec<Device>,
+}
+
+struct Pairing {
+    /// Tells this code from the ones before.
+    turn: u64,
+    secret: Secret,
+    until: Instant,
+    failures: u32,
+    /// The phone that waits for the answer of the user.
+    asking: Option<Asking>,
+    answer: Option<bool>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct Asking {
+    pub name: String,
+    /// Shown on both screens. The name is up to the phone, this is not.
+    pub number: String,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Connection {
+    Off,
+    Connecting,
+    Online,
+    /// The relay does not know this Mac.
+    Denied,
+    Failed,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DeviceStatus {
+    pub name: String,
+    pub key: String,
+    pub added: u64,
+    pub online: bool,
+    /// Removed, but it would be back after a restart.
+    pub unsaved: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Status {
+    pub connection: Connection,
+    /// What the relay has to be told so that it lets this Mac in.
+    pub number: String,
+    pub devices: Vec<DeviceStatus>,
+    pub pairing: bool,
+    pub asking: Option<Asking>,
+}
+
+type Save = dyn Fn(&Safe) -> Result<(), Error> + Send + Sync;
+
+pub struct Host {
+    relay: String,
+    name: String,
+    terminals: Arc<Terminals>,
+    safe: Mutex<Safe>,
+    pairing: Mutex<Option<Pairing>>,
+    /// Phones whose removal could not be saved. They are not let in, and can be removed once more.
+    unsaved: Mutex<Vec<Device>>,
+    /// Held while saving, which may wait for the user. Taken before `safe`.
+    saving: Mutex<()>,
+    connection: Mutex<Connection>,
+    online: Mutex<BTreeSet<String>>,
+    /// Tells this start of the editor from others.
+    run: String,
+    wake: Notify,
+    foreground: Box<dyn Fn(u32) -> &'static str + Send + Sync>,
+    save: Box<Save>,
+    changed: Box<dyn Fn() + Send + Sync>,
+}
+
+fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+    mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Shown in a question to the user, so it must not look like anything else.
+fn clean_name(name: &str) -> String {
+    let name: String = name.chars().filter(|c| c.is_alphanumeric() || " -_.()'’".contains(*c)).take(40).collect();
+    if name.trim().is_empty() { "iPhone".into() } else { name.trim().into() }
+}
+
+impl Host {
+    pub fn new(
+        relay: String,
+        name: String,
+        terminals: Arc<Terminals>,
+        safe: Safe,
+        foreground: impl Fn(u32) -> &'static str + Send + Sync + 'static,
+        save: impl Fn(&Safe) -> Result<(), Error> + Send + Sync + 'static,
+        changed: impl Fn() + Send + Sync + 'static,
+    ) -> Result<Self, Error> {
+        relay::url(&relay)?;
+        Ok(Self {
+            relay,
+            name,
+            terminals,
+            safe: Mutex::new(safe),
+            pairing: Mutex::default(),
+            unsaved: Mutex::default(),
+            saving: Mutex::default(),
+            connection: Mutex::new(Connection::Off),
+            online: Mutex::default(),
+            run: hex::encode(keys::random::<8>()?),
+            wake: Notify::new(),
+            foreground: Box::new(foreground),
+            save: Box::new(save),
+            changed: Box::new(changed),
+        })
+    }
+
+    pub fn status(&self) -> Result<Status, Error> {
+        let safe = lock(&self.safe).clone();
+        let online = lock(&self.online).clone();
+        let unsaved = lock(&self.unsaved).clone();
+        let pairing = lock(&self.pairing);
+        let status = |device: Device, unsaved: bool| DeviceStatus { online: !unsaved && online.contains(&device.relay), name: device.name, key: device.noise, added: device.added, unsaved };
+        Ok(Status {
+            connection: *lock(&self.connection),
+            number: safe.keys.relay_public()?,
+            devices: safe.devices.into_iter().map(|device| status(device, false)).chain(unsaved.into_iter().map(|device| status(device, true))).collect(),
+            pairing: pairing.is_some(),
+            asking: pairing.as_ref().and_then(|pairing| pairing.asking.clone()),
+        })
+    }
+
+    /// Returns what the QR code says. A code from before stops working.
+    pub fn start_pairing(&self) -> Result<String, Error> {
+        let safe = lock(&self.safe).clone();
+        if safe.devices.len() >= MAX_DEVICES {
+            return Err("No more phones can be added".into());
+        }
+        let secret = Secret::generate()?;
+        let turn = u64::from_be_bytes(keys::random()?);
+        let code = Code {
+            relay: self.relay.clone(),
+            host: keys::key(&safe.keys.relay_public()?)?,
+            mac: keys::key(safe.keys.noise_public())?,
+            secret: secret.clone(),
+        };
+        *lock(&self.pairing) = Some(Pairing { turn, secret, until: Instant::now() + PAIRING, failures: 0, asking: None, answer: None });
+        self.update();
+        Ok(code.to_text())
+    }
+
+    pub fn cancel_pairing(&self) {
+        *lock(&self.pairing) = None;
+        self.update();
+    }
+
+    /// The answer of the user to the phone that was shown with this number, and to no other.
+    pub fn answer(&self, number: &str, allow: bool) {
+        if let Some(pairing) = lock(&self.pairing).as_mut().filter(|pairing| pairing.asking.as_ref().is_some_and(|asking| asking.number == number)) {
+            pairing.answer = Some(allow);
+        }
+        self.wake.notify_one();
+    }
+
+    /// The phone with this key is not let in any more, and is cut off if it is there.
+    pub fn revoke(&self, key: &str) -> Result<(), Error> {
+        {
+            let mut safe = lock(&self.safe);
+            lock(&self.unsaved).extend(safe.devices.extract_if(.., |device| device.noise == key));
+        }
+        // Cut off first: saving may wait for the user, and may fail
+        self.update();
+        let saving = lock(&self.saving);
+        let (safe, removed) = {
+            let safe = lock(&self.safe);
+            (safe.clone(), lock(&self.unsaved).clone())
+        };
+        let saved = (self.save)(&safe);
+        if saved.is_ok() {
+            lock(&self.unsaved).retain(|device| !removed.contains(device));
+        }
+        drop(saving);
+        (self.changed)();
+        saved
+    }
+
+    fn update(&self) {
+        self.wake.notify_one();
+        (self.changed)();
+    }
+
+    fn set_connection(&self, connection: Connection) {
+        *lock(&self.connection) = connection;
+        lock(&self.online).clear();
+        (self.changed)();
+    }
+
+    /// Stay connected until the future is dropped.
+    pub async fn run(&self) {
+        let mut wait = WAIT;
+        loop {
+            self.set_connection(Connection::Connecting);
+            let keys = lock(&self.safe).keys.clone();
+            let result = match relay::connect_host(&self.relay, &keys).await {
+                Ok(socket) => {
+                    wait = WAIT;
+                    self.set_connection(Connection::Online);
+                    self.serve(socket).await
+                }
+                Err(error) => Err(error),
+            };
+            let denied = result.is_err_and(|error| error.downcast_ref() == Some(&Refusal::Denied));
+            self.set_connection(if denied { Connection::Denied } else { Connection::Failed });
+            tokio::time::sleep(wait).await;
+            wait = (wait * 2).min(MAX_WAIT);
+        }
+    }
+
+    async fn serve(&self, socket: relay::Socket) -> Result<(), Error> {
+        // A phone that was asking left with the connection before
+        lock(&self.pairing).take_if(|pairing| pairing.asking.is_some());
+        let (mut sink, mut stream) = socket.split();
+        let (out, mut queue) = mpsc::channel::<Message>(QUEUE);
+        // On its own, so that a slow network only holds up what is sent
+        let writer = async {
+            while let Some(message) = queue.recv().await {
+                sink.send(message).await?;
+            }
+            Ok::<_, Error>(())
+        };
+        let mut session = Session { host: self, out, peers: HashMap::new(), allowed: None };
+        let reader = async {
+            let mut flush = tokio::time::interval(FLUSH);
+            let mut tick = tokio::time::interval(activity::TICK);
+            let mut heard = Instant::now();
+            session.update()?;
+            loop {
+                tokio::select! {
+                    message = stream.next() => {
+                        heard = Instant::now();
+                        match message.ok_or("The relay closed the connection")?? {
+                            Message::Text(text) => session.on_relay(serde_json::from_str(&text)?)?,
+                            Message::Binary(message) => session.on_phone(&message)?,
+                            Message::Close(_) => return Err("The relay closed the connection".into()),
+                            _ => {}
+                        }
+                    }
+                    _ = self.wake.notified() => session.update()?,
+                    _ = flush.tick(), if !session.peers.is_empty() => session.flush()?,
+                    _ = tick.tick() => {
+                        if heard.elapsed() > SILENCE { return Err("The relay is silent".into()) }
+                        session.tick()?;
+                    }
+                }
+            }
+        };
+        tokio::select! {
+            result = writer => result,
+            result = reader => result,
+        }
+    }
+}
+
+enum Stage {
+    /// Waits for the first message of a phone that was added.
+    Known(Handshake),
+    /// The phone is only proven to be there by the first message it encrypted.
+    Unproven(Sealed),
+    Live(Sealed),
+    /// Two messages of a phone that is being added.
+    New(Handshake),
+    /// Knows the secret of the QR code, and has yet to tell its name.
+    Nameless(Sealed, String),
+    /// Waits for the answer of the user.
+    Asking(Sealed, Device),
+}
+
+struct Peer {
+    stage: Stage,
+    since: Instant,
+    /// What the relay recognizes the phone by, once it was added.
+    relay: Option<String>,
+    /// The code with which it is being added.
+    turn: Option<u64>,
+    watch: Option<Watch>,
+    list: Option<Vec<Terminal>>,
+    /// Content of terminals, in bytes.
+    sent: u64,
+    received: u64,
+}
+
+struct Session<'a> {
+    host: &'a Host,
+    out: mpsc::Sender<Message>,
+    peers: HashMap<u32, Peer>,
+    /// What the relay was told last.
+    allowed: Option<(Vec<String>, Option<String>)>,
+}
+
+impl Session<'_> {
+    fn send(&self, id: u32, message: Vec<u8>) -> Result<(), Error> {
+        Ok(self.out.try_send(Message::binary([&id.to_be_bytes()[..], &message].concat()))?)
+    }
+
+    fn tell_relay(&self, message: &ToRelay) -> Result<(), Error> {
+        Ok(self.out.try_send(Message::text(serde_json::to_string(message)?))?)
+    }
+
+    fn drop_peer(&mut self, id: u32) -> Result<(), Error> {
+        self.forget(id);
+        self.tell_relay(&ToRelay::Drop { id })
+    }
+
+    fn forget(&mut self, id: u32) {
+        let Some(peer) = self.peers.remove(&id) else { return };
+        if matches!(peer.stage, Stage::Asking(..)) {
+            // Another phone may have taken its place, so the code must not work any more
+            let mut pairing = lock(&self.host.pairing);
+            if pairing.as_ref().map(|pairing| pairing.turn) == peer.turn {
+                *pairing = None;
+            }
+            drop(pairing);
+            self.host.wake.notify_one();
+        }
+        self.publish_online();
+    }
+
+    fn publish_online(&self) {
+        *lock(&self.host.online) = self.peers.values().filter(|peer| matches!(peer.stage, Stage::Live(_))).filter_map(|peer| peer.relay.clone()).collect();
+        (self.host.changed)();
+    }
+
+    fn on_relay(&mut self, message: FromRelay) -> Result<(), Error> {
+        match message {
+            FromRelay::Open { id, key } => {
+                if self.peers.len() >= MAX_PEERS {
+                    return Err("Too many phones".into());
+                }
+                let safe = lock(&self.host.safe).clone();
+                let private = safe.keys.noise_private()?;
+                let handshake = match &key {
+                    Some(key) => safe
+                        .devices
+                        .iter()
+                        .find(|device| device.relay == *key)
+                        .map(|device| Handshake::known(Role::Mac, &private, &keys::key(&device.noise)?).map(Stage::Known)),
+                    None => lock(&self.host.pairing).as_ref().map(|pairing| Handshake::new_phone(Role::Mac, &private, &pairing.secret.psk()).map(Stage::New)),
+                };
+                let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
+                let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
+                self.peers.insert(id, Peer { stage, since: Instant::now(), relay: key, turn, watch: None, list: None, sent: 0, received: 0 });
+            }
+            FromRelay::Close { id } => self.forget(id),
+            _ => return Err("Unexpected message of the relay".into()),
+        }
+        Ok(())
+    }
+
+    fn on_phone(&mut self, message: &[u8]) -> Result<(), Error> {
+        let (id, message) = message.split_first_chunk::<ID_BYTES>().ok_or("Unexpected message of the relay")?;
+        let id = u32::from_be_bytes(*id);
+        // It may have been dropped while this was on its way
+        let Some(peer) = self.peers.remove(&id) else { return Ok(()) };
+        let is_new = matches!(peer.stage, Stage::New(_) | Stage::Nameless(..));
+        match self.advance(id, peer, message) {
+            Ok(peer) => {
+                let was_unproven = matches!(peer.stage, Stage::Live(_)) && peer.list.is_none();
+                self.peers.insert(id, peer);
+                if was_unproven {
+                    self.publish_online();
+                    self.send_list(id)?;
+                }
+                Ok(())
+            }
+            // Only this phone is given up, not the connection to the relay
+            Err(_) => {
+                if is_new {
+                    self.count_failure();
+                }
+                self.publish_online();
+                self.tell_relay(&ToRelay::Drop { id })
+            }
+        }
+    }
+
+    fn count_failure(&mut self) {
+        let mut pairing = lock(&self.host.pairing);
+        if let Some(current) = pairing.as_mut() {
+            current.failures += 1;
+            if current.failures >= PAIRING_FAILURES {
+                *pairing = None;
+                drop(pairing);
+                self.host.update();
+            }
+        }
+    }
+
+    /// What a message changes about a phone. After an error it is dropped.
+    fn advance(&mut self, id: u32, mut peer: Peer, message: &[u8]) -> Result<Peer, Error> {
+        peer.stage = match peer.stage {
+            Stage::Known(mut handshake) => {
+                handshake.read(message)?;
+                self.send(id, handshake.write()?)?;
+                Stage::Unproven(handshake.finish()?)
+            }
+            Stage::New(mut handshake) => {
+                handshake.read(message)?;
+                if handshake.is_done() {
+                    let key = hex::encode(handshake.peer().ok_or("No key")?);
+                    Stage::Nameless(handshake.finish()?, key)
+                } else {
+                    self.send(id, handshake.write()?)?;
+                    Stage::New(handshake)
+                }
+            }
+            Stage::Unproven(mut sealed) => match serde_json::from_slice(&sealed.open(message)?)? {
+                FromPhone::Hello => Stage::Live(sealed),
+                _ => return Err("Unexpected message".into()),
+            },
+            Stage::Nameless(mut sealed, noise) => {
+                let FromPhone::Pair { name, relay_key } = serde_json::from_slice(&sealed.open(message)?)? else { return Err("Unexpected message".into()) };
+                keys::key(&relay_key)?;
+                let number = format!("{:04}", u32::from_be_bytes(keys::random()?) % 10_000);
+                let device = Device { name: clean_name(&name), noise, relay: relay_key, added: 0 };
+                {
+                    let mut pairing = lock(&self.host.pairing);
+                    let pairing = pairing.as_mut().filter(|pairing| pairing.asking.is_none() && Some(pairing.turn) == peer.turn).ok_or("Nobody is being added")?;
+                    pairing.asking = Some(Asking { name: device.name.clone(), number: number.clone() });
+                    (pairing.failures, pairing.answer) = (0, None);
+                }
+                self.say(id, &mut sealed, FromMac::Check { number })?;
+                self.host.wake.notify_one();
+                Stage::Asking(sealed, device)
+            }
+            Stage::Asking(..) => return Err("Unexpected message".into()),
+            Stage::Live(mut sealed) => {
+                match serde_json::from_slice(&sealed.open(message)?)? {
+                    FromPhone::Watch { id: terminal } => {
+                        peer.watch = self.host.terminals.watch(terminal);
+                        if peer.watch.is_none() {
+                            self.say(id, &mut sealed, FromMac::Gone { id: terminal })?;
+                        }
+                    }
+                    FromPhone::Unwatch => peer.watch = None,
+                    FromPhone::Ping { at, received } => {
+                        if received > peer.sent {
+                            return Err("Received more than was sent".into());
+                        }
+                        peer.received = received;
+                        self.say(id, &mut sealed, FromMac::Pong { at })?;
+                    }
+                    FromPhone::Hello | FromPhone::Pair { .. } => return Err("Unexpected message".into()),
+                }
+                Stage::Live(sealed)
+            }
+        };
+        Ok(peer)
+    }
+
+    fn say(&self, id: u32, sealed: &mut Sealed, message: FromMac) -> Result<(), Error> {
+        self.send(id, sealed.seal(&MacMessage::Control(message).encode()?)?)
+    }
+
+    fn send_list(&mut self, id: u32) -> Result<(), Error> {
+        let terminals = self.host.terminals.list();
+        let Some(mut peer) = self.peers.remove(&id) else { return Ok(()) };
+        if let Stage::Live(sealed) = &mut peer.stage
+            && peer.list.as_ref() != Some(&terminals)
+        {
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals: terminals.clone() })?;
+            peer.list = Some(terminals);
+        }
+        self.peers.insert(id, peer);
+        Ok(())
+    }
+
+    fn tick(&mut self) -> Result<(), Error> {
+        if lock(&self.host.pairing).as_ref().is_some_and(|pairing| pairing.until < Instant::now()) {
+            self.host.cancel_pairing();
+        }
+        self.host.terminals.tick(&self.host.foreground);
+        for id in self.peers.keys().copied().collect::<Vec<_>>() {
+            let peer = &self.peers[&id];
+            match peer.stage {
+                Stage::Live(_) => self.send_list(id)?,
+                Stage::Asking(..) => {}
+                _ if peer.since.elapsed() > HANDSHAKE => self.drop_peer(id)?,
+                _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    fn flush(&mut self) -> Result<(), Error> {
+        for id in self.peers.keys().copied().collect::<Vec<_>>() {
+            // Leaves space for the answers to the phones
+            if self.out.capacity() < QUEUE / 2 {
+                break;
+            }
+            let Some(mut peer) = self.peers.remove(&id) else { continue };
+            self.flush_peer(id, &mut peer)?;
+            self.peers.insert(id, peer);
+        }
+        Ok(())
+    }
+
+    fn flush_peer(&self, id: u32, peer: &mut Peer) -> Result<(), Error> {
+        let (Stage::Live(sealed), Some(watch)) = (&mut peer.stage, &peer.watch) else { return Ok(()) };
+        if peer.sent - peer.received > WINDOW {
+            return Ok(());
+        }
+        let terminal = watch.id;
+        match watch.next() {
+            Next::Nothing => {}
+            Next::Closed => {
+                peer.watch = None;
+                self.say(id, sealed, FromMac::Gone { id: terminal })?;
+            }
+            Next::Screen { cols, rows, data } => {
+                peer.sent += data.len() as u64;
+                let mut chunks = data.chunks(CHUNK).peekable();
+                while let Some(data) = chunks.next() {
+                    let last = chunks.peek().is_none();
+                    self.send(id, sealed.seal(&MacMessage::Screen { id: terminal, last, cols, rows, data }.encode()?)?)?;
+                }
+            }
+            Next::Output(data) => {
+                peer.sent += data.len() as u64;
+                for data in data.chunks(CHUNK) {
+                    self.send(id, sealed.seal(&MacMessage::Output { id: terminal, data }.encode()?)?)?;
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Something was changed on the Mac.
+    fn update(&mut self) -> Result<(), Error> {
+        self.settle_pairing()?;
+        let devices = lock(&self.host.safe).devices.clone();
+        let turn = lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn);
+        for id in self.peers.keys().copied().collect::<Vec<_>>() {
+            let peer = &self.peers[&id];
+            let stays = match &peer.relay {
+                Some(key) => devices.iter().any(|device| device.relay == *key),
+                None => turn.is_some() && peer.turn == turn,
+            };
+            if !stays {
+                self.drop_peer(id)?;
+            }
+        }
+        let ticket = lock(&self.host.pairing).as_ref().map(|pairing| pairing.secret.ticket());
+        let allowed = (devices.into_iter().map(|device| device.relay).collect::<Vec<_>>(), ticket);
+        if self.allowed.as_ref() != Some(&allowed) {
+            self.tell_relay(&ToRelay::Allow { phones: allowed.0.clone(), ticket: allowed.1.clone() })?;
+            self.allowed = Some(allowed);
+        }
+        (self.host.changed)();
+        Ok(())
+    }
+
+    fn settle_pairing(&mut self) -> Result<(), Error> {
+        let Some(allow) = lock(&self.host.pairing).as_mut().and_then(|pairing| pairing.answer.take()) else { return Ok(()) };
+        let asking = self.peers.iter().find(|(_, peer)| matches!(peer.stage, Stage::Asking(..))).map(|(id, _)| *id);
+        let Some(id) = asking else { return Ok(()) };
+        // The code has done its work either way
+        *lock(&self.host.pairing) = None;
+        let Some(Peer { stage: Stage::Asking(mut sealed, mut device), .. }) = self.peers.remove(&id) else { return Ok(()) };
+        if allow {
+            device.added = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64);
+            let _saving = lock(&self.host.saving);
+            let mut safe = lock(&self.host.safe);
+            let mut changed = safe.clone();
+            changed.devices.retain(|other| other.noise != device.noise && other.relay != device.relay);
+            if changed.devices.len() < MAX_DEVICES {
+                changed.devices.push(device);
+                if (self.host.save)(&changed).is_ok() {
+                    *safe = changed;
+                    drop(safe);
+                    self.say(id, &mut sealed, FromMac::Paired { mac: self.host.name.clone() })?;
+                    // The phone leaves by itself and comes back as a known one
+                    return Ok(());
+                }
+            }
+        }
+        self.tell_relay(&ToRelay::Drop { id })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::clean_name;
+
+    #[test]
+    fn names_cannot_pretend_to_be_something_else() {
+        assert_eq!(clean_name("Taka’s iPhone (SE)"), "Taka’s iPhone (SE)");
+        assert_eq!(clean_name("a\n\u{202e}b<c>"), "abc");
+        assert_eq!(clean_name("\n"), "iPhone");
+        assert_eq!(clean_name(&"x".repeat(100)).len(), 40);
+    }
+}

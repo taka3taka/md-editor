@@ -20,6 +20,7 @@ import {
   Computer,
   Edit,
   Palette,
+  PhoneIphone,
   Settings as SettingsIcon,
   Tune,
 } from '@mui/icons-material';
@@ -37,6 +38,8 @@ import EditorTab from './settings/EditorTab';
 import InterfaceTab from './settings/InterfaceTab';
 import VariablesTab from './settings/VariablesTab';
 import AdvancedTab from './settings/AdvancedTab';
+import RemoteTab from './settings/RemoteTab';
+import { getPlatform } from '../utils/platform';
 import { useSettingsActions, SNACKBAR_AUTO_HIDE_DURATION_MS } from './settings/useSettingsActions';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
@@ -184,6 +187,7 @@ const Settings: React.FC<SettingsProps> = ({
               <Tab icon={<Computer />} label={t('settings.interface.title')} iconPosition="start" />
               <Tab icon={<Code />} label={t('settings.globalVariables.title')} iconPosition="start" />
               <Tab icon={<Tune />} label={t('settings.advanced.title')} iconPosition="start" />
+              {getPlatform() === 'mac' && <Tab icon={<PhoneIphone />} label={t('settings.remote.title')} iconPosition="start" />}
             </Tabs>
           </Box>
 
@@ -210,6 +214,7 @@ const Settings: React.FC<SettingsProps> = ({
                 notify={notify}
               />
             )}
+            {activeTab === 5 && <RemoteTab />}
             {activeTab === 4 && (
               <AdvancedTab
                 settings={settings}

@@ -56,6 +56,10 @@ tauri-plugin-process = "2"
 # --- PDF export: native webview print-to-PDF (per-platform) ---
 # macOS: drive the WKWebView's NSPrintOperation to save a paginated PDF.
 [target.'cfg(target_os = "macos")'.dependencies]
+# Terminals on a phone. The secrets are kept in the keychain.
+remote-link = { path = "remote-link", features = ["host"] }
+qrcode = { version = "0.14", default-features = false }
+security-framework = "3"
 objc2 = "0.6"
 objc2-foundation = { version = "0.3", features = ["NSString", "NSURL", "NSDictionary", "NSGeometry"] }
 objc2-app-kit = { version = "0.3", features = ["NSPrintInfo", "NSPrintOperation", "NSView", "NSWindow", "NSResponder"] }

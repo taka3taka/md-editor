@@ -1,0 +1,40 @@
+import { invoke } from '@tauri-apps/api/core';
+import { listen } from '@tauri-apps/api/event';
+
+/** Showing the terminals on a phone. The Rust side does all of it. */
+export interface RemoteDevice {
+  name: string;
+  key: string;
+  /** Milliseconds since 1970. */
+  added: number;
+  online: boolean;
+  /** Removed, but it would be back after a restart. */
+  unsaved: boolean;
+}
+
+export interface RemoteStatus {
+  enabled: boolean;
+  /** Name of the relay server, without `https://`. */
+  relay: string;
+  /** Missing while it is off, or could not be started. */
+  host: {
+    connection: 'off' | 'connecting' | 'online' | 'denied' | 'failed';
+    /** What the relay has to be told so that it lets this computer in. */
+    number: string;
+    devices: RemoteDevice[];
+    /** A QR code is valid. */
+    pairing: boolean;
+    /** The phone that waits for an answer. It shows the same number. */
+    asking: { name: string; number: string } | null;
+  } | null;
+}
+
+/** `null` where this is not supported. */
+export const getRemoteStatus = () => invoke<RemoteStatus | null>('remote_status');
+export const configureRemote = (enabled: boolean, relay: string) => invoke<void>('remote_configure', { enabled, relay });
+/** The rows of a QR code, `1` for dark. An earlier code stops working. */
+export const startRemotePairing = () => invoke<string[]>('remote_pair');
+export const cancelRemotePairing = () => invoke<void>('remote_cancel_pairing');
+export const answerRemotePhone = (number: string, allow: boolean) => invoke<void>('remote_answer', { number, allow });
+export const revokeRemotePhone = (key: string) => invoke<void>('remote_revoke', { key });
+export const onRemoteChanged = (handler: () => void) => listen('remote-changed', handler);

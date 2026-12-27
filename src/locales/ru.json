@@ -479,6 +479,35 @@
       "marpThemeFolderDetected": "Обнаруженные темы",
       "marpThemeFolderEmpty": "Темы с заголовком @theme не найдены.",
       "marpThemeFolderIgnored": "Пропущено (отсутствует заголовок @theme)"
+    },
+    "remote": {
+      "title": "Phone",
+      "enable": "Show the terminals on a phone",
+      "enableDescription": "The iPhone app can look at the open terminals, also from outside. It cannot type. What is sent is encrypted between this Mac and the phone; the relay server cannot read it.",
+      "relay": "Relay server",
+      "relayDescription": "Turn this off to change it.",
+      "number": "Add this number to the relay server so that it lets this Mac in:",
+      "phones": "Phones",
+      "phonesDescription": "Up to 3 phones can be added. Remove a phone when it is lost: it is cut off at once.",
+      "online": "Connected",
+      "added": "Added {{date}}",
+      "add": "Add an iPhone",
+      "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
+      "askTitle": "Let \"{{name}}\" see the terminals?",
+      "askDescription": "Only allow this when your iPhone shows the same number.",
+      "allow": "Allow",
+      "deny": "Do not allow",
+      "remove": "Remove",
+      "removeTitle": "Remove \"{{name}}\"?",
+      "removeDescription": "It cannot see the terminals any more. To use it again, add it with a new code.",
+      "connection": {
+        "off": "Not connected",
+        "connecting": "Connecting to the relay server…",
+        "online": "Connected to the relay server",
+        "denied": "The relay server does not know this Mac",
+        "failed": "The relay server cannot be reached. Trying again…"
+      },
+      "unsaved": "The removal could not be saved. Remove it once more"
     }
   },
   "fileOperations": {

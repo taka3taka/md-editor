@@ -479,6 +479,35 @@
       "marpThemeFolderDetected": "検出されたテーマ",
       "marpThemeFolderEmpty": "@theme ヘッダーを持つテーマが見つかりませんでした。",
       "marpThemeFolderIgnored": "無視（@theme ヘッダーなし）"
+    },
+    "remote": {
+      "title": "スマホ",
+      "enable": "ターミナルをスマホで見られるようにする",
+      "enableDescription": "開いているターミナルを、外出先からも iPhone アプリで見られます。iPhone から入力はできません。通信はこの Mac と iPhone の間で暗号化され、中継サーバーは中身を読めません。",
+      "relay": "中継サーバー",
+      "relayDescription": "変えるときは、上のスイッチを切ってください。",
+      "number": "この番号を中継サーバーに登録すると、この Mac からつなげます。",
+      "phones": "登録した iPhone",
+      "phonesDescription": "3 台まで登録できます。なくしたときは削除してください。すぐに見られなくなります。",
+      "online": "接続中",
+      "added": "{{date}} に登録",
+      "add": "iPhone を登録",
+      "scan": "iPhone アプリでこのコードを読み取ってください。使えるのは 1 回だけで、2 分で無効になります。他の人には見せないでください。",
+      "askTitle": "「{{name}}」にターミナルを見せますか？",
+      "askDescription": "iPhone に同じ番号が出ているときだけ許可してください。",
+      "allow": "許可する",
+      "deny": "許可しない",
+      "remove": "削除",
+      "removeTitle": "「{{name}}」を削除しますか？",
+      "removeDescription": "この iPhone からターミナルを見られなくなります。もう一度使うには、新しいコードで登録してください。",
+      "connection": {
+        "off": "つながっていません",
+        "connecting": "中継サーバーにつないでいます…",
+        "online": "中継サーバーにつながっています",
+        "denied": "この Mac は中継サーバーに登録されていません",
+        "failed": "中継サーバーにつながりません。つなぎ直しています…"
+      },
+      "unsaved": "削除を保存できていません。もう一度「削除」を押してください"
     }
   },
   "fileOperations": {

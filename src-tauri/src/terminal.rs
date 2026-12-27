@@ -16,6 +16,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::Manager;
 
 use crate::agent::{self, AgentKind, AgentLaunch, SavedSession};
+use crate::remote;
 
 struct Session {
     writer: Box<dyn Write + Send>,
@@ -106,7 +107,8 @@ pub async fn terminal_open(
         }
         None => shell(),
     };
-    if let Some(dir) = cwd.map(PathBuf::from).filter(|dir| dir.is_dir()).or_else(agent::home_dir) {
+    let dir = cwd.map(PathBuf::from).filter(|dir| dir.is_dir()).or_else(agent::home_dir);
+    if let Some(dir) = &dir {
         command.cwd(dir);
     }
     let mut child = pair.slave.spawn_command(command).map_err(|e| fail(&e))?;
@@ -120,6 +122,8 @@ pub async fn terminal_open(
         Session { writer, master: pair.master, killer: child.clone_killer(), pid: child.process_id() },
     );
 
+    remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
+
     let output = on_output.clone();
     thread::spawn(move || {
         let mut buffer = [0u8; 8192];
@@ -127,6 +131,7 @@ pub async fn terminal_open(
             if n == 0 || output.send(InvokeResponseBody::Raw(buffer[..n].to_vec())).is_err() {
                 break;
             }
+            remote::output(id, &buffer[..n]);
         }
     });
     // ConPTY does not end the output stream when the shell exits, so wait for
@@ -136,6 +141,7 @@ pub async fn terminal_open(
         if let Ok(mut map) = sessions().lock() {
             map.remove(&id);
         }
+        remote::closed(id);
         let _ = on_output.send(InvokeResponseBody::Json(format!("{{\"exit\":{code}}}")));
     });
 
@@ -144,6 +150,7 @@ pub async fn terminal_open(
 
 #[tauri::command]
 pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
+    remote::input(id);
     let mut map = sessions().lock().map_err(|e| e.to_string())?;
     let session = map.get_mut(&id).ok_or("Terminal is closed")?;
     session.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())?;
@@ -152,9 +159,19 @@ pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn terminal_resize(id: u32, cols: u16, rows: u16) -> Result<(), String> {
-    let map = sessions().lock().map_err(|e| e.to_string())?;
-    let session = map.get(&id).ok_or("Terminal is closed")?;
-    session.master.resize(size(cols, rows)).map_err(|e| e.to_string())
+    {
+        let map = sessions().lock().map_err(|e| e.to_string())?;
+        let session = map.get(&id).ok_or("Terminal is closed")?;
+        session.master.resize(size(cols, rows)).map_err(|e| e.to_string())?;
+    }
+    remote::resized(id, cols, rows);
+    Ok(())
+}
+
+/// The name and project given to a terminal, which can change while it is open.
+#[tauri::command]
+pub async fn terminal_label(id: u32, name: String, project: String) {
+    remote::renamed(id, name, project);
 }
 
 /// What has the keyboard: the shell itself (`shell`), a command that runs
@@ -182,6 +199,10 @@ fn foreground(_master: &dyn MasterPty, _pid: Option<u32>) -> &'static str {
 
 #[tauri::command]
 pub async fn terminal_foreground(id: u32) -> Result<&'static str, String> {
+    foreground_of(id)
+}
+
+pub fn foreground_of(id: u32) -> Result<&'static str, String> {
     let map = sessions().lock().map_err(|e| e.to_string())?;
     let session = map.get(&id).ok_or("Terminal is closed")?;
     Ok(foreground(session.master.as_ref(), session.pid))

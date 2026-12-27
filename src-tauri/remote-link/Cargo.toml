@@ -1,0 +1,27 @@
+[package]
+name = "remote-link"
+version = "0.1.0"
+description = "Shows the terminals of MD Editor on a phone, encrypted end to end, through a relay"
+edition = "2024"
+
+# On its own, so that the phone app can use it without the editor
+[workspace]
+
+[features]
+# The side of the Mac
+host = ["dep:vt100"]
+
+[dependencies]
+base64 = "0.22"
+ed25519-dalek = "2.2"
+futures-util = { version = "0.3", default-features = false, features = ["sink"] }
+getrandom = "0.3"
+hex = "0.4"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+snow = "0.10.3"
+tokio = { version = "1", features = ["macros", "net", "rt", "sync", "time"] }
+tokio-tungstenite = { version = "0.28", features = ["rustls-tls-webpki-roots"] }
+vt100 = { version = "0.18.1", optional = true }

@@ -30,3 +30,4 @@ coverage
 # Rust build output
 src-tauri/target
 src-tauri/gen
+src-tauri/remote-link/target
