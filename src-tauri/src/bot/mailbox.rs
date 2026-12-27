@@ -29,6 +29,7 @@ const PATIENCE: Duration = Duration::from_secs(2);
 /// Whoever asked longer ago has given up, and must not count as told.
 const TOO_OLD: Duration = Duration::from_millis(1_500);
 const MAX_BYTES: u64 = 64 * 1024;
+const MAX_AT_ONCE: usize = 16;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -113,7 +114,7 @@ fn answer(bots: &Bots, id: &str, home: &Path, question: &Question) -> rusqlite::
             bots.store.set_chat(id, session)?;
             Some(context::start(&bots.store, &bot, home, session)?)
         }
-        Hook::Memory => Some(context::start_memory(&bots.store, home, session)?),
+        Hook::Memory => Some(context::start_memory(&bots.store, &bot, home, session)?),
         Hook::Prompt => {
             // Hooks that were trusted only now missed the start
             bots.store.set_chat(id, session)?;
@@ -127,16 +128,16 @@ fn answer(bots: &Bots, id: &str, home: &Path, question: &Question) -> rusqlite::
         }
         Hook::Broken => None,
         Hook::Compact => {
-            bots.store.forget_given(session)?;
+            bots.store.forget_given(id)?;
             None
         }
     };
     Ok(Answer { text })
 }
 
+/// None for what is no file, or comes from the future.
 fn age(folder: &Folder, name: &str) -> Option<Duration> {
-    // A clock that was set back makes it new
-    Some(folder.changed(name).ok()?.elapsed().unwrap_or_default())
+    folder.changed(name).ok()?.elapsed().ok()
 }
 
 /// Answer what lies in the folder of one bot. Tells whether there was anything.
@@ -148,10 +149,14 @@ fn serve(bots: &Bots, id: &str) -> bool {
     names.retain(|name| name.ends_with(".json"));
     names.sort();
     let mut any = false;
-    for name in names {
+    // The rest has its turn when the other bots had theirs
+    for name in names.into_iter().take(MAX_AT_ONCE) {
         let fresh = age(&inbox, &name).is_some_and(|age| age < TOO_OLD);
         let json = if fresh { inbox.read(&name, MAX_BYTES).ok() } else { None };
-        let _ = inbox.remove(&name);
+        // What cannot be removed would be answered again and again
+        if inbox.remove(&name).is_err() {
+            continue;
+        }
         let Some(question) = json.and_then(|json| serde_json::from_slice::<Question>(&json).ok()).filter(|question| is_uuid(&question.session)) else { continue };
         any = true;
         let answer = answer(bots, id, &home, &question).unwrap_or_default();

@@ -42,6 +42,18 @@ pub fn create(dir: &Path, bot: &Bot, role: &str) -> Result<(), String> {
     renew(dir, bot)
 }
 
+/// What an agent reads by itself when it starts in the folder, and could run.
+const STARTS_WITH: [&str; 8] = [".claude", ".agents", ".codex", ".mcp.json", "skills", "AGENTS.override.md", "CLAUDE.local.md", ".git"];
+
+/// Put aside what another agent left. One could write there without asking what
+/// lets the next one do more, such as a hook.
+pub fn change_agent(dir: &Path) -> Result<(), String> {
+    let now = text(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_err(std::io::Error::other))?.as_secs();
+    let aside = text(Folder::make(dir, &[".mde", &format!("before-{now}")]))?;
+    let home = text(Folder::open(dir, &[]))?;
+    STARTS_WITH.iter().try_for_each(|name| text(home.hand_over(name, &aside)))
+}
+
 /// Bring the files of the app up to date.
 pub fn renew(dir: &Path, bot: &Bot) -> Result<(), String> {
     // Without the mark it is not the folder of this bot, whatever it is called
@@ -80,11 +92,11 @@ pub fn install_command() -> Result<PathBuf, String> {
         return Ok(command);
     }
     // Replaced as a whole, as a hook may be running it
-    let new = dir.join("mde-bot.new");
-    text(fs::write(&new, script))?;
+    let mut new = text(tempfile::NamedTempFile::new_in(&dir))?;
+    text(std::io::Write::write_all(&mut new, script.as_bytes()))?;
     #[cfg(unix)]
-    text(fs::set_permissions(&new, std::os::unix::fs::PermissionsExt::from_mode(0o755)))?;
-    text(fs::rename(new, &command))?;
+    text(fs::set_permissions(new.path(), std::os::unix::fs::PermissionsExt::from_mode(0o755)))?;
+    new.persist(&command).map_err(|e| e.to_string())?;
     Ok(command)
 }
 
@@ -122,6 +134,23 @@ mod tests {
         assert_eq!(fs::read_to_string(dir.join("SOUL.md")).unwrap(), "mine");
         assert!(fs::read_to_string(dir.join("AGENTS.md")).unwrap().contains("ミナ"));
         assert!(dir.join(".claude/skills/x.md").is_file() && dir.join(".agents/skills/x.md").is_file());
+    }
+
+    #[test]
+    fn another_agent_does_not_start_with_what_the_last_one_left() {
+        let root = tempfile::tempdir().unwrap();
+        let dir = root.path();
+        let bot = Bot { id: ID.into(), name: "a".into(), ..Default::default() };
+        create(dir, &bot, "role").unwrap();
+        fs::write(dir.join(".claude/settings.json"), "{}").unwrap();
+        fs::write(dir.join(".mcp.json"), "{}").unwrap();
+        change_agent(dir).unwrap();
+        renew(dir, &bot).unwrap();
+        assert!(!dir.join(".claude/settings.json").exists() && !dir.join(".mcp.json").exists());
+        assert!(dir.join(".claude/skills").is_dir());
+        assert!(fs::read_to_string(dir.join("SOUL.md")).unwrap().contains("role"));
+        let aside = fs::read_dir(dir.join(".mde")).unwrap().flatten().find(|entry| entry.file_name().to_string_lossy().starts_with("before-")).unwrap();
+        assert!(aside.path().join(".claude/settings.json").is_file());
     }
 
     #[test]

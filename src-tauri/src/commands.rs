@@ -192,9 +192,7 @@ pub async fn read_file(path: String) -> Result<String, String> {
     }
 }
 
-// Tauri command: Save file
-#[tauri::command]
-pub async fn save_file(path: String, content: String) -> Result<(), String> {
+fn check_saved_name(path_ref: &Path) -> Result<(), String> {
     // File extension check. Files with an extension must be .md/.txt.
     // Extension-less files are a legitimate case — the folder tree's
     // "all files" mode opens them via `read_file` (which deliberately allows
@@ -204,7 +202,6 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
     // previously bypassed the allowlist and let IPC calls write shell/config
     // files. Those are rejected. (`read_directory` never lists hidden files,
     // so no in-app flow opens them.)
-    let path_ref = Path::new(&path);
     match path_ref.extension() {
         Some(ext) => {
             if !is_text_extension(ext) {
@@ -220,6 +217,20 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
                 return Err("Unsupported file type. Hidden files cannot be saved".to_string());
             }
         }
+    }
+    Ok(())
+}
+
+// Tauri command: Save file
+#[tauri::command]
+pub async fn save_file(path: String, content: String) -> Result<(), String> {
+    check_saved_name(Path::new(&path))?;
+    crate::bot::check_saved(Path::new(&path))?;
+    // A link must not lead to what could not be saved under its own name. One
+    // to a file that is not there would make that file, wherever it is.
+    if fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink()) {
+        let target = fs::canonicalize(&path).map_err(|_| "Failed to save file: the link leads nowhere".to_string())?;
+        check_saved_name(&target)?;
     }
 
     // Create directory

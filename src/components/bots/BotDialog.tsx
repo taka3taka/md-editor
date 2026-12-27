@@ -9,7 +9,7 @@ import { botStore, useBotState } from '../../utils/botStore';
 const KINDS: AgentKind[] = ['claude', 'codex'];
 const NEW: BotSettings = { name: '', agent: 'claude', model: '', effort: '', permission: 'ask', workDirs: '' };
 /** What the Rust side finds wrong, by its name in the translations. */
-const PROBLEMS = ['invalidName', 'invalidFolder', 'missingFolder'];
+const PROBLEMS = ['invalidName', 'invalidFolder', 'missingFolder', 'deleted', 'ownFolder'];
 
 /** The settings of a new bot, or of one that is there. */
 const BotDialog: React.FC = () => {

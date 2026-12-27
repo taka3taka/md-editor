@@ -194,7 +194,10 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
         return;
       }
       // Keep a failed agent on screen so the reason can be read
-      if (agent && message.exit !== 0) term.write(`\r\n[${AGENTS[agent.kind].name} exited: ${message.exit}]\r\n`);
+      if (agent && message.exit !== 0) {
+        onActivityRef.current?.({ failed: true });
+        term.write(`\r\n[${AGENTS[agent.kind].name} exited: ${message.exit}]\r\n`);
+      }
       else onExitRef.current();
     };
 
@@ -230,7 +233,11 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
         if (pending) send(pending);
         void invoke('terminal_resize', { id, cols: term.cols, rows: term.rows }).catch(() => {});
       })
-      .catch((error) => term.write(String(error)));
+      .catch((error) => {
+        if (disposed) return;
+        onActivityRef.current?.({ failed: true });
+        term.write(agent?.bot ? t(`bots.${error}`, { defaultValue: String(error) }) : String(error));
+      });
 
     const watch = setInterval(() => {
       const working = meter.tick(performance.now());

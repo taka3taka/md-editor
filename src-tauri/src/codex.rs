@@ -46,6 +46,17 @@ fn find_session(database: &Connection, start: &str) -> Option<String> {
     }
 }
 
+/// Whether the conversation was held in `dir`.
+pub fn belongs_to(dir: &Path, session_id: &str) -> bool {
+    database().is_some_and(|database| belongs(&database, dir, session_id))
+}
+
+fn belongs(database: &Connection, dir: &Path, session_id: &str) -> bool {
+    let real = |path: &Path| path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
+    let held: Option<String> = database.query_row("SELECT cwd FROM threads WHERE id = ?1", [session_id], |row| row.get(0)).ok();
+    held.is_some_and(|held| real(Path::new(&held)) == real(dir))
+}
+
 /// The conversations in `cwd` or in every folder, newest first.
 fn list_sessions(database: &Connection, cwd: Option<&str>, open: &[&str]) -> rusqlite::Result<Vec<Candidate>> {
     // A person talks to the first two sources, as in the list of `codex resume`; `codex exec` is for programs
@@ -156,6 +167,14 @@ mod tests {
                 .unwrap();
         }
         database
+    }
+
+    #[test]
+    fn a_conversation_of_another_folder_belongs_there() {
+        let database = threads(&[(ID, "/no/mine", "cli", "", 1)]);
+        assert!(belongs(&database, Path::new("/no/mine"), ID));
+        assert!(!belongs(&database, Path::new("/no/other"), ID));
+        assert!(!belongs(&database, Path::new("/no/mine"), "unknown"));
     }
 
     #[test]

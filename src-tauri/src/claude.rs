@@ -69,6 +69,15 @@ fn has_transcript(config: &Path, session_id: &str) -> bool {
     })
 }
 
+/// Whether `dir` may go on with the conversation: it was held there, or nowhere yet.
+pub fn belongs_to(dir: &Path, session_id: &str) -> bool {
+    config_dir().is_some_and(|config| belongs(&config, dir, session_id))
+}
+
+fn belongs(config: &Path, dir: &Path, session_id: &str) -> bool {
+    transcript_dir(config, dir).is_some_and(|kept| kept.join(format!("{session_id}.jsonl")).is_file()) || !has_transcript(config, session_id)
+}
+
 /// Transcripts reach hundreds of megabytes, so only their ends are read.
 const PEEK: u64 = 64 * 1024;
 
@@ -382,6 +391,21 @@ mod tests {
         assert_eq!(value(&launch), std::env::var_os(ADD_DIRS_MEMORY));
         launch.add_dirs_memory = true;
         assert_eq!(value(&launch), Some("1".into()));
+    }
+
+    #[test]
+    fn a_conversation_of_another_folder_belongs_there() {
+        let config = tempfile::tempdir().unwrap();
+        let (mine, other) = (config.path().join("mine"), config.path().join("other"));
+        for dir in [&mine, &other] {
+            std::fs::create_dir(dir).unwrap();
+        }
+        assert!(belongs(config.path(), &mine, ID));
+        let kept = transcript_dir(config.path(), &other).unwrap();
+        std::fs::create_dir_all(&kept).unwrap();
+        std::fs::write(kept.join(format!("{ID}.jsonl")), "{}").unwrap();
+        assert!(!belongs(config.path(), &mine, ID));
+        assert!(belongs(config.path(), &other, ID));
     }
 
     #[test]

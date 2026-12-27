@@ -1423,3 +1423,21 @@ fn test_shift_jis_second_code_for_a_character_is_accepted() {
     pollster::block_on(save_file(path.clone(), "髙".to_string())).unwrap();
     assert_eq!(std::fs::read(&path).unwrap(), b"\xfb\xfc");
 }
+
+#[cfg(unix)]
+#[test]
+fn test_save_file_through_links() {
+    let dir = tempfile::tempdir().unwrap();
+    let at = |name: &str| dir.path().join(name);
+    let save = |name: &str| pollster::block_on(save_file(at(name).to_string_lossy().into_owned(), "new".to_string()));
+    std::fs::write(at("real.md"), "old").unwrap();
+    std::fs::write(at(".zshrc"), "old").unwrap();
+    for (target, link) in [("real.md", "a.md"), (".zshrc", "b.md"), (".zprofile", "c.md")] {
+        std::os::unix::fs::symlink(at(target), at(link)).unwrap();
+    }
+    assert!(save("a.md").is_ok());
+    assert_eq!(std::fs::read_to_string(at("real.md")).unwrap(), "new");
+    assert!(save("b.md").is_err() && save("c.md").is_err());
+    assert_eq!(std::fs::read_to_string(at(".zshrc")).unwrap(), "old");
+    assert!(!at(".zprofile").exists());
+}

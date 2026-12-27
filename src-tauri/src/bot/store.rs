@@ -16,14 +16,17 @@ const STEPS: [&str; 1] = ["
         chat_session_id TEXT NOT NULL DEFAULT '',
         first_run INTEGER NOT NULL DEFAULT 1,
         prompts INTEGER NOT NULL DEFAULT 0,
+        -- The agent it was started with last
+        started_with TEXT,
         created_at INTEGER NOT NULL DEFAULT (unixepoch())
     );
     -- What a conversation was told, to tell it only what changed
     CREATE TABLE given (
-        session_id TEXT NOT NULL,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
         part TEXT NOT NULL,
+        session_id TEXT NOT NULL,
         content TEXT NOT NULL,
-        PRIMARY KEY (session_id, part)
+        PRIMARY KEY (bot_id, part)
     );
 "];
 
@@ -31,6 +34,7 @@ impl Store {
     pub fn open(path: &Path) -> Result<Self> {
         let mut database = Connection::open(path)?;
         database.busy_timeout(std::time::Duration::from_secs(5))?;
+        database.pragma_update(None, "foreign_keys", true)?;
         let step: u32 = database.pragma_query_value(None, "user_version", |row| row.get(0))?;
         for (number, sql) in (1u32..).zip(STEPS).skip(step as usize) {
             let change = database.transaction()?;
@@ -73,17 +77,12 @@ impl Store {
     }
 
     pub fn delete(&self, id: &str) -> Result<()> {
-        self.0.execute("DELETE FROM given WHERE session_id = (SELECT chat_session_id FROM bots WHERE id = ?1)", [id])?;
         self.0.execute("DELETE FROM bots WHERE id = ?1", [id])?;
         Ok(())
     }
 
-    /// The conversation the bot is in now. What earlier ones were told is not needed any more.
+    /// The conversation the bot is in now.
     pub fn set_chat(&self, id: &str, session: &str) -> Result<()> {
-        self.0.execute(
-            "DELETE FROM given WHERE session_id = (SELECT chat_session_id FROM bots WHERE id = ?1 AND chat_session_id != ?2)",
-            [id, session],
-        )?;
         self.0.execute("UPDATE bots SET chat_session_id = ?2 WHERE id = ?1", [id, session])?;
         Ok(())
     }
@@ -99,18 +98,31 @@ impl Store {
         Ok(())
     }
 
-    pub fn given(&self, session: &str, part: &str) -> Result<Option<String>> {
-        self.0.query_row("SELECT content FROM given WHERE session_id = ?1 AND part = ?2", [session, part], |row| row.get(0)).optional()
+    /// Remember the agent it starts with. Tells whether it was another before.
+    pub fn starts_with(&self, id: &str, agent: &str) -> Result<bool> {
+        let before: Option<String> = self.0.query_row("SELECT started_with FROM bots WHERE id = ?1", [id], |row| row.get(0))?;
+        self.0.execute("UPDATE bots SET started_with = ?2 WHERE id = ?1", [id, agent])?;
+        Ok(before.is_some_and(|before| before != agent))
     }
 
-    pub fn give(&self, session: &str, part: &str, content: &str) -> Result<()> {
-        self.0.execute("INSERT OR REPLACE INTO given (session_id, part, content) VALUES (?1, ?2, ?3)", [session, part, content])?;
+    /// What the conversation was told. Each bot has one, so another replaces it.
+    pub fn given(&self, bot: &str, session: &str, part: &str) -> Result<Option<String>> {
+        self.0
+            .query_row("SELECT content FROM given WHERE bot_id = ?1 AND part = ?2 AND session_id = ?3", [bot, part, session], |row| row.get(0))
+            .optional()
+    }
+
+    pub fn give(&self, bot: &str, session: &str, part: &str, content: &str) -> Result<()> {
+        self.0.execute(
+            "INSERT OR REPLACE INTO given (bot_id, part, session_id, content) VALUES (?1, ?2, ?3, ?4)",
+            [bot, part, session, content],
+        )?;
         Ok(())
     }
 
     /// The conversation was cut short, so it has to be told again.
-    pub fn forget_given(&self, session: &str) -> Result<()> {
-        self.0.execute("DELETE FROM given WHERE session_id = ?1", [session])?;
+    pub fn forget_given(&self, bot: &str) -> Result<()> {
+        self.0.execute("DELETE FROM given WHERE bot_id = ?1", [bot])?;
         Ok(())
     }
 }
@@ -139,15 +151,25 @@ mod tests {
     #[test]
     fn a_new_conversation_was_told_nothing() {
         let store = Store::open(Path::new(":memory:")).unwrap();
+        for id in ["a", "b"] {
+            store.add(&Bot { id: id.into(), ..Default::default() }).unwrap();
+        }
+        store.give("a", "s1", "soul", "x").unwrap();
+        // Another bot that names the conversation changes nothing
+        store.give("b", "s1", "soul", "y").unwrap();
+        store.forget_given("b").unwrap();
+        assert_eq!(store.given("a", "s1", "soul").unwrap().as_deref(), Some("x"));
+        assert_eq!(store.given("a", "s2", "soul").unwrap(), None);
+        store.delete("a").unwrap();
+        assert_eq!(store.given("a", "s1", "soul").unwrap(), None);
+    }
+
+    #[test]
+    fn notices_another_agent() {
+        let store = Store::open(Path::new(":memory:")).unwrap();
         store.add(&Bot { id: "a".into(), ..Default::default() }).unwrap();
-        store.set_chat("a", "s1").unwrap();
-        store.give("s1", "soul", "x").unwrap();
-        // The same one again, after a restart
-        store.set_chat("a", "s1").unwrap();
-        assert_eq!(store.given("s1", "soul").unwrap().as_deref(), Some("x"));
-        store.set_chat("a", "s2").unwrap();
-        assert_eq!(store.given("s1", "soul").unwrap(), None);
-        assert_eq!(store.given("s2", "soul").unwrap(), None);
+        let changes = ["claude", "claude", "codex"].map(|agent| store.starts_with("a", agent).unwrap());
+        assert_eq!(changes, [false, false, true]);
     }
 
     #[test]

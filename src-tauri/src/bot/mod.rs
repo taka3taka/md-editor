@@ -67,6 +67,12 @@ impl Bot {
         if self.work_dirs().any(|dir| !Path::new(dir).is_absolute() || !Path::new(dir).is_dir()) {
             return Err("invalidFolder".into());
         }
+        // There it could change what the hooks run, and the other bots
+        let own = agent::home_dir().map(|home| home.join(".md-e")).unwrap_or_default();
+        let real = |dir: &str| Path::new(dir).canonicalize().unwrap_or_default();
+        if self.permission != Permission::Ask && self.work_dirs().any(|dir| own.starts_with(real(dir)) || real(dir).starts_with(&own)) {
+            return Err("ownFolder".into());
+        }
         Ok(())
     }
 
@@ -110,15 +116,17 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
 
 /// Opened when it is first needed, so that nothing is made for those who have no bots.
 fn bots(app: &AppHandle) -> Result<MutexGuard<'static, Bots>, String> {
+    static OPENING: Mutex<()> = Mutex::new(());
+    let opening = lock(&OPENING);
     if BOTS.get().is_none() {
         let root = agent::home_dir().ok_or("No home folder")?.join(".md-e").join("bots");
         let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
         let store = Store::open(&data.join("bots.sqlite")).map_err(|e| e.to_string())?;
-        // Another thread may have been faster, with the same file
         let _ = BOTS.set(Mutex::new(Bots { root, store }));
         let _ = APP.set(app.clone());
     }
+    drop(opening);
     Ok(lock(BOTS.get().ok_or("No bots")?))
 }
 
@@ -160,10 +168,13 @@ pub fn claude_settings(home: &BotHome, settings: &mut serde_json::Value) {
             None => settings["hooks"][event] = serde_json::json!([entry]),
         }
     }
-    // Its character and memory are its to write. Skills are not, as one can allow
-    // itself more. An absolute path starts with two slashes there
-    let own = ["SOUL.md", "MEMORY.md", "memory/**"].map(|file| format!("Edit(/{}/{file})", home.dir.to_string_lossy()));
-    settings["permissions"] = serde_json::json!({ "allow": own });
+    // An absolute path starts with two slashes there
+    let edit = |file: &str| format!("Edit(/{}/{file})", home.dir.to_string_lossy());
+    // Its character and memory are its to write. What can allow itself more is
+    // asked about, even when other edits are not
+    let allow = ["SOUL.md", "MEMORY.md", "memory/**"].map(edit);
+    let ask = ["skills/**", ".claude/**", ".agents/**", ".mde/**", ".codex/**", ".mcp.json", "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md"].map(edit);
+    settings["permissions"] = serde_json::json!({ "allow": allow, "ask": ask });
 }
 
 /// Add what a bot needs to the arguments of Codex.
@@ -192,9 +203,14 @@ const CODEX_SANDBOX: &str = "workspace-write";
 
 /// Fill in a launch from the record of the bot, whatever the page asked for.
 fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<(), String> {
-    let bot = bots.store.bot(&launch.bot).map_err(|e| e.to_string())?.ok_or("This bot was deleted")?;
+    let bot = bots.store.bot(&launch.bot).map_err(|e| e.to_string())?.ok_or("deleted")?;
     let dir = bots.root.join(&bot.folder);
+    // The mark of the owner comes first
     home::renew(&dir, &bot)?;
+    if bots.store.starts_with(&bot.id, if bot.agent == AgentKind::Codex { "codex" } else { "claude" }).map_err(|e| e.to_string())? {
+        home::change_agent(&dir)?;
+        home::renew(&dir, &bot)?;
+    }
     launch.kind = bot.agent;
     launch.model = bot.model.clone();
     launch.effort = bot.effort.clone();
@@ -217,7 +233,16 @@ fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<()
     if !bot.chat_session_id.is_empty() {
         launch.session_id = bot.chat_session_id.clone();
     }
-    launch.prompt = if bot.first_run && bot.chat_session_id.is_empty() { context::KICKOFF.into() } else { String::new() };
+    // The bot itself could have named the conversation of another
+    match bot.agent {
+        AgentKind::Codex if !crate::codex::belongs_to(&dir, &launch.session_id) => launch.session_id.clear(),
+        // It needs an id, and this one is as new as the terminal
+        AgentKind::Claude if !crate::claude::belongs_to(&dir, &launch.session_id) => launch.session_id = launch.uid.clone(),
+        _ => {}
+    }
+    // Codex tells the page its conversation even when the hooks may not run
+    let known = !bot.chat_session_id.is_empty() || (bot.agent == AgentKind::Codex && !launch.session_id.is_empty());
+    launch.prompt = if bot.first_run && !known { context::KICKOFF.into() } else { String::new() };
     launch.bot_home = Some(BotHome { dir, command });
     Ok(())
 }
@@ -234,12 +259,31 @@ pub fn prepare_launch(app: &AppHandle, launch: &mut AgentLaunch) -> Result<(), S
     let since = Instant::now();
     while chats().values().any(|chat| chat.bot == launch.bot) {
         if since.elapsed() > CLOSING {
-            return Err("The conversation of this bot is open already".into());
+            return Err("openAlready".into());
         }
         std::thread::sleep(std::time::Duration::from_millis(50));
     }
     let command = home::install_command()?;
     prepare(&*bots(app)?, launch, command)
+}
+
+/// Whether a file that the user edits may be saved. In the folder of a bot, the
+/// agent could have put a link to another place there.
+pub fn check_saved(path: &Path) -> Result<(), String> {
+    let Some(root) = agent::home_dir().map(|home| home.join(".md-e").join("bots")) else { return Ok(()) };
+    check_saved_in(&root, path)
+}
+
+fn check_saved_in(root: &Path, path: &Path) -> Result<(), String> {
+    let Ok(below) = path.strip_prefix(root) else { return Ok(()) };
+    let mut at = root.to_path_buf();
+    for step in below.components() {
+        at.push(step);
+        if !matches!(step, std::path::Component::Normal(_)) || std::fs::symlink_metadata(&at).is_ok_and(|data| data.is_symlink()) {
+            return Err("Failed to save file: a link in the folder of a bot is not followed".into());
+        }
+    }
+    Ok(())
 }
 
 /// What a bot needs in the environment of its agent.
@@ -284,9 +328,11 @@ pub struct BotView {
 /// An agent takes some seconds to start.
 const SILENT_AFTER: std::time::Duration = std::time::Duration::from_secs(15);
 
-fn chat_state(bot: &str) -> ChatState {
-    match chats().values().find(|chat| chat.bot == bot) {
+fn chat_state(bot: &Bot) -> ChatState {
+    match chats().values().find(|chat| chat.bot == bot.id) {
         None => ChatState::Closed,
+        // Codex runs the first hooks only when something is said. It has run them before
+        Some(_) if bot.agent == AgentKind::Codex && !bot.chat_session_id.is_empty() => ChatState::Open,
         Some(chat) if !chat.heard && chat.since.elapsed() > SILENT_AFTER => ChatState::Silent,
         Some(_) => ChatState::Open,
     }
@@ -300,7 +346,7 @@ pub async fn bots_list(app: AppHandle) -> Result<Vec<BotView>, String> {
         .into_iter()
         .map(|bot| {
             let dir = bots.root.join(&bot.folder);
-            BotView { memory_lines: context::memory_lines(&dir), chat: chat_state(&bot.id), dir, bot }
+            BotView { memory_lines: context::memory_lines(&dir), chat: chat_state(&bot), dir, bot }
         })
         .collect())
 }
@@ -337,7 +383,7 @@ pub async fn bot_update(app: AppHandle, bot: Bot) -> Result<(), String> {
 }
 
 fn update(bots: &Bots, change: Bot) -> Result<(), String> {
-    let before = bots.store.bot(&change.id).map_err(|e| e.to_string())?.ok_or("This bot was deleted")?;
+    let before = bots.store.bot(&change.id).map_err(|e| e.to_string())?.ok_or("deleted")?;
     // An agent cannot go on with the conversation of another
     let chat_session_id = if before.agent == change.agent { before.chat_session_id } else { String::new() };
     let bot = Bot { name: change.name.trim().into(), folder: before.folder, first_run: before.first_run, chat_session_id, ..change };
@@ -432,6 +478,32 @@ mod tests {
         let mut launch = AgentLaunch { bot: ID.into(), ..Default::default() };
         assert!(prepare(&bots, &mut launch, PathBuf::new()).is_err());
         assert!(bots.root.join(made.folder).join("SOUL.md").is_file());
+    }
+
+    #[test]
+    fn a_link_that_the_bot_left_is_not_saved_through() {
+        let dir = tempfile::tempdir().unwrap();
+        let (root, home) = (dir.path().join("bots"), dir.path().join("bots/a"));
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("SOUL.md"), "").unwrap();
+        std::os::unix::fs::symlink(dir.path().join(".zprofile"), home.join("MEMORY.md")).unwrap();
+        std::os::unix::fs::symlink(dir.path(), home.join("memory")).unwrap();
+        let check = |file: &str| check_saved_in(&root, &root.join(file)).is_ok();
+        assert!(check("a/SOUL.md") && check("a/new.md"));
+        assert!(!check("a/MEMORY.md") && !check("a/memory/x.md") && !check("a/../../x.md"));
+        assert!(check_saved_in(&root, &dir.path().join("elsewhere.md")).is_ok());
+    }
+
+    #[test]
+    fn asks_about_files_that_could_allow_the_bot_more() {
+        let home = BotHome { dir: "/b".into(), command: "/c".into() };
+        let mut settings = serde_json::json!({ "hooks": { "SessionStart": [1] } });
+        claude_settings(&home, &mut settings);
+        assert_eq!(settings["hooks"]["SessionStart"].as_array().unwrap().len(), 3);
+        assert_eq!(settings["permissions"]["allow"], serde_json::json!(["Edit(//b/SOUL.md)", "Edit(//b/MEMORY.md)", "Edit(//b/memory/**)"]));
+        for file in ["skills/**", ".claude/**", ".agents/**"] {
+            assert!(settings["permissions"]["ask"].as_array().unwrap().contains(&format!("Edit(//b/{file})").into()));
+        }
     }
 
     #[test]

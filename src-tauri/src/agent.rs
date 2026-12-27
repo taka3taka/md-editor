@@ -66,7 +66,7 @@ pub struct SavedSession {
 
 /// Ids are used in file names and arguments.
 pub fn is_uuid(value: &str) -> bool {
-    value.len() == 36 && value.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
+    value.len() == 36 && value.char_indices().all(|(at, c)| if matches!(at, 8 | 13 | 18 | 23) { c == '-' } else { c.is_ascii_hexdigit() })
 }
 
 pub fn home_dir() -> Option<PathBuf> {

@@ -100,6 +100,8 @@ export interface TerminalActivity {
   phone?: boolean;
   /** Name of the conversation of an agent. */
   title?: string;
+  /** It did not start, or ended with an error that is still shown. */
+  failed?: boolean;
 }
 
 export interface TerminalState {
@@ -242,6 +244,9 @@ export const terminalStore = {
       return;
     }
     set({ ...state, tabs: state.tabs.map((other) => (other.key === key ? tab : other)), activeKey: state.activeKey === key ? tab.key : state.activeKey, folded: unfoldFor(tab) });
+  },
+  rename(key: number, name: string) {
+    set({ ...state, tabs: state.tabs.map((tab) => (tab.key === key && tab.agent ? { ...tab, agent: { ...tab.agent, name } } : tab)) });
   },
   /** Bring an open terminal to the front. */
   show(key: number) {

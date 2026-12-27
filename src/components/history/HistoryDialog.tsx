@@ -6,6 +6,7 @@ import { ArrowBack, Close, FolderOutlined, History, Search } from '@mui/icons-ma
 import { useTranslation } from 'react-i18next';
 import { AGENTS, AGENT_KINDS, type AgentKind } from '../../utils/agents';
 import { folderName, historyApi, type HistoryProject, type HistorySession } from '../../utils/history';
+import { botStore } from '../../utils/botStore';
 import { terminalStore, useTerminalState } from '../../utils/terminalStore';
 import { useOverlayTitleBar } from '../../hooks/useOverlayTitleBar';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../../constants/layout';
@@ -113,7 +114,7 @@ const ProjectView: React.FC<{ kind: AgentKind; cwd: string; automatic: boolean; 
         </Box>
       </Box>
       {chosen
-        ? <SessionReader key={`${chosen.id}-${chosen.at}-${foundBy}`} session={chosen} words={foundBy} canResume={all?.value?.exists ?? false} onResume={(session) => terminalStore.resume(session.kind, session.cwd, session.id)} />
+        ? <SessionReader key={`${chosen.id}-${chosen.at}-${foundBy}`} session={chosen} words={foundBy} canResume={all?.value?.exists ?? false} onResume={(session) => { void botStore.resume(session.kind, session.cwd, session.id); }} />
         : <Box sx={{ flex: 1 }} />}
     </Box>
   );

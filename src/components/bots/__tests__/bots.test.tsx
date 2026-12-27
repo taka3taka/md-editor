@@ -100,6 +100,31 @@ describe('bots', () => {
     expect(activeKey).toBe(tabs[0].key);
   });
 
+  it('does not interrupt an open conversation for a new name', async () => {
+    await open();
+    await screen.findByText('ミナ');
+    act(() => { botStore.openChat(mina); });
+    const { key } = terminalStore.get().tabs[0];
+    await act(() => botStore.update('mina', { ...mina, name: 'ニナ' }));
+    expect(terminalStore.get().tabs).toMatchObject([{ key, agent: { name: 'ニナ' } }]);
+  });
+
+  it('starts a conversation again that failed', async () => {
+    await open();
+    await screen.findByText('ミナ');
+    act(() => { botStore.openChat(mina); });
+    const { key } = terminalStore.get().tabs[0];
+    act(() => { terminalStore.setActivity(key, { failed: true }); botStore.openChat(mina); });
+    expect(terminalStore.get().tabs).toHaveLength(1);
+    expect(terminalStore.get().tabs[0].key).not.toBe(key);
+  });
+
+  it('goes on with the conversation of a bot as the bot', async () => {
+    await botStore.resume('claude', mina.dir, 'session');
+    await botStore.resume('claude', mina.dir, 'an earlier one');
+    expect(terminalStore.get().tabs.map(({ agent }) => agent?.bot)).toEqual(['mina', undefined]);
+  });
+
   it('deletes only after a second press, and ends the conversation', async () => {
     await open();
     await screen.findByText('ミナ');

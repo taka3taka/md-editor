@@ -949,11 +949,11 @@
     "permission_ask": "Ask",
     "permission_edit": "Allow edits",
     "permission_auto": "Automatic",
-    "permissionHelp_ask": "Asks before it changes files in the work folders or runs commands.",
+    "permissionHelp_ask": "Asks before it changes files in the work folders. Whether it asks about commands depends on the settings of the AI.",
     "permissionHelp_edit": "Changes files in the work folders without asking.",
     "permissionHelp_auto": "The AI decides what needs to be asked.",
-    "agentNote": "Another AI starts a new conversation. Character and memory stay.",
-    "restartNote": "Saving opens the conversation again. Work in progress stops.",
+    "agentNote": "Another AI starts a new conversation. Character and memory stay. Skills and settings for the AI are moved to .mde in the folder of the bot.",
+    "restartNote": "Changing anything but the name opens the conversation again. Work in progress stops.",
     "delete": "Delete",
     "deleteConfirm": "Really delete",
     "deleteNote": "It leaves the list and its conversation ends. The folder with its character and memory stays.",
@@ -961,6 +961,9 @@
     "silent_codex": "The bot has not answered yet. If the terminal says \"Hooks need review\", choose \"Trust all and continue\".",
     "invalidName": "Enter a name of up to 64 characters.",
     "invalidFolder": "A work folder was not found. Write one path per line, starting with /.",
+    "deleted": "This bot was deleted.",
+    "openAlready": "The conversation of this bot is open already.",
+    "ownFolder": "A bot that may edit cannot have ~/.md-e, or a folder that contains it, as a work folder.",
     "missingFolder": "The folder of this bot was not found. Put it back, or delete the bot."
   }
 }

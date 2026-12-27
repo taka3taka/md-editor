@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { createBot, deleteBot, listBots, updateBot, type Bot, type BotSettings } from '../api/botApi';
+import type { AgentKind } from './agents';
 import { getPlatform } from './platform';
 import { terminalStore } from './terminalStore';
 
@@ -16,6 +17,7 @@ export interface BotState {
   dialog: { id?: string } | null;
 }
 
+const STARTS_WITH = ['agent', 'model', 'effort', 'permission', 'workDirs'] as const;
 const VISIBLE_KEY = 'mdviewer.botsVisible';
 
 /** So far only tried on the Mac. */
@@ -66,8 +68,19 @@ export const botStore = {
   /** Open the conversation of a bot, or go to it. */
   openChat(bot: Bot) {
     const open = tabOf(bot.id);
-    if (open) terminalStore.show(open.key);
-    else terminalStore.openBot(bot);
+    if (open && !terminalStore.get().activity[open.key]?.failed) terminalStore.show(open.key);
+    else terminalStore.openBot(bot, open?.key);
+  },
+  /** Go on with a saved conversation. The one of a bot needs the bot, and must not run twice. */
+  async resume(kind: AgentKind, cwd: string, sessionId: string) {
+    const bots = hasBots() ? await listBots().catch(() => []) : [];
+    const bot = bots.find((other) => other.dir === cwd && other.agent === kind && other.chatSessionId === sessionId);
+    if (!bot) {
+      terminalStore.resume(kind, cwd, sessionId);
+      return;
+    }
+    this.openChat(bot);
+    terminalStore.setHistory(false);
   },
   async create(settings: BotSettings, role: string) {
     const id = crypto.randomUUID();
@@ -79,13 +92,16 @@ export const botStore = {
     if (bot) this.openChat(bot);
   },
   async update(id: string, settings: BotSettings) {
+    const before = state.bots?.find((other) => other.id === id);
     await updateBot(id, settings);
     await this.load();
     this.closeDialog();
     const bot = state.bots?.find((other) => other.id === id);
     const open = tabOf(id);
-    // They only apply when the agent starts
-    if (bot && open) terminalStore.openBot(bot, open.key);
+    if (!bot || !open) return;
+    // The others only apply when the agent starts
+    if (before && STARTS_WITH.every((key) => before[key] === bot[key])) terminalStore.rename(open.key, bot.name);
+    else terminalStore.openBot(bot, open.key);
   },
   async remove(id: string) {
     await deleteBot(id);

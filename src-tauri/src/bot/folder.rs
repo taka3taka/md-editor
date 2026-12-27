@@ -6,6 +6,9 @@ use std::io;
 use std::path::Path;
 use std::time::SystemTime;
 
+/// An agent that fills a folder must not keep the app busy.
+const MAX_NAMES: usize = 200;
+
 pub struct Folder(imp::Dir);
 
 impl Folder {
@@ -22,6 +25,7 @@ impl Folder {
         })
     }
 
+    /// The names of what is in it, some of them when it is full.
     pub fn names(&self) -> io::Result<Vec<String>> {
         imp::names(&self.0)
     }
@@ -63,6 +67,14 @@ impl Folder {
         imp::remove(&self.0, name)
     }
 
+    /// Put what has this name, whatever it is, into another folder.
+    pub fn hand_over(&self, name: &str, to: &Self) -> io::Result<()> {
+        match imp::hand_over(&self.0, name, &to.0) {
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            result => result,
+        }
+    }
+
     #[cfg(unix)]
     pub fn link_missing(&self, name: &str, target: &str) -> io::Result<()> {
         match rustix::fs::symlinkat(target, &self.0, name) {
@@ -101,7 +113,7 @@ mod imp {
 
     pub fn names(dir: &Dir) -> io::Result<Vec<String>> {
         let entries = rustix::fs::Dir::read_from(dir)?;
-        Ok(entries.flatten().filter_map(|entry| entry.file_name().to_str().ok().map(String::from)).filter(|name| name != "." && name != "..").collect())
+        Ok(entries.flatten().filter_map(|entry| entry.file_name().to_str().ok().map(String::from)).filter(|name| name != "." && name != "..").take(super::MAX_NAMES).collect())
     }
 
     /// A pipe would wait for somebody to write, so opening does not.
@@ -116,6 +128,10 @@ mod imp {
 
     pub fn rename(dir: &Dir, from: &str, to: &str) -> io::Result<()> {
         Ok(renameat(dir, from, dir, to)?)
+    }
+
+    pub fn hand_over(from: &Dir, name: &str, to: &Dir) -> io::Result<()> {
+        Ok(renameat(from, name, to, name)?)
     }
 
     pub fn remove(dir: &Dir, name: &str) -> io::Result<()> {
@@ -145,7 +161,7 @@ mod imp {
     }
 
     pub fn names(dir: &Dir) -> io::Result<Vec<String>> {
-        Ok(fs::read_dir(dir)?.flatten().filter_map(|entry| entry.file_name().into_string().ok()).collect())
+        Ok(fs::read_dir(dir)?.flatten().filter_map(|entry| entry.file_name().into_string().ok()).take(super::MAX_NAMES).collect())
     }
 
     pub fn file(dir: &Dir, name: &str) -> io::Result<File> {
@@ -159,6 +175,10 @@ mod imp {
 
     pub fn rename(dir: &Dir, from: &str, to: &str) -> io::Result<()> {
         fs::rename(dir.join(from), dir.join(to))
+    }
+
+    pub fn hand_over(from: &Dir, name: &str, to: &Dir) -> io::Result<()> {
+        fs::rename(from.join(name), to.join(name))
     }
 
     pub fn remove(dir: &Dir, name: &str) -> io::Result<()> {
