@@ -142,6 +142,12 @@ pub fn program(name: &str, args: Vec<String>) -> Result<CommandBuilder, String> 
     Ok(command)
 }
 
+/// Where an agent leaves a file when it asks the user something. Only Claude Code tells.
+pub fn question_file(launch: &AgentLaunch, state_dir: &Path) -> Option<PathBuf> {
+    let tells = launch.kind == AgentKind::Claude && is_uuid(&launch.uid);
+    tells.then(|| claude::ask_file(&state_dir.join("claude-sessions"), &launch.uid))
+}
+
 /// The command for one agent terminal. `state_dir` holds what the app remembers about each.
 pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder, String> {
     if !is_uuid(&launch.uid) {

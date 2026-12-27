@@ -47,6 +47,19 @@ pub enum ToRelay {
     /// The phones to let in, instead of the ones before.
     Allow { phones: Vec<String>, ticket: Option<String> },
     Drop { id: u32 },
+    /// A notification with a fixed text for a phone that is not connected.
+    Push { token: String, alert: Alert },
+}
+
+/// What a notification says. Nothing about which terminal: it passes through others.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Alert {
+    /// An agent waits for an answer.
+    Waiting,
+    Done,
+    /// It is done or waits: this agent does not tell which.
+    Stopped,
 }
 
 /// What is signed. It names the relay, so that another one cannot pass on the challenge of this one.

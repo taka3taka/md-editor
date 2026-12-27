@@ -41,6 +41,8 @@ pub enum FromPhone {
         until: u64,
         input: Input,
     },
+    /// Where the notifications of this phone go, or that it wants none.
+    Notify { token: Option<String> },
     /// Sent every second. `received` counts the bytes of `Screen` and `Output`
     /// so far; the Mac waits when too much of what it sent has not arrived.
     Ping { at: u64, received: u64 },

@@ -134,9 +134,11 @@ pub async fn terminal_open(
     let fail = |e: &dyn std::fmt::Display| format!("Failed to start terminal: {e}");
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| fail(&e))?;
 
+    let mut questions = None;
     let mut command = match &agent {
         Some(launch) => {
             let state_dir = app.path().app_data_dir().map_err(|e| fail(&e))?;
+            questions = agent::question_file(launch, &state_dir);
             agent::command(launch, &state_dir)?
         }
         None => shell(),
@@ -157,6 +159,9 @@ pub async fn terminal_open(
     );
 
     remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
+    if let Some(file) = questions {
+        remote::watch_questions(id, file);
+    }
 
     let output = on_output.clone();
     thread::spawn(move || {

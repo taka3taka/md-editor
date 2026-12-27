@@ -1,7 +1,7 @@
 //! Terminals on a phone are only there on macOS so far. The same names as in
 //! `remote`, doing nothing; the page with the settings is not shown.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use tauri::AppHandle;
 
@@ -10,6 +10,7 @@ use crate::agent::AgentLaunch;
 const UNSUPPORTED: &str = "Not supported on this system";
 
 pub fn start(_app: &AppHandle) {}
+pub fn watch_questions(_id: u32, _file: PathBuf) {}
 pub fn opened(_id: u32, _cols: u16, _rows: u16, _agent: Option<&AgentLaunch>, _dir: Option<&Path>) {}
 pub fn output(_id: u32, _data: &[u8]) {}
 pub fn input(_id: u32) {}

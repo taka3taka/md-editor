@@ -10,12 +10,21 @@ use std::time::{Duration, Instant};
 use crate::activity::{Meter, busy_from_title, name_from_title};
 use crate::boundary::Boundary;
 use crate::proto::Terminal;
+use crate::relay::Alert;
 
 /// What a phone has not been sent yet. More than this is given up for a new picture of the screen.
 const MAX_PENDING: usize = 1_000_000;
 /// For how long the same screen is not answered again. A slow program would
 /// take the second answer for the question it asks next.
 const ANSWERED: Duration = Duration::from_secs(3);
+
+/// Work shorter than this is not worth a notification.
+const LONG_WORK: Duration = Duration::from_secs(60);
+/// Somebody who is there has answered by then.
+const PATIENCE: Duration = Duration::from_secs(4);
+/// A question stands still. While something is still drawn it is waited a little longer.
+const STILL: Duration = Duration::from_millis(1500);
+const GIVE_UP: Duration = Duration::from_secs(15);
 
 /// What the editor knows about a terminal.
 #[derive(Clone, Default, PartialEq)]
@@ -47,6 +56,10 @@ struct Tap {
     version: u64,
     /// The version a phone answered to last, and when.
     answered: Option<(u64, Instant)>,
+    busy_since: Option<Instant>,
+    last_output: Option<Instant>,
+    /// Something to tell, unless somebody types in the meantime.
+    alert: Option<(Alert, Instant)>,
     viewers: Vec<Weak<Mutex<Pending>>>,
 }
 
@@ -85,6 +98,36 @@ impl Tap {
         result
     }
 
+    fn alert(&mut self, now: Instant, asked: bool) -> Option<Alert> {
+        match (self.busy, self.busy_since) {
+            (true, None) => self.busy_since = Some(now),
+            (false, Some(since)) => {
+                self.busy_since = None;
+                if now.duration_since(since) >= LONG_WORK && self.alert.is_none() {
+                    let tells = matches!(self.label.kind.as_str(), "claude" | "shell");
+                    self.alert = Some((if tells { Alert::Done } else { Alert::Stopped }, now));
+                }
+            }
+            _ => {}
+        }
+        if asked {
+            self.alert = Some((Alert::Waiting, now));
+        }
+        let (alert, since) = self.alert?;
+        let age = now.duration_since(since);
+        let went_on = alert != Alert::Waiting && self.busy;
+        if went_on || age > GIVE_UP || self.meter.last_input().is_some_and(|at| at > since) {
+            self.alert = None;
+            return None;
+        }
+        let is_still = self.last_output.is_none_or(|at| now.saturating_duration_since(at) >= STILL);
+        if age < PATIENCE || (alert == Alert::Waiting && !is_still) {
+            return None;
+        }
+        self.alert = None;
+        Some(alert)
+    }
+
     fn each_viewer(&mut self, f: impl Fn(&mut Pending)) {
         self.viewers.retain(|viewer| viewer.upgrade().map(|pending| f(&mut lock(&pending))).is_some());
     }
@@ -101,7 +144,7 @@ impl Terminals {
 
     pub fn open(&self, id: u32, cols: u16, rows: u16, label: Label) {
         let parser = vt100::Parser::new_with_callbacks(at_least_one(rows), at_least_one(cols), 0, Title::default());
-        let tap = Tap { parser: Some(parser), boundary: Boundary::default(), label, meter: Meter::default(), busy: false, version: 0, answered: None, viewers: Vec::new() };
+        let tap = Tap { parser: Some(parser), boundary: Boundary::default(), label, meter: Meter::default(), busy: false, version: 0, answered: None, busy_since: None, last_output: None, alert: None, viewers: Vec::new() };
         lock(&self.0).insert(id, Arc::new(Mutex::new(tap)));
     }
 
@@ -117,6 +160,7 @@ impl Terminals {
         tap.version += 1;
         tap.boundary.feed(data);
         tap.meter.on_output();
+        tap.last_output = Some(Instant::now());
         tap.each_viewer(|pending| {
             if pending.fresh {
                 return;
@@ -156,18 +200,23 @@ impl Terminals {
         }
     }
 
-    /// To be called once per `activity::TICK`. `foreground` tells what has the keyboard of a shell.
-    pub fn tick(&self, foreground: impl Fn(u32) -> &'static str) {
+    /// To be called once per `activity::TICK`. `foreground` tells what has the keyboard of a shell,
+    /// `asked` whether an agent has asked something since the last time. Returns what to notify of.
+    pub fn tick(&self, now: Instant, foreground: impl Fn(u32) -> &'static str, asked: impl Fn(u32) -> bool) -> Vec<Alert> {
         let taps: Vec<_> = lock(&self.0).iter().map(|(id, tap)| (*id, tap.clone())).collect();
+        let mut alerts = Vec::new();
         for (id, tap) in taps {
             let is_shell = lock(&tap).label.kind == "shell";
             // Asked without the lock, because the editor holds its own while it calls us
             let foreground = if is_shell { foreground(id) } else { "interactive" };
+            let asked = asked(id);
             let mut tap = lock(&tap);
-            let working = tap.meter.tick(Instant::now());
+            let working = tap.meter.tick(now);
             let title = tap.parser.as_ref().and_then(|parser| busy_from_title(&parser.callbacks().0));
             tap.busy = foreground == "command" || (foreground == "interactive" && title.unwrap_or(working));
+            alerts.extend(tap.alert(now, asked));
         }
+        alerts
     }
 
     pub fn list(&self) -> Vec<Terminal> {
@@ -333,17 +382,54 @@ mod tests {
     }
 
     #[test]
+    fn notifies_of_questions_and_of_the_end_of_long_work() {
+        let terminals = terminals();
+        let start = Instant::now();
+        // The clock of the outputs is the real one, so all of this lies after them
+        let tick = |seconds: f32, asked: bool| terminals.tick(start + Duration::from_secs_f32(seconds), |_| "shell", |_| asked);
+        let title = |busy: bool| terminals.output(1, if busy { "\x1b]0;◐ a\x07" } else { "\x1b]0;✳ a\x07" }.as_bytes());
+        title(true);
+        assert!(tick(2.0, false).is_empty());
+        title(false);
+        assert!(tick(30.0, false).is_empty() && tick(40.0, false).is_empty(), "short work");
+        title(true);
+        tick(50.0, false);
+        title(false);
+        assert!(tick(111.0, false).is_empty());
+        assert_eq!(tick(115.5, false), [Alert::Done]);
+        assert!(tick(120.0, false).is_empty(), "only once");
+        assert!(tick(200.0, true).is_empty());
+        assert_eq!(tick(204.5, false), [Alert::Waiting]);
+        // Went on by itself
+        title(true);
+        tick(300.0, false);
+        title(false);
+        tick(400.0, false);
+        title(true);
+        assert!(tick(402.0, false).is_empty() && tick(405.0, false).is_empty());
+    }
+
+    #[test]
+    fn does_not_notify_of_what_was_answered() {
+        let terminals = terminals();
+        let now = Instant::now();
+        terminals.tick(now, |_| "shell", |_| true);
+        terminals.input(1);
+        assert!(terminals.tick(now + Duration::from_secs(5), |_| "shell", |_| false).is_empty());
+    }
+
+    #[test]
     fn lists_the_name_or_else_the_title() {
         let terminals = terminals();
         terminals.open(2, 20, 5, Label { kind: "shell".into(), ..Default::default() });
         terminals.output(1, "\x1b]0;◐ 題名\x07".as_bytes());
         terminals.output(2, b"\x1b]0;user@mac\x07");
-        terminals.tick(|_| "command");
+        terminals.tick(Instant::now(), |_| "command", |_| false);
         let titles = |list: Vec<Terminal>| list.into_iter().map(|t| (t.title, t.busy)).collect::<Vec<_>>();
         assert_eq!(titles(terminals.list()), [("題名".into(), true), (String::new(), true)]);
         terminals.rename(1, "名前".into(), "案件".into());
         terminals.output(1, "\x1b]2;✳ 題名\x07".as_bytes());
-        terminals.tick(|_| "shell");
+        terminals.tick(Instant::now(), |_| "shell", |_| false);
         assert_eq!(titles(terminals.list()), [("名前".into(), false), (String::new(), false)]);
     }
 }

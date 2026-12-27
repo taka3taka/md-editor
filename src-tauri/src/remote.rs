@@ -4,6 +4,7 @@
 //! `remote-link` does the work. Here are the settings, the keychain, and the
 //! commands for the page with the settings.
 
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -55,6 +56,18 @@ fn terminals() -> &'static Arc<Terminals> {
     TERMINALS.get_or_init(Default::default)
 }
 
+/// The files that tell of questions, by terminal.
+fn asks() -> MutexGuard<'static, HashMap<u32, PathBuf>> {
+    static ASKS: OnceLock<Mutex<HashMap<u32, PathBuf>>> = OnceLock::new();
+    ASKS.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Before the agent starts, with where it will leave a file when it asks something.
+pub fn watch_questions(id: u32, file: PathBuf) {
+    let _ = std::fs::remove_file(&file);
+    asks().insert(id, file);
+}
+
 pub fn opened(id: u32, cols: u16, rows: u16, agent: Option<&AgentLaunch>, dir: Option<&Path>) {
     let kind = match agent.map(|launch| launch.kind) {
         None => "shell",
@@ -88,6 +101,9 @@ pub fn renamed(id: u32, name: String, project: String) {
 }
 
 pub fn closed(id: u32) {
+    if let Some(file) = asks().remove(&id) {
+        let _ = std::fs::remove_file(file);
+    }
     terminals().close(id);
 }
 
@@ -193,6 +209,10 @@ impl Editor for ThisEditor {
 
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), remote_link::Error> {
         Ok(terminal::write_if_read(id, bytes)?)
+    }
+
+    fn asked(&self, id: u32) -> bool {
+        asks().get(&id).is_some_and(|file| std::fs::remove_file(file).is_ok())
     }
 
     fn fit(&self, id: u32, size: Option<(u16, u16)>) {
@@ -372,7 +392,7 @@ mod tests {
     use super::{Device, Forbidden, Settings};
 
     fn phone(key: &str, may_type: bool) -> Device {
-        Device { name: String::new(), noise: key.into(), relay: String::new(), added: 0, may_type }
+        Device { name: String::new(), noise: key.into(), relay: String::new(), added: 0, may_type, push: None }
     }
 
     #[test]

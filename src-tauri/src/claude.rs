@@ -15,6 +15,8 @@ use portable_pty::CommandBuilder;
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession, add_dir_flags, is_uuid, split_args};
 
 const HOOK_FLAG: &str = "--cc-session-hook";
+/// The same, when Claude Code asks the user something.
+const ASK_FLAG: &str = "--cc-ask-hook";
 const ADD_DIRS_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
 
 fn build_args(launch: &AgentLaunch, session_id: &str, resume: bool, settings: Option<String>) -> Vec<String> {
@@ -173,19 +175,26 @@ fn current_session(launch: &AgentLaunch, state_dir: &Path) -> String {
         .unwrap_or_else(|| launch.session_id.clone())
 }
 
-/// Settings that make Claude Code report its current session id to `file`.
-fn hook_settings(file: &Path) -> Option<String> {
+/// Is there while a question of Claude Code was not noticed yet.
+pub fn ask_file(state_dir: &Path, uid: &str) -> PathBuf {
+    state_dir.join(format!("{uid}.asks"))
+}
+
+/// Settings that make Claude Code report its current session id to `file`, and
+/// touch `asks` when it asks something.
+fn hook_settings(file: &Path, asks: &Path) -> Option<String> {
     let exe = std::env::current_exe().ok()?;
-    Some(
-        serde_json::json!({
-            "hooks": { "SessionStart": [{ "hooks": [{
-                "type": "command",
-                "command": exe.to_string_lossy(),
-                "args": [HOOK_FLAG, file.to_string_lossy()],
-            }] }] }
-        })
-        .to_string(),
-    )
+    let hook = |flag: &str, file: &Path| {
+        serde_json::json!([{ "type": "command", "command": exe.to_string_lossy(), "args": [flag, file.to_string_lossy()] }])
+    };
+    let mut hooks = serde_json::json!({ "SessionStart": [{ "hooks": hook(HOOK_FLAG, file) }] });
+    // Only told to a phone, which only the Mac does
+    if cfg!(target_os = "macos") {
+        hooks["PermissionRequest"] = serde_json::json!([{ "hooks": hook(ASK_FLAG, asks) }]);
+        hooks["Notification"] = serde_json::json!([{ "matcher": "permission_prompt", "hooks": hook(ASK_FLAG, asks) }]);
+        hooks["PreToolUse"] = serde_json::json!([{ "matcher": "AskUserQuestion", "hooks": hook(ASK_FLAG, asks) }]);
+    }
+    Some(serde_json::json!({ "hooks": hooks }).to_string())
 }
 
 /// The command for one Claude Code terminal. `state_dir` holds the id files.
@@ -197,7 +206,7 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     let file = state_dir.join(&launch.uid);
     let current = current_session(launch, state_dir);
     let resume = config_dir().is_some_and(|config| has_transcript(&config, &current));
-    let mut command = agent::program("claude", build_args(launch, &current, resume, hook_settings(&file)))?;
+    let mut command = agent::program("claude", build_args(launch, &current, resume, hook_settings(&file, &ask_file(state_dir, &launch.uid))))?;
     // Markers of a surrounding Claude Code must not leak into the new one.
     for name in [
         "CLAUDECODE",
@@ -215,10 +224,18 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     Ok(command)
 }
 
-/// Run as the SessionStart hook when asked to; returns false for a normal start.
+/// Run as a hook when asked to; returns false for a normal start.
 pub fn run_session_hook() -> bool {
     let mut args = std::env::args_os().skip(1);
-    if args.next().is_none_or(|flag| flag != HOOK_FLAG) {
+    let flag = args.next();
+    if flag.as_ref().is_some_and(|flag| flag == ASK_FLAG) {
+        // Without any output, which could answer the question
+        if let Some(file) = args.next() {
+            let _ = std::fs::write(file, "");
+        }
+        return true;
+    }
+    if flag.is_none_or(|flag| flag != HOOK_FLAG) {
         return false;
     }
     let mut input = String::new();

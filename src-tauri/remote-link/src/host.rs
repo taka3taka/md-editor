@@ -17,13 +17,15 @@ use crate::input::{Input, Outcome, Typist};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
 use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
-use crate::relay::{self, FromRelay, ID_BYTES, Refusal, ToRelay};
+use crate::relay::{self, Alert, FromRelay, ID_BYTES, Refusal, ToRelay};
 use crate::tap::{Next, Terminals, Watch};
 
 pub const MAX_DEVICES: usize = 3;
 const PAIRING: Duration = Duration::from_secs(120);
 const PAIRING_FAILURES: u32 = 3;
 const HANDSHAKE: Duration = Duration::from_secs(10);
+/// A phone that shows the app says something every second.
+const PRESENT: Duration = Duration::from_secs(3);
 /// How often new output is sent.
 const FLUSH: Duration = Duration::from_millis(16);
 /// Bytes on the way to a phone, after which the rest waits here.
@@ -50,6 +52,9 @@ pub struct Device {
     /// Whether it may type, and not only look.
     #[serde(default)]
     pub may_type: bool,
+    /// Where its notifications go.
+    #[serde(default)]
+    pub push: Option<String>,
 }
 
 /// What has to be kept secret and safe from changes.
@@ -123,6 +128,8 @@ pub trait Editor: Send + Sync {
     fn foreground(&self, id: u32) -> &'static str;
     /// Must not wait for the program in the terminal; fails when it does not read.
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
+    /// An agent has asked something since the last time.
+    fn asked(&self, id: u32) -> bool;
     /// Gives a terminal the size of a phone, or its own again.
     fn fit(&self, id: u32, size: Option<(u16, u16)>);
     /// A phone has typed into this terminal.
@@ -156,7 +163,7 @@ pub struct Host {
     /// Phones whose removal could not be saved. They are not let in, and can be removed once more.
     unsaved: Mutex<Vec<Device>>,
     /// Held while saving, which may wait for the user. Taken before `safe`.
-    saving: Mutex<()>,
+    saving: Arc<Mutex<()>>,
     connection: Mutex<Connection>,
     online: Mutex<BTreeSet<String>>,
     /// Tells this start of the editor from others.
@@ -249,7 +256,7 @@ impl Host {
             safe: Arc::new(Mutex::new(safe)),
             pairing: Mutex::default(),
             unsaved: Mutex::default(),
-            saving: Mutex::default(),
+            saving: Arc::default(),
             connection: Mutex::new(Connection::Off),
             online: Mutex::default(),
             run: hex::encode(keys::random::<8>()?),
@@ -383,6 +390,29 @@ impl Host {
         lock(&self.safe).devices.iter().any(|device| device.may_type && Some(&device.relay) == relay)
     }
 
+    /// Where the notifications of a phone go. Kept with the phone, so that they go on after a restart.
+    fn set_push(&self, relay: Option<&String>, token: Option<String>) -> Result<(), Error> {
+        if token.as_ref().is_some_and(|token| !(64..=200).contains(&token.len()) || !token.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))) {
+            return Err("Not a token".into());
+        }
+        {
+            let mut safe = lock(&self.safe);
+            let Some(device) = safe.devices.iter_mut().find(|device| Some(&device.relay) == relay) else { return Ok(()) };
+            if device.push == token {
+                return Ok(());
+            }
+            device.push = token;
+        }
+        let (saving, safe, editor) = (self.saving.clone(), self.safe.clone(), self.editor.clone());
+        tokio::task::spawn_blocking(move || {
+            let _saving = lock(&saving);
+            let safe = lock(&safe).clone();
+            // It works until the next start in any case, and the phone tells it again
+            let _ = editor.save(&safe);
+        });
+        Ok(())
+    }
+
     fn set_typing(&self, key: &str, allow: bool) {
         // It may have been removed meanwhile
         if let Some(device) = lock(&self.safe).devices.iter_mut().find(|device| device.noise == key) {
@@ -486,6 +516,7 @@ enum Stage {
 struct Peer {
     stage: Stage,
     since: Instant,
+    heard: Instant,
     /// What the relay recognizes the phone by, once it was added.
     relay: Option<String>,
     /// The code with which it is being added.
@@ -570,7 +601,7 @@ impl Session<'_> {
                 };
                 let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
                 let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
-                self.peers.insert(id, Peer { stage, since: Instant::now(), relay: key, turn, watch: None, fit: None, list: None, typing: None, sent: 0, received: 0 });
+                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), relay: key, turn, watch: None, fit: None, list: None, typing: None, sent: 0, received: 0 });
             }
             FromRelay::Close { id } => self.forget(id),
             _ => return Err("Unexpected message of the relay".into()),
@@ -652,7 +683,7 @@ impl Session<'_> {
                 let FromPhone::Pair { name, relay_key } = serde_json::from_slice(&sealed.open(message)?)? else { return Err("Unexpected message".into()) };
                 keys::key(&relay_key)?;
                 let number = format!("{:04}", u32::from_be_bytes(keys::random()?) % 10_000);
-                let device = Device { name: clean_name(&name), noise, relay: relay_key, added: 0, may_type: false };
+                let device = Device { name: clean_name(&name), noise, relay: relay_key, added: 0, may_type: false, push: None };
                 {
                     let mut pairing = lock(&self.host.pairing);
                     let pairing = pairing.as_mut().filter(|pairing| pairing.asking.is_none() && Some(pairing.turn) == peer.turn).ok_or("Nobody is being added")?;
@@ -665,6 +696,7 @@ impl Session<'_> {
             }
             Stage::Asking(..) => return Err("Unexpected message".into()),
             Stage::Live(mut sealed) => {
+                peer.heard = Instant::now();
                 match serde_json::from_slice(&sealed.open(message)?)? {
                     FromPhone::Watch { id: terminal } => {
                         peer.fit = None;
@@ -682,6 +714,7 @@ impl Session<'_> {
                         }
                     }
                     FromPhone::Unfit => peer.fit = None,
+                    FromPhone::Notify { token } => self.host.set_push(peer.relay.as_ref(), token)?,
                     FromPhone::Type { run, sender, n, id: terminal, until, input } => {
                         let request = Request { run, sender, n, terminal, until, input };
                         self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
@@ -778,7 +811,8 @@ impl Session<'_> {
         if lock(&self.host.pairing).as_ref().is_some_and(|pairing| pairing.until < Instant::now()) {
             self.host.cancel_pairing();
         }
-        self.host.terminals.tick(|id| self.host.editor.foreground(id));
+        let alerts = self.host.terminals.tick(Instant::now(), |id| self.host.editor.foreground(id), |id| self.host.editor.asked(id));
+        self.notify(&alerts)?;
         for id in self.peers.keys().copied().collect::<Vec<_>>() {
             let peer = &self.peers[&id];
             match peer.stage {
@@ -786,6 +820,19 @@ impl Session<'_> {
                 Stage::Asking(..) => {}
                 _ if peer.since.elapsed() > HANDSHAKE => self.drop_peer(id)?,
                 _ => {}
+            }
+        }
+        Ok(())
+    }
+
+    /// Tells the phones that do not show the app. Several at once would only say the same.
+    fn notify(&self, alerts: &[Alert]) -> Result<(), Error> {
+        let Some(alert) = [Alert::Waiting, Alert::Stopped, Alert::Done].into_iter().find(|alert| alerts.contains(alert)) else { return Ok(()) };
+        let present = |relay: &String| self.peers.values().any(|peer| peer.relay.as_ref() == Some(relay) && peer.heard.elapsed() < PRESENT);
+        let devices = lock(&self.host.safe).devices.clone();
+        for device in devices.into_iter().filter(|device| !present(&device.relay)) {
+            if let Some(token) = device.push {
+                self.tell_relay(&ToRelay::Push { token, alert })?;
             }
         }
         Ok(())

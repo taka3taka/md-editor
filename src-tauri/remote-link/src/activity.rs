@@ -27,6 +27,10 @@ impl Meter {
         self.last_input = Some(now);
     }
 
+    pub fn last_input(&self) -> Option<Instant> {
+        self.last_input
+    }
+
     pub fn tick(&mut self, now: Instant) -> bool {
         let output = std::mem::take(&mut self.output);
         // Nothing can be told while the user types, so leave it as it was

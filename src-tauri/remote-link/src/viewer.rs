@@ -45,6 +45,8 @@ pub enum Command {
     Unwatch,
     /// Give the terminal that is being watched this size, or its own again.
     Fit(Option<(u32, u16, u16)>),
+    /// Where notifications go, or that none are wanted.
+    Notify(Option<String>),
     /// Type into the terminal that is being watched.
     Type(u32, Input, oneshot::Sender<Outcome>),
     /// The app was put away. What was typed is not done later.
@@ -225,12 +227,13 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
     let mut watching = None;
     let mut editor = String::new();
     let mut fit = None;
+    let mut notify = None;
     let mut typing = Typing::new();
     let mut wait = WAIT;
     loop {
         on(Event::State(State::Connecting));
         let mut was_live = false;
-        let error = match session(to, keys, commands, &mut watching, &mut editor, &mut fit, &mut typing, |event| {
+        let error = match session(to, keys, commands, &mut watching, &mut editor, &mut fit, &mut notify, &mut typing, |event| {
             was_live |= matches!(event, Event::State(State::Live));
             on(event);
         })
@@ -255,6 +258,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
                 Ok(Some(Command::Watch(id))) => watching = Some(id),
                 Ok(Some(Command::Unwatch)) => watching = None,
                 Ok(Some(Command::Fit(size))) => fit = size,
+                Ok(Some(Command::Notify(token))) => notify = Some(token),
                 Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
                 Ok(Some(Command::Away)) => typing.give_up_all(),
                 Ok(Some(Command::Wake)) => break,
@@ -272,6 +276,7 @@ async fn session(
     watching: &mut Option<u32>,
     editor: &mut String,
     fit: &mut Option<(u32, u16, u16)>,
+    notify: &mut Option<Option<String>>,
     typing: &mut Typing,
     mut on: impl FnMut(Event),
 ) -> Result<(), Error> {
@@ -319,6 +324,10 @@ async fn session(
                         say(&mut socket, &mut sealed, &size.map_or(FromPhone::Unfit, |(id, cols, rows)| FromPhone::Fit { id, cols, rows })).await?;
                     }
                 }
+                Some(Command::Notify(token)) => {
+                    *notify = Some(token.clone());
+                    if live { say(&mut socket, &mut sealed, &FromPhone::Notify { token }).await? }
+                }
                 Some(Command::Type(id, input, done)) => typing.add(id, input, done),
                 Some(Command::Away) => typing.give_up_all(),
                 Some(Command::Wake) => {
@@ -340,6 +349,7 @@ async fn session(
                         if !live {
                             live = true;
                             on(Event::State(State::Live));
+                            if let Some(token) = notify.clone() { say(&mut socket, &mut sealed, &FromPhone::Notify { token }).await? }
                             if let Some(id) = *watching {
                                 say(&mut socket, &mut sealed, &FromPhone::Watch { id }).await?;
                                 if let Some((id, cols, rows)) = fit.filter(|fit| fit.0 == id) {
