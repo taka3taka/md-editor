@@ -95,6 +95,16 @@ describe('terminalStore', () => {
     expect(shape('project')).toEqual([['Shop', [1, 2]], ['', [0]]]);
   });
 
+  it('keeps the bots in a group of their own, after the others', () => {
+    terminalStore.openBot({ id: 'mina', name: 'Mina', agent: 'claude', dir: '/bots/mina', chatSessionId: 'a' });
+    terminalStore.openBot({ id: 'nina', name: 'Nina', agent: 'claude', dir: '/bots/nina', chatSessionId: 'b' });
+    terminalStore.open('/dev/a');
+    for (const by of ['cwd', 'addDirs', 'project'] as const) {
+      const groups = groupTabs(terminalStore.get().tabs, by);
+      expect(groups.map(({ bots, items }) => [bots, items.map(({ index }) => index)])).toEqual([[false, [2]], [true, [0, 1]]]);
+    }
+  });
+
   it('groups by the start folder until another grouping is chosen', () => {
     expect(initialState().groupBy).toBe('cwd');
     for (const by of GROUPINGS) {

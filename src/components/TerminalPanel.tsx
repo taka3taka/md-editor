@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -41,7 +41,8 @@ const tabName = (tab: TerminalTab, shellName: string, title?: string) =>
 /** The name of a terminal and what else tells it apart, without repeating the heading of its group. */
 const rowTexts = (tab: TerminalTab, shellName: string, title: string | undefined, groupBy: TerminalGrouping) => {
   const kind = kindName(tab, shellName);
-  const folder = groupBy === 'cwd' ? undefined : folderName(tab.cwd);
+  // The folder of a bot only repeats which bot it is
+  const folder = groupBy === 'cwd' || tab.agent?.bot ? undefined : folderName(tab.cwd);
   const name = tab.agent?.name || title || folder || kind;
   return { name, details: [kind, folder, tab.agent?.model].filter((text) => text && text !== name).join(' · ') };
 };
@@ -93,7 +94,7 @@ const GroupSection: React.FC<{
 }> = ({ group, label, folded, active, busy, groupBy, children }) => {
   const colors = useColors();
   const { t } = useTranslation();
-  const GroupIcon = groupBy === 'project' ? LabelOutlined : FolderOutlined;
+  const GroupIcon = group.bots ? SmartToyOutlined : groupBy === 'project' ? LabelOutlined : FolderOutlined;
   return (
     <Box role="presentation" sx={{ '& + &': { borderTop: `1px solid ${colors.line}` }, pb: folded ? 0 : 0.5 }}>
       <Box
@@ -466,7 +467,7 @@ const TerminalPanel: React.FC<{
             <GroupSection
               key={group.id}
               group={group}
-              label={group.label || t(`terminal.${groupingKey('ungrouped', groupBy)}`)}
+              label={group.bots ? t('bots.title') : group.label || t(`terminal.${groupingKey('ungrouped', groupBy)}`)}
               folded={folded.includes(group.id)}
               active={group.items.some(({ tab }) => tab.key === activeKey)}
               busy={group.items.some(({ tab }) => activity[tab.key]?.busy)}
