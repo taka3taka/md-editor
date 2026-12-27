@@ -29,7 +29,15 @@ pub enum FromPhone {
     Unwatch,
     /// Type into the terminal that is being watched. `sender` and `n` tell whether
     /// it was already done, when it is sent again after the connection was lost.
-    Type { run: String, sender: String, n: u64, id: u32, input: Input },
+    Type {
+        run: String,
+        sender: String,
+        n: u64,
+        id: u32,
+        /// Not to be done later than this, by the clock of the Mac in `Pong`.
+        until: u64,
+        input: Input,
+    },
     /// Sent every second. `received` counts the bytes of `Screen` and `Output`
     /// so far; the Mac waits when too much of what it sent has not arrived.
     Ping { at: u64, received: u64 },
@@ -52,7 +60,12 @@ pub enum FromMac {
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
     Gone { id: u32 },
-    Pong { at: u64 },
+    /// `now` is the clock of the Mac, in milliseconds since 1970.
+    Pong {
+        at: u64,
+        #[serde(default)]
+        now: u64,
+    },
 }
 
 const JSON: u8 = 0;

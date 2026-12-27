@@ -140,7 +140,7 @@ const RemoteTab: React.FC = () => {
                 <Box sx={{ flex: 1, minWidth: 0 }}>
                   <Typography noWrap>{device.name}</Typography>
                   <Typography variant="body2" color={device.unsaved ? 'error' : 'text.secondary'}>
-                    {device.unsaved ? t('settings.remote.unsaved') : device.online ? t('settings.remote.online') : t('settings.remote.added', { date: new Date(device.added).toLocaleDateString(i18n.language) })}
+                    {device.unsaved ? t('settings.remote.unsaved') : device.online ? t('settings.remote.online') : t('settings.remote.added', { date: new Date(device.added).toLocaleString(i18n.language, { dateStyle: 'medium', timeStyle: 'short' }) })}
                   </Typography>
                 </Box>
                 {!device.unsaved && (

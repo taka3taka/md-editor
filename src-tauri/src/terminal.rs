@@ -7,8 +7,8 @@
 use std::collections::HashMap;
 use std::io::{Read, Write};
 use std::path::PathBuf;
-use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
+use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::thread;
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
@@ -19,12 +19,43 @@ use crate::agent::{self, AgentKind, AgentLaunch, SavedSession};
 use crate::remote;
 
 struct Session {
-    writer: Box<dyn Write + Send>,
+    keyboard: Keyboard,
     master: Box<dyn MasterPty + Send>,
     killer: Box<dyn ChildKiller + Send + Sync>,
     /// The shell or agent the terminal was opened with.
     #[cfg_attr(windows, allow(dead_code))]
     pid: Option<u32>,
+}
+
+/// Writes on a thread of its own: when the program in the terminal does not
+/// read, writing waits, and must not hold up the other terminals.
+struct Keyboard {
+    queue: mpsc::Sender<Vec<u8>>,
+    /// Pieces that were not written yet.
+    waiting: Arc<AtomicUsize>,
+}
+
+impl Keyboard {
+    fn new(mut writer: Box<dyn Write + Send>) -> Self {
+        let (queue, pieces) = mpsc::channel::<Vec<u8>>();
+        let waiting = Arc::new(AtomicUsize::new(0));
+        let left = waiting.clone();
+        thread::spawn(move || {
+            // Ends with the session, which also closes the terminal
+            for piece in pieces {
+                if writer.write_all(&piece).and_then(|()| writer.flush()).is_err() {
+                    break;
+                }
+                left.fetch_sub(1, Ordering::SeqCst);
+            }
+        });
+        Self { queue, waiting }
+    }
+
+    fn write(&self, data: &[u8]) -> Result<(), String> {
+        self.waiting.fetch_add(1, Ordering::SeqCst);
+        self.queue.send(data.to_vec()).map_err(|e| e.to_string())
+    }
 }
 
 static NEXT_ID: AtomicU32 = AtomicU32::new(1);
@@ -119,7 +150,7 @@ pub async fn terminal_open(
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     sessions().lock().map_err(|e| fail(&e))?.insert(
         id,
-        Session { writer, master: pair.master, killer: child.clone_killer(), pid: child.process_id() },
+        Session { keyboard: Keyboard::new(writer), master: pair.master, killer: child.clone_killer(), pid: child.process_id() },
     );
 
     remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
@@ -153,12 +184,23 @@ pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
     write(id, data.as_bytes())
 }
 
-pub fn write(id: u32, data: &[u8]) -> Result<(), String> {
+fn write(id: u32, data: &[u8]) -> Result<(), String> {
     remote::input(id);
-    let mut map = sessions().lock().map_err(|e| e.to_string())?;
-    let session = map.get_mut(&id).ok_or("Terminal is closed")?;
-    session.writer.write_all(data).map_err(|e| e.to_string())?;
-    session.writer.flush().map_err(|e| e.to_string())
+    let map = sessions().lock().map_err(|e| e.to_string())?;
+    map.get(&id).ok_or("Terminal is closed")?.keyboard.write(data)
+}
+
+/// The same for a phone, whose user cannot see that the program does not read:
+/// it must not get what was typed long ago when it goes on.
+#[cfg(target_os = "macos")]
+pub fn write_if_read(id: u32, data: &[u8]) -> Result<(), String> {
+    remote::input(id);
+    let map = sessions().lock().map_err(|e| e.to_string())?;
+    let keyboard = &map.get(&id).ok_or("Terminal is closed")?.keyboard;
+    if keyboard.waiting.load(Ordering::SeqCst) > 0 {
+        return Err("The program does not read".into());
+    }
+    keyboard.write(data)
 }
 
 #[tauri::command]
@@ -225,6 +267,43 @@ pub async fn terminal_close(id: u32) -> Result<(), String> {
 mod tests {
     use super::*;
     use std::time::{Duration, Instant};
+
+    #[test]
+    #[cfg(target_os = "macos")]
+    fn a_program_that_does_not_read_holds_up_nothing_else() {
+        let start = |id: u32, script: &str| {
+            let pair = native_pty_system().openpty(size(80, 24)).unwrap();
+            let mut command = CommandBuilder::new("/bin/sh");
+            command.args(["-c", script]);
+            let child = pair.slave.spawn_command(command).unwrap();
+            let keyboard = Keyboard::new(pair.master.take_writer().unwrap());
+            let mut reader = pair.master.try_clone_reader().unwrap();
+            sessions().lock().unwrap().insert(id, Session { keyboard, master: pair.master, killer: child.clone_killer(), pid: child.process_id() });
+            let (told, output) = mpsc::channel();
+            thread::spawn(move || {
+                let mut buffer = [0u8; 1024];
+                while let Ok(n @ 1..) = reader.read(&mut buffer) {
+                    let _ = told.send(String::from_utf8_lossy(&buffer[..n]).into_owned());
+                }
+            });
+            output
+        };
+        // The numbers of real ones start at 1
+        let (stuck, other) = (900_001, 900_002);
+        let ready = start(stuck, "stty raw -echo; echo ready; sleep 60");
+        assert!(ready.recv_timeout(Duration::from_secs(5)).unwrap().contains("ready"));
+        let echo = start(other, "cat");
+        write(stuck, &[b'x'; 100_000]).unwrap();
+        thread::sleep(Duration::from_millis(200));
+        assert!(write_if_read(stuck, b"later").is_err());
+        let begin = Instant::now();
+        write_if_read(other, b"hello\n").unwrap();
+        assert!(echo.recv_timeout(Duration::from_secs(2)).unwrap().contains("hello"));
+        assert!(foreground_of(stuck).is_ok());
+        tauri::async_runtime::block_on(terminal_close(stuck)).unwrap();
+        tauri::async_runtime::block_on(terminal_close(other)).unwrap();
+        assert!(begin.elapsed() < Duration::from_secs(3));
+    }
 
     #[test]
     fn tells_a_running_command_from_the_shell_and_from_programs_operated_with_keys() {

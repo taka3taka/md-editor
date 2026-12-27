@@ -20,14 +20,20 @@ pub enum Key {
     /// Ctrl+C
     Interrupt,
     Digit(u8),
+    /// The letters `y` and `n`.
+    Yes,
+    No,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum Input {
-    /// Followed by Enter.
-    Text { text: String },
-    /// `seen` counts the bytes of content that the phone had on its screen.
+    /// Followed by Enter. `seen` counts the bytes of content that the phone had on its screen.
+    Text {
+        text: String,
+        #[serde(default)]
+        seen: Option<u64>,
+    },
     Key { key: Key, seen: Option<u64> },
 }
 
@@ -44,6 +50,10 @@ pub enum Outcome {
     /// Empty, too long, or several lines for a program that would run each of them.
     Unsuitable,
     Closed,
+    /// The program does not read what was typed before.
+    Stuck,
+    /// It arrived too late.
+    Late,
     /// It never left the phone.
     NotSent,
     /// It may have arrived or not.
@@ -53,7 +63,15 @@ pub enum Outcome {
 impl Key {
     /// These can agree to something, so they must be meant for what is on the screen.
     pub fn confirms(self) -> bool {
-        matches!(self, Self::Enter | Self::BackTab | Self::Digit(_))
+        matches!(self, Self::Enter | Self::BackTab | Self::Digit(_) | Self::Yes | Self::No)
+    }
+}
+
+impl Input {
+    pub fn seen_mut(&mut self) -> &mut Option<u64> {
+        match self {
+            Self::Text { seen, .. } | Self::Key { seen, .. } => seen,
+        }
     }
 }
 

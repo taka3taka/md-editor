@@ -1,8 +1,8 @@
-use std::time::{Duration, Instant};
+use std::time::{Duration, SystemTime};
 
 use super::{Input, Key, Outcome};
 use crate::Error;
-use crate::tap::Terminals;
+use crate::tap::{Look, Terminals};
 
 /// Bytes of text at once.
 pub const MAX_TEXT: usize = 8 * 1024;
@@ -13,6 +13,12 @@ const LOOK: Duration = Duration::from_millis(40);
 const SETTLE: Duration = Duration::from_millis(120);
 /// Characters of the end of the text that are looked for on the screen.
 const MARK: usize = 10;
+/// Text up to this many characters can be the answer to a question, or part of one.
+const SHORT: usize = 4;
+/// Text from this many characters on may be shown as a paste only.
+const LONG: usize = 200;
+/// All of it has to be done this long after it was accepted, also when the Mac slept.
+const WHOLE: Duration = Duration::from_secs(6);
 
 impl Key {
     fn bytes(self, application_cursor: bool) -> Option<Vec<u8>> {
@@ -29,6 +35,8 @@ impl Key {
             Self::Interrupt => b"\x03".to_vec(),
             Self::Digit(digit @ 0..=9) => vec![b'0' + digit],
             Self::Digit(_) => return None,
+            Self::Yes => b"y".to_vec(),
+            Self::No => b"n".to_vec(),
         })
     }
 }
@@ -39,20 +47,38 @@ fn clean(text: &str) -> String {
     text.chars().filter(|c| *c == '\n' || !c.is_control()).collect::<String>().trim_end().to_string()
 }
 
+fn squeeze(text: &str) -> String {
+    text.chars().filter(|c| !c.is_whitespace() && !('\u{2500}'..='\u{257f}').contains(c)).collect()
+}
+
 /// How often the text ends a line of the screen, or is shown as a paste.
-fn times_shown(screen: &str, text: &str) -> usize {
-    let squeeze = |s: &str| s.chars().filter(|c| !c.is_whitespace() && !('\u{2500}'..='\u{257f}').contains(c)).collect::<String>();
+/// In an `editor` a short text has to follow a prompt, unlike in the choices of a question.
+fn times_shown(screen: &str, text: &str, editor: bool) -> usize {
+    let short = editor && text.chars().count() <= SHORT;
+    let may_be_paste = text.contains('\n') || text.chars().count() >= LONG;
     let text = squeeze(text);
     let skip = text.chars().count().saturating_sub(MARK);
     let mark: String = text.chars().skip(skip).collect();
     // Long text goes on in the next line, so all lines are kept together
     let mut so_far = String::new();
-    let mut times = screen.matches("[Pasted").count();
+    let mut times = 0;
     for line in screen.lines().map(squeeze).filter(|line| !line.is_empty()) {
         so_far += &line;
-        times += usize::from(so_far.ends_with(&mark));
+        let paste = || line.strip_prefix(['❯', '›', '>']).map(str::to_lowercase).is_some_and(|line| line.starts_with("[pastedtext") || line.starts_with("[pastedcontent"));
+        let shown = if short { line.strip_suffix(&mark).is_some_and(is_prompt) } else { so_far.ends_with(&mark) };
+        times += usize::from(shown || (may_be_paste && paste()));
     }
     times
+}
+
+/// Not the start of a choice, such as `3.`
+fn is_prompt(before: &str) -> bool {
+    let mut end = before.chars().rev();
+    match end.next() {
+        None => false,
+        Some('.' | ')' | ':') => !end.next().is_some_and(|c| c.is_ascii_alphanumeric()),
+        Some(_) => true,
+    }
 }
 
 pub struct Typist<'a> {
@@ -60,46 +86,69 @@ pub struct Typist<'a> {
     pub write: &'a dyn Fn(u32, &[u8]) -> Result<(), Error>,
     /// Asked before everything that is written.
     pub may: &'a dyn Fn() -> bool,
+    /// The version of the screen that the phone answers to, when it was the latest.
+    pub answers: Option<u64>,
 }
 
 impl Typist<'_> {
-    fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Outcome> {
+    fn look(&self, id: u32) -> Result<Look, Outcome> {
+        self.terminals.look(id).ok_or(Outcome::Closed)
+    }
+
+    fn write(&self, id: u32, bytes: &[u8], until: SystemTime) -> Result<(), Outcome> {
         if !(self.may)() {
             return Err(Outcome::Refused);
         }
-        (self.write)(id, bytes).map_err(|_| Outcome::Closed)
+        if SystemTime::now() > until {
+            return Err(Outcome::Late);
+        }
+        (self.write)(id, bytes).map_err(|_| Outcome::Stuck)
     }
 
     /// Takes a moment, because it waits for the program.
-    pub fn perform(&self, id: u32, input: &Input) -> Outcome {
-        self.try_perform(id, input).err().unwrap_or(Outcome::Done)
+    pub fn perform(&self, id: u32, input: &Input, until: SystemTime) -> Outcome {
+        self.try_perform(id, input, until).err().unwrap_or(Outcome::Done)
     }
 
-    fn try_perform(&self, id: u32, input: &Input) -> Result<(), Outcome> {
-        let before = self.terminals.look(id).ok_or(Outcome::Closed)?;
+    fn try_perform(&self, id: u32, input: &Input, until: SystemTime) -> Result<(), Outcome> {
+        let before = self.look(id)?;
+        let is_answered = self.answers == Some(before.version);
         let text = match input {
-            Input::Key { key, .. } => return self.write(id, &key.bytes(before.application_cursor).ok_or(Outcome::Unsuitable)?),
-            Input::Text { text } => clean(text),
+            Input::Key { key, .. } => {
+                if key.confirms() && !is_answered {
+                    return Err(Outcome::Changed);
+                }
+                return self.write(id, &key.bytes(before.application_cursor).ok_or(Outcome::Unsuitable)?, until);
+            }
+            Input::Text { text, .. } => clean(text),
         };
         if text.trim().is_empty() || text.len() > MAX_TEXT || (text.contains('\n') && !before.bracketed_paste) {
             return Err(Outcome::Unsuitable);
         }
+        // Could be the answer to a question, even before Enter
+        let is_answer = !before.bracketed_paste || text.trim().chars().count() <= SHORT || text.trim().chars().all(|c| c.is_ascii_digit());
+        if is_answer && !is_answered {
+            return Err(Outcome::Changed);
+        }
         let paste = if before.bracketed_paste { format!("\x1b[200~{text}\x1b[201~") } else { text.clone() };
-        let times = times_shown(&before.text, &text);
-        self.write(id, paste.as_bytes())?;
+        let editor = before.bracketed_paste;
+        let times = times_shown(&before.text, &text, editor);
+        let until = until.min(SystemTime::now() + WHOLE);
+        self.write(id, paste.as_bytes(), until)?;
         // A question may have come up in the meantime, which Enter would agree to
-        let until = Instant::now() + SHOWN;
-        while times_shown(&self.terminals.look(id).ok_or(Outcome::Closed)?.text, &text) <= times {
-            if Instant::now() > until {
+        let shown_until = SystemTime::now() + SHOWN;
+        let is_shown = || Ok::<_, Outcome>(times_shown(&self.look(id)?.text, &text, editor) > times);
+        while !is_shown()? {
+            if SystemTime::now() > shown_until {
                 return Err(Outcome::NotShown);
             }
             std::thread::sleep(LOOK);
         }
         std::thread::sleep(SETTLE);
-        if times_shown(&self.terminals.look(id).ok_or(Outcome::Closed)?.text, &text) <= times {
+        if !is_shown()? {
             return Err(Outcome::NotShown);
         }
-        self.write(id, b"\r")
+        self.write(id, b"\r", until).map_err(|outcome| if outcome == Outcome::Late { Outcome::NotShown } else { outcome })
     }
 }
 
@@ -121,12 +170,12 @@ mod tests {
             written.lock().unwrap().push(text);
             Ok(())
         };
-        let outcome = Typist { terminals: &terminals, write: &write, may: &|| may(written.lock().unwrap().len()) }.perform(1, &input);
+        let outcome = Typist { terminals: &terminals, write: &write, may: &|| may(written.lock().unwrap().len()), answers: terminals.look(1).map(|look| look.version) }.perform(1, &input, SystemTime::now() + WHOLE);
         (outcome, written.into_inner().unwrap())
     }
 
     fn text(text: &str) -> Input {
-        Input::Text { text: text.into() }
+        Input::Text { text: text.into(), seen: None }
     }
 
     fn plain(text: &str) -> String {
@@ -142,10 +191,42 @@ mod tests {
     }
 
     #[test]
+    fn does_not_take_a_question_for_the_text() {
+        let question = |_: &str| "\r\n❯ 1. Yes\r\n  2. Always\r\n  3. No\r\n  No\r\nrun [Pasted text #1]\r\n".to_string();
+        for answer in ["No", "Yes", "1", "続けて", &"長".repeat(LONG), "a\nb"] {
+            assert_eq!(typed("\x1b[?2004h❯ ", text(answer), question, |_| true).0, Outcome::NotShown, "{answer}");
+        }
+        for answer in ["No", "1", "はい"] {
+            assert_eq!(typed("\x1b[?2004h❯ ", text(answer), plain, |_| true).0, Outcome::Done, "{answer}");
+        }
+    }
+
+    #[test]
+    fn answers_only_what_was_on_the_screen() {
+        let terminals = Terminals::default();
+        terminals.open(1, 30, 8, Label::default());
+        let perform = |input: Input, answers, late: bool| {
+            let until = if late { SystemTime::UNIX_EPOCH } else { SystemTime::now() + WHOLE };
+            Typist { terminals: &terminals, write: &|_, _| Ok(()), may: &|| true, answers }.perform(1, &input, until)
+        };
+        let version = terminals.look(1).map(|look| look.version);
+        assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, false), Outcome::Done);
+        assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, true), Outcome::Late);
+        terminals.output(1, b"another question [y/N] ");
+        assert_eq!(perform(Input::Key { key: Key::Yes, seen: None }, version, false), Outcome::Changed);
+        // Without a paste mode any text is an answer, and otherwise short text and numbers
+        assert_eq!(perform(text("yes please"), version, false), Outcome::Changed);
+        terminals.output(1, b"\x1b[?2004h");
+        assert_eq!(perform(text("12345678"), version, false), Outcome::Changed);
+        assert_eq!(perform(text("y"), None, false), Outcome::Changed);
+        assert_eq!(perform(text("yes please"), None, false), Outcome::NotShown);
+    }
+
+    #[test]
     fn finds_long_text_and_pastes() {
         let long = "とても長い文章を一度に送ると、次の行に続いて表示されます。それでも見つかります";
         assert_eq!(typed("\x1b[?2004h> ", text(long), plain, |_| true).0, Outcome::Done);
-        assert_eq!(typed("\x1b[?2004h> ", text("a\nb"), |_| "[Pasted text #1 +1 lines]".into(), |_| true).1[0], "\x1b[200~a\nb\x1b[201~");
+        assert_eq!(typed("\x1b[?2004h> ", text("a\nb"), |_| "[Pasted text #1 +1 lines]".into(), |_| true), (Outcome::Done, vec!["\x1b[200~a\nb\x1b[201~".into(), "\r".into()]));
     }
 
     #[test]

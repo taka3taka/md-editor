@@ -1,7 +1,7 @@
 [package]
 name = "remote-link"
 version = "0.1.0"
-description = "Shows the terminals of MD Editor on a phone, encrypted end to end, through a relay"
+description = "Shows the terminals of MD-E on a phone, encrypted end to end, through a relay"
 edition = "2024"
 
 # On its own, so that the phone app can use it without the editor

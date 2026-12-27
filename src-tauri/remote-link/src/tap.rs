@@ -40,6 +40,8 @@ struct Tap {
     label: Label,
     meter: Meter,
     busy: bool,
+    /// Counts what could have changed the screen.
+    version: u64,
     viewers: Vec<Weak<Mutex<Pending>>>,
 }
 
@@ -94,7 +96,7 @@ impl Terminals {
 
     pub fn open(&self, id: u32, cols: u16, rows: u16, label: Label) {
         let parser = vt100::Parser::new_with_callbacks(at_least_one(rows), at_least_one(cols), 0, Title::default());
-        let tap = Tap { parser: Some(parser), boundary: Boundary::default(), label, meter: Meter::default(), busy: false, viewers: Vec::new() };
+        let tap = Tap { parser: Some(parser), boundary: Boundary::default(), label, meter: Meter::default(), busy: false, version: 0, viewers: Vec::new() };
         lock(&self.0).insert(id, Arc::new(Mutex::new(tap)));
     }
 
@@ -107,6 +109,7 @@ impl Terminals {
         let Some(tap) = self.get(id) else { return };
         let mut tap = lock(&tap);
         tap.with_parser(|parser| parser.process(data));
+        tap.version += 1;
         tap.boundary.feed(data);
         tap.meter.on_output();
         tap.each_viewer(|pending| {
@@ -131,6 +134,7 @@ impl Terminals {
     pub fn resize(&self, id: u32, cols: u16, rows: u16) {
         let Some(tap) = self.get(id) else { return };
         let mut tap = lock(&tap);
+        tap.version += 1;
         tap.meter.on_input(Instant::now());
         tap.with_parser(|parser| parser.set_size(at_least_one(rows), at_least_one(cols)));
         tap.each_viewer(|pending| {
@@ -177,9 +181,11 @@ impl Terminals {
     /// What is on the screen now, for typing.
     pub fn look(&self, id: u32) -> Option<Look> {
         let tap = self.get(id)?;
-        lock(&tap).with_parser(|parser| {
+        let mut tap = lock(&tap);
+        let version = tap.version;
+        tap.with_parser(|parser| {
             let screen = parser.screen();
-            Look { text: screen.contents(), bracketed_paste: screen.bracketed_paste(), application_cursor: screen.application_cursor() }
+            Look { version, text: screen.contents(), bracketed_paste: screen.bracketed_paste(), application_cursor: screen.application_cursor() }
         })
     }
 
@@ -193,6 +199,7 @@ impl Terminals {
 }
 
 pub struct Look {
+    pub version: u64,
     pub text: String,
     pub bracketed_paste: bool,
     pub application_cursor: bool,
@@ -205,10 +212,11 @@ pub struct Watch {
 }
 
 impl Watch {
-    /// Everything was taken, so the phone was sent what is on the screen now.
-    pub fn is_current(&self) -> bool {
+    /// The version of the screen, when everything was taken for the phone.
+    pub fn current(&self) -> Option<u64> {
+        let tap = lock(&self.tap);
         let pending = lock(&self.pending);
-        !pending.fresh && !pending.closed && pending.output.is_empty()
+        (!pending.fresh && !pending.closed && pending.output.is_empty()).then_some(tap.version)
     }
 
     /// Takes what there is to be sent.

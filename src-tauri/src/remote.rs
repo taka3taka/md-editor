@@ -190,7 +190,7 @@ impl Editor for ThisEditor {
     }
 
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), remote_link::Error> {
-        Ok(terminal::write(id, bytes)?)
+        Ok(terminal::write_if_read(id, bytes)?)
     }
 
     fn typed(&self, id: u32) {

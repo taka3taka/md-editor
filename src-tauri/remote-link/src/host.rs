@@ -1,7 +1,7 @@
 //! The side of the Mac: lets in the phones that were added, and shows them the terminals.
 
 use std::collections::{BTreeSet, HashMap};
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -121,6 +121,7 @@ pub enum Forbidden {
 pub trait Editor: Send + Sync {
     /// What has the keyboard of a shell.
     fn foreground(&self, id: u32) -> &'static str;
+    /// Must not wait for the program in the terminal; fails when it does not read.
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
     /// A phone has typed into this terminal.
     fn typed(&self, id: u32);
@@ -165,6 +166,8 @@ pub struct Host {
     typing: Arc<Mutex<()>>,
     /// Typing that has begun does not go on after this was turned off.
     on: Arc<AtomicBool>,
+    /// Counts how often typing was forbidden, so that the latest answer of the user counts.
+    denials: AtomicU64,
     editor: Arc<dyn Editor>,
 }
 
@@ -178,6 +181,10 @@ impl Drop for TurnOff {
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+fn now() -> u64 {
+    SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64)
 }
 
 /// Shown in a question to the user, so it must not look like anything else.
@@ -210,6 +217,7 @@ impl Host {
             typed: Arc::default(),
             typing: Arc::default(),
             on: Arc::default(),
+            denials: AtomicU64::new(0),
             editor,
         })
     }
@@ -289,10 +297,12 @@ impl Host {
         let mut noted = Ok(());
         if !allow {
             // At once: saving may wait for the user, and may fail
+            self.denials.fetch_add(1, Ordering::SeqCst);
             self.set_typing(key, false);
             self.update();
             noted = self.editor.forbid(key, Forbidden::Typing);
         }
+        let denials = self.denials.load(Ordering::SeqCst);
         let saving = lock(&self.saving);
         let mut safe = lock(&self.safe).clone();
         let device = safe.devices.iter_mut().find(|device| device.noise == key).ok_or("This phone was removed")?;
@@ -300,8 +310,19 @@ impl Host {
         let mut saved = self.editor.save(&safe);
         if allow {
             saved = saved.and_then(|()| self.editor.permit_typing(key));
-            if saved.is_ok() {
-                self.set_typing(key, true);
+            let mut devices = lock(&self.safe);
+            if saved.is_ok() && self.denials.load(Ordering::SeqCst) != denials {
+                saved = Err("Typing was forbidden meanwhile".into());
+            }
+            match devices.devices.iter_mut().find(|device| device.noise == key) {
+                Some(device) if saved.is_ok() => device.may_type = true,
+                _ => {
+                    let before = devices.clone();
+                    drop(devices);
+                    // Not allowed after all, so it must not be after a restart either
+                    let _ = self.editor.forbid(key, Forbidden::Typing);
+                    let _ = self.editor.save(&before);
+                }
             }
         }
         drop(saving);
@@ -432,6 +453,7 @@ struct Request {
     sender: String,
     n: u64,
     terminal: u32,
+    until: u64,
     input: Input,
 }
 
@@ -513,6 +535,7 @@ impl Session<'_> {
                 let was_unproven = matches!(peer.stage, Stage::Live(_)) && peer.list.is_none();
                 self.peers.insert(id, peer);
                 if was_unproven {
+                    self.drop_older(id)?;
                     self.publish_online();
                     self.send_list(id)?;
                 }
@@ -527,6 +550,14 @@ impl Session<'_> {
                 self.tell_relay(&ToRelay::Drop { id })
             }
         }
+    }
+
+    /// A phone has one connection. The relay is not relied on to close the ones
+    /// before, over which it could pass on something it has held back.
+    fn drop_older(&mut self, id: u32) -> Result<(), Error> {
+        let Some(relay) = self.peers.get(&id).and_then(|peer| peer.relay.clone()) else { return Ok(()) };
+        let older: Vec<u32> = self.peers.iter().filter(|(other, peer)| **other != id && peer.relay.as_ref() == Some(&relay)).map(|(other, _)| *other).collect();
+        older.into_iter().try_for_each(|other| self.drop_peer(other))
     }
 
     fn count_failure(&mut self) {
@@ -588,8 +619,8 @@ impl Session<'_> {
                         }
                     }
                     FromPhone::Unwatch => peer.watch = None,
-                    FromPhone::Type { run, sender, n, id: terminal, input } => {
-                        let request = Request { run, sender, n, terminal, input };
+                    FromPhone::Type { run, sender, n, id: terminal, until, input } => {
+                        let request = Request { run, sender, n, terminal, until, input };
                         self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
                         peer.typing = Some(n);
                     }
@@ -598,7 +629,7 @@ impl Session<'_> {
                             return Err("Received more than was sent".into());
                         }
                         peer.received = received;
-                        self.say(id, &mut sealed, FromMac::Pong { at })?;
+                        self.say(id, &mut sealed, FromMac::Pong { at, now: now() })?;
                     }
                     FromPhone::Hello | FromPhone::Pair { .. } => return Err("Unexpected message".into()),
                 }
@@ -611,7 +642,8 @@ impl Session<'_> {
     /// Begins with the input, unless it was already begun over an earlier connection.
     fn start_typing(&self, relay: Option<&String>, watch: Option<&Watch>, sent: u64, request: Request) -> Result<(), Error> {
         let relay = relay.ok_or("Not added")?.clone();
-        let Request { run, sender, n, terminal, input } = request;
+        let Request { run, sender, n, terminal, until, mut input } = request;
+        let until = SystemTime::UNIX_EPOCH + Duration::from_millis(until);
         let mut typed = lock(&self.host.typed);
         if let Some(last) = typed.get(&relay).filter(|last| last.sender == sender) {
             if n == last.n {
@@ -627,12 +659,16 @@ impl Session<'_> {
             move || on.load(Ordering::SeqCst) && lock(&safe).devices.iter().any(|device| device.relay == relay && device.may_type)
         };
         let watch = watch.filter(|watch| watch.id == terminal);
-        let refusal = match (&input, watch) {
+        // What the phone has seen is still all there is. Checked again before it is written
+        let seen = *input.seen_mut();
+        let answers = watch.filter(|_| seen == Some(sent)).and_then(Watch::current);
+        let refusal = match watch {
             _ if !may() => Some(Outcome::Refused),
             // The numbers of an editor that was started again mean other terminals
             _ if run != self.host.run => Some(Outcome::Closed),
-            (_, None) => Some(Outcome::Changed),
-            (Input::Key { key, seen }, Some(watch)) if key.confirms() && !(*seen == Some(sent) && watch.is_current()) => Some(Outcome::Changed),
+            None => Some(Outcome::Changed),
+            // The phone has given up on it, and its user may not expect it any more
+            _ if SystemTime::now() > until => Some(Outcome::Late),
             _ => None,
         };
         typed.insert(relay.clone(), Typed { sender: sender.clone(), n, outcome: refusal });
@@ -646,7 +682,7 @@ impl Session<'_> {
             let outcome = {
                 let _typing = lock(&typing);
                 editor.typed(terminal);
-                Typist { terminals: &terminals, write: &|id, bytes| editor.write(id, bytes), may: &may }.perform(terminal, &input)
+                Typist { terminals: &terminals, write: &|id, bytes| editor.write(id, bytes), may: &may, answers }.perform(terminal, &input, until)
             };
             if let Some(typed) = lock(&results).get_mut(&relay).filter(|typed| typed.sender == sender && typed.n == n) {
                 typed.outcome = Some(outcome);
@@ -779,7 +815,7 @@ impl Session<'_> {
         *lock(&self.host.pairing) = None;
         let Some(Peer { stage: Stage::Asking(mut sealed, mut device), .. }) = self.peers.remove(&id) else { return Ok(()) };
         if allow {
-            device.added = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64);
+            device.added = now();
             let _saving = lock(&self.host.saving);
             let mut safe = lock(&self.host.safe);
             let mut changed = safe.clone();

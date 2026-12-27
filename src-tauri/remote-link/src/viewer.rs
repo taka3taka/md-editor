@@ -1,7 +1,7 @@
 //! The side of the phone.
 
 use std::collections::VecDeque;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
@@ -45,8 +45,35 @@ pub enum Command {
     Unwatch,
     /// Type into the terminal that is being watched.
     Type(u32, Input, oneshot::Sender<Outcome>),
+    /// The app was put away. What was typed is not done later.
+    Away,
     /// The app is on screen again.
     Wake,
+}
+
+impl Job {
+    /// The time in which it may still be done.
+    fn left(&self) -> Option<Duration> {
+        match self.since.elapsed() {
+            Ok(age) => STALE.checked_sub(age).filter(|left| !left.is_zero()),
+            // The clock was set back
+            Err(_) => None,
+        }
+    }
+}
+
+/// The clock of the Mac, as of a moment here.
+#[derive(Clone, Copy)]
+struct Clock {
+    mac: u64,
+    here: SystemTime,
+}
+
+impl Clock {
+    /// Rather too early than too late: the answer took a while to get here.
+    fn after(&self, time: Duration) -> Option<u64> {
+        Some(self.mac + (self.here.elapsed().ok()? + time).as_millis() as u64)
+    }
 }
 
 struct Job {
@@ -54,7 +81,8 @@ struct Job {
     id: u32,
     input: Input,
     done: oneshot::Sender<Outcome>,
-    until: Instant,
+    /// By a clock that goes on while the phone sleeps.
+    since: SystemTime,
     /// Over any connection.
     sent: bool,
 }
@@ -76,7 +104,7 @@ impl Typing {
 
     fn add(&mut self, id: u32, input: Input, done: oneshot::Sender<Outcome>) {
         self.n += 1;
-        self.jobs.push_back(Job { n: self.n, id, input, done, until: Instant::now() + STALE, sent: false });
+        self.jobs.push_back(Job { n: self.n, id, input, done, since: SystemTime::now(), sent: false });
     }
 
     fn lost(job: Job) {
@@ -84,8 +112,7 @@ impl Typing {
     }
 
     fn give_up_old(&mut self) {
-        let now = Instant::now();
-        while self.jobs.front().is_some_and(|job| job.until <= now) {
+        while self.jobs.front().is_some_and(|job| job.left().is_none()) {
             self.jobs.pop_front().map(Self::lost);
             self.on_its_way = false;
         }
@@ -104,18 +131,19 @@ impl Typing {
     }
 
     /// The next one to be sent.
-    fn next(&mut self, run: &str) -> Option<FromPhone> {
+    fn next(&mut self, run: &str, clock: Clock) -> Option<FromPhone> {
         self.give_up_old();
         if self.on_its_way {
             return None;
         }
         let job = self.jobs.front_mut()?;
-        if job.sent && let Input::Key { seen, .. } = &mut job.input {
+        let until = clock.after(job.left()?)?;
+        if job.sent {
             // Counted over another connection
-            *seen = None;
+            *job.input.seen_mut() = None;
         }
         (job.sent, self.on_its_way) = (true, true);
-        Some(FromPhone::Type { run: run.into(), sender: self.sender.clone(), n: job.n, id: job.id, input: job.input.clone() })
+        Some(FromPhone::Type { run: run.into(), sender: self.sender.clone(), n: job.n, id: job.id, until, input: job.input.clone() })
     }
 }
 
@@ -224,6 +252,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
                 Ok(Some(Command::Watch(id))) => watching = Some(id),
                 Ok(Some(Command::Unwatch)) => watching = None,
                 Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
+                Ok(Some(Command::Away)) => typing.give_up_all(),
                 Ok(Some(Command::Wake)) => break,
             }
         }
@@ -255,10 +284,11 @@ async fn session(
     let mut deadline = Instant::now() + HANDSHAKE;
     let mut received = 0;
     let mut live = false;
+    let mut clock = None;
     let mut screen = Vec::new();
     loop {
         typing.give_up_old();
-        if live && let Some(message) = typing.next(editor) {
+        if live && let Some(message) = clock.and_then(|clock| typing.next(editor, clock)) {
             say(&mut socket, &mut sealed, &message).await?;
         }
         tokio::select! {
@@ -278,6 +308,7 @@ async fn session(
                     if live { say(&mut socket, &mut sealed, &FromPhone::Unwatch).await? }
                 }
                 Some(Command::Type(id, input, done)) => typing.add(id, input, done),
+                Some(Command::Away) => typing.give_up_all(),
                 Some(Command::Wake) => {
                     deadline = deadline.min(Instant::now() + DEAD_AFTER_WAKING);
                     tick.reset_immediately();
@@ -306,7 +337,8 @@ async fn session(
                         if *watching == Some(id) { *watching = None }
                         on(Event::Gone(id));
                     }
-                    MacMessage::Control(FromMac::Pong { at }) => {
+                    MacMessage::Control(FromMac::Pong { at, now }) => {
+                        clock = Some(Clock { mac: now, here: SystemTime::now() });
                         on(Event::Round(start.elapsed().saturating_sub(Duration::from_micros(at))));
                     }
                     MacMessage::Control(FromMac::Paired { .. } | FromMac::Check { .. }) => return Err("Unexpected message of the Mac".into()),

@@ -48,10 +48,10 @@ impl Code {
     }
 
     pub fn parse(text: &str) -> Result<Self, Error> {
-        let (relay, data) = text.trim().strip_prefix(PREFIX).and_then(|rest| rest.rsplit_once(':')).ok_or("Not a code of MD Editor")?;
+        let (relay, data) = text.trim().strip_prefix(PREFIX).and_then(|rest| rest.rsplit_once(':')).ok_or("Not a code of MD-E")?;
         let bytes = BASE64_URL_SAFE_NO_PAD.decode(data)?;
-        let (parts, []) = bytes.as_chunks::<32>() else { return Err("Not a code of MD Editor".into()) };
-        let &[host, mac, secret] = parts else { return Err("Not a code of MD Editor".into()) };
+        let (parts, []) = bytes.as_chunks::<32>() else { return Err("Not a code of MD-E".into()) };
+        let &[host, mac, secret] = parts else { return Err("Not a code of MD-E".into()) };
         crate::relay::url(relay)?;
         Ok(Self { relay: relay.into(), host, mac, secret: Secret(secret) })
     }
