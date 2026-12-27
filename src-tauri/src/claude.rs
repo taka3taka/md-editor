@@ -229,7 +229,8 @@ pub fn run_session_hook() -> bool {
     let mut args = std::env::args_os().skip(1);
     let flag = args.next();
     if flag.as_ref().is_some_and(|flag| flag == ASK_FLAG) {
-        // Without any output, which could answer the question
+        // Read to the end, or Claude Code fails to write it. No output, which could answer the question
+        let _ = std::io::copy(&mut std::io::stdin(), &mut std::io::sink());
         if let Some(file) = args.next() {
             let _ = std::fs::write(file, "");
         }

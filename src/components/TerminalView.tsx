@@ -137,6 +137,12 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
       term.options.fontFamily = `'${JAPANESE_FONT}', ${TERMINAL_FONT.fontFamily}`;
       if (host.clientHeight > 0) fit.fit();
     });
+    /** Somebody is at this computer. */
+    const takeBack = () => {
+      onActivityRef.current?.({ phone: false });
+      if (phoneSize && id !== null) void unfitRemote(id).catch(() => {});
+    };
+    host.addEventListener('compositionstart', takeBack);
     // Runs after xterm.js has put the text into its view
     const onComposition = () => alignComposition(host, term.cols);
     host.addEventListener('compositionupdate', onComposition);
@@ -167,6 +173,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
         return false;
       }
       if (event.code === 'KeyV') {
+        takeBack();
         void readText().catch(() => '').then((text) => {
           if (disposed) return;
           if (text) term.paste(text);
@@ -192,10 +199,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     };
 
     term.onData(send);
-    term.onKey(() => {
-      onActivityRef.current?.({ phone: false });
-      if (phoneSize && id !== null) void unfitRemote(id).catch(() => {});
-    });
+    term.onKey(takeBack);
     const fitted = onRemoteFit((fittedId, size) => {
       if (disposed || fittedId !== id) return;
       phoneSize = size;
@@ -246,6 +250,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
       void typed.then((stop) => stop(), () => {});
       void fitted.then((stop) => stop(), () => {});
       host.removeEventListener('compositionupdate', onComposition);
+      host.removeEventListener('compositionstart', takeBack);
       if (id !== null) void invoke('terminal_close', { id }).catch(() => {});
       term.dispose();
       termRef.current = null;

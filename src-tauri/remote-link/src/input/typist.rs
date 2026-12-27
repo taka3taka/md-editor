@@ -151,7 +151,11 @@ impl Typist<'_> {
         self.write(id, paste.as_bytes(), until)?;
         // A question may have come up in the meantime, which Enter would agree to
         let shown_until = SystemTime::now() + SHOWN;
-        let is_shown = || Ok::<_, Outcome>(times_shown(&self.look(id)?.text, &text, editor) > times);
+        // In another size the program may draw older text again, which would look like this one
+        let is_shown = || {
+            let now = self.look(id)?;
+            if now.size != before.size { Err(Outcome::NotShown) } else { Ok(times_shown(&now.text, &text, editor) > times) }
+        };
         while !is_shown()? {
             if SystemTime::now() > shown_until {
                 return Err(Outcome::NotShown);
@@ -259,6 +263,27 @@ mod tests {
         assert_eq!(typed("> ", text(" \x1b\n"), plain, |_| true), (Outcome::Unsuitable, vec![]));
         assert_eq!(typed("> ", text(&"x".repeat(MAX_LINE + 1)), plain, |_| true), (Outcome::Unsuitable, vec![]));
         assert_eq!(typed("\x1b[?2004h> ", text(&"x".repeat(MAX_TEXT + 1)), plain, |_| true), (Outcome::Unsuitable, vec![]));
+    }
+
+    #[test]
+    fn does_not_press_enter_after_a_change_of_the_size() {
+        let terminals = Terminals::default();
+        terminals.open(1, 30, 8, Label::default());
+        terminals.output(1, b"\x1b[?2004h> ");
+        let written = Mutex::new(0);
+        let write = |id, _: &[u8]| {
+            *written.lock().unwrap() += 1;
+            terminals.resize(id, 80, 8);
+            terminals.output(id, "続けてください".as_bytes());
+            Ok(())
+        };
+        let outcome = Typist { terminals: &terminals, write: &write, may: &|| true, answers: None }.perform(1, &text("続けてください"), SystemTime::now() + WHOLE);
+        assert_eq!((outcome, *written.lock().unwrap()), (Outcome::NotShown, 1));
+        // Nor is a question answered twice
+        let version = terminals.look(1).unwrap().version;
+        assert!(terminals.answer(1, version));
+        terminals.resize(1, 40, 8);
+        assert!(!terminals.answer(1, terminals.look(1).unwrap().version));
     }
 
     #[test]

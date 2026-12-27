@@ -8,6 +8,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
+use std::time::Duration;
 
 use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
@@ -55,6 +56,9 @@ fn terminals() -> &'static Arc<Terminals> {
     static TERMINALS: OnceLock<Arc<Terminals>> = OnceLock::new();
     TERMINALS.get_or_init(Default::default)
 }
+
+/// Questions are looked for twice a second.
+const QUESTION: Duration = Duration::from_secs(10);
 
 /// The files that tell of questions, by terminal.
 fn asks() -> MutexGuard<'static, HashMap<u32, PathBuf>> {
@@ -212,7 +216,11 @@ impl Editor for ThisEditor {
     }
 
     fn asked(&self, id: u32) -> bool {
-        asks().get(&id).is_some_and(|file| std::fs::remove_file(file).is_ok())
+        let asks = asks();
+        let Some(file) = asks.get(&id) else { return false };
+        // An old one was left while there was no connection, and is probably answered
+        let is_new = std::fs::metadata(file).and_then(|file| file.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < QUESTION));
+        std::fs::remove_file(file).is_ok() && is_new
     }
 
     fn fit(&self, id: u32, size: Option<(u16, u16)>) {

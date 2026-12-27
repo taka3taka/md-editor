@@ -329,8 +329,12 @@ async fn session(
                     if live { say(&mut socket, &mut sealed, &FromPhone::Notify { token }).await? }
                 }
                 Some(Command::Type(id, input, done)) => typing.add(id, input, done),
-                Some(Command::Away) => typing.give_up_all(),
+                Some(Command::Away) => {
+                    typing.give_up_all();
+                    if live && fit.is_some() { say(&mut socket, &mut sealed, &FromPhone::Unfit).await? }
+                }
                 Some(Command::Wake) => {
+                    if live && let Some((id, cols, rows)) = *fit { say(&mut socket, &mut sealed, &FromPhone::Fit { id, cols, rows }).await? }
                     deadline = deadline.min(Instant::now() + DEAD_AFTER_WAKING);
                     tick.reset_immediately();
                 }

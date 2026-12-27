@@ -26,6 +26,11 @@ const PAIRING_FAILURES: u32 = 3;
 const HANDSHAKE: Duration = Duration::from_secs(10);
 /// A phone that shows the app says something every second.
 const PRESENT: Duration = Duration::from_secs(3);
+/// After this long without a word the terminal is given back, and after `GONE` the phone is cut off.
+const AWAY: Duration = Duration::from_secs(10);
+const GONE: Duration = Duration::from_secs(60);
+/// Changes of its token over one connection. Usually there is one at most.
+const MAX_TOKENS: u32 = 4;
 /// How often new output is sent.
 const FLUSH: Duration = Duration::from_millis(16);
 /// Bytes on the way to a phone, after which the rest waits here.
@@ -164,6 +169,8 @@ pub struct Host {
     unsaved: Mutex<Vec<Device>>,
     /// Held while saving, which may wait for the user. Taken before `safe`.
     saving: Arc<Mutex<()>>,
+    /// A save of tokens waits already, and will see the latest.
+    save_waits: Arc<AtomicBool>,
     connection: Mutex<Connection>,
     online: Mutex<BTreeSet<String>>,
     /// Tells this start of the editor from others.
@@ -257,6 +264,7 @@ impl Host {
             pairing: Mutex::default(),
             unsaved: Mutex::default(),
             saving: Arc::default(),
+            save_waits: Arc::default(),
             connection: Mutex::new(Connection::Off),
             online: Mutex::default(),
             run: hex::encode(keys::random::<8>()?),
@@ -391,7 +399,7 @@ impl Host {
     }
 
     /// Where the notifications of a phone go. Kept with the phone, so that they go on after a restart.
-    fn set_push(&self, relay: Option<&String>, token: Option<String>) -> Result<(), Error> {
+    fn set_push(&self, relay: Option<&String>, token: Option<String>, changes: &mut u32) -> Result<(), Error> {
         if token.as_ref().is_some_and(|token| !(64..=200).contains(&token.len()) || !token.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f'))) {
             return Err("Not a token".into());
         }
@@ -401,11 +409,23 @@ impl Host {
             if device.push == token {
                 return Ok(());
             }
-            device.push = token;
+            *changes += 1;
+            if *changes > MAX_TOKENS {
+                return Err("Too many tokens".into());
+            }
+            device.push = token.clone();
+            // The same phone, added once more
+            for other in safe.devices.iter_mut().filter(|other| Some(&other.relay) != relay && token.is_some() && other.push == token) {
+                other.push = None;
+            }
         }
-        let (saving, safe, editor) = (self.saving.clone(), self.safe.clone(), self.editor.clone());
+        if self.save_waits.swap(true, Ordering::SeqCst) {
+            return Ok(());
+        }
+        let (saving, waits, safe, editor) = (self.saving.clone(), self.save_waits.clone(), self.safe.clone(), self.editor.clone());
         tokio::task::spawn_blocking(move || {
             let _saving = lock(&saving);
+            waits.store(false, Ordering::SeqCst);
             let safe = lock(&safe).clone();
             // It works until the next start in any case, and the phone tells it again
             let _ = editor.save(&safe);
@@ -517,6 +537,7 @@ struct Peer {
     stage: Stage,
     since: Instant,
     heard: Instant,
+    tokens: u32,
     /// What the relay recognizes the phone by, once it was added.
     relay: Option<String>,
     /// The code with which it is being added.
@@ -601,7 +622,7 @@ impl Session<'_> {
                 };
                 let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
                 let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
-                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), relay: key, turn, watch: None, fit: None, list: None, typing: None, sent: 0, received: 0 });
+                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), tokens: 0, relay: key, turn, watch: None, fit: None, list: None, typing: None, sent: 0, received: 0 });
             }
             FromRelay::Close { id } => self.forget(id),
             _ => return Err("Unexpected message of the relay".into()),
@@ -714,7 +735,7 @@ impl Session<'_> {
                         }
                     }
                     FromPhone::Unfit => peer.fit = None,
-                    FromPhone::Notify { token } => self.host.set_push(peer.relay.as_ref(), token)?,
+                    FromPhone::Notify { token } => self.host.set_push(peer.relay.as_ref(), token, &mut peer.tokens)?,
                     FromPhone::Type { run, sender, n, id: terminal, until, input } => {
                         let request = Request { run, sender, n, terminal, until, input };
                         self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
@@ -816,7 +837,13 @@ impl Session<'_> {
         for id in self.peers.keys().copied().collect::<Vec<_>>() {
             let peer = &self.peers[&id];
             match peer.stage {
-                Stage::Live(_) => self.send_list(id)?,
+                Stage::Live(_) if peer.heard.elapsed() > GONE => self.drop_peer(id)?,
+                Stage::Live(_) => {
+                    if peer.fit.is_some() && peer.heard.elapsed() > AWAY && let Some(peer) = self.peers.get_mut(&id) {
+                        peer.fit = None;
+                    }
+                    self.send_list(id)?;
+                }
                 Stage::Asking(..) => {}
                 _ if peer.since.elapsed() > HANDSHAKE => self.drop_peer(id)?,
                 _ => {}

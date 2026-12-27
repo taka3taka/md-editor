@@ -183,6 +183,11 @@ impl Terminals {
     pub fn resize(&self, id: u32, cols: u16, rows: u16) {
         let Some(tap) = self.get(id) else { return };
         let mut tap = lock(&tap);
+        // Still the same question
+        let version = tap.version;
+        if let Some((answered, _)) = &mut tap.answered && *answered == version {
+            *answered += 1;
+        }
         tap.version += 1;
         tap.meter.on_input(Instant::now());
         tap.with_parser(|parser| parser.set_size(at_least_one(rows), at_least_one(cols)));
@@ -239,7 +244,8 @@ impl Terminals {
         let version = tap.version;
         tap.with_parser(|parser| {
             let screen = parser.screen();
-            Look { version, text: screen.contents(), bracketed_paste: screen.bracketed_paste(), application_cursor: screen.application_cursor() }
+            let size = screen.size();
+            Look { version, size: (size.1.get(), size.0.get()), text: screen.contents(), bracketed_paste: screen.bracketed_paste(), application_cursor: screen.application_cursor() }
         })
     }
 
@@ -265,6 +271,7 @@ impl Terminals {
 
 pub struct Look {
     pub version: u64,
+    pub size: (u16, u16),
     pub text: String,
     pub bracketed_paste: bool,
     pub application_cursor: bool,
