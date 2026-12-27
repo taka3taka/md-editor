@@ -4,11 +4,12 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use super::folder::Folder;
 use super::{Bot, quoted};
 use crate::agent;
 
-/// Names the bot that a folder belongs to.
-const OWNER: &str = ".mde/bot";
+/// In `.mde`, names the bot that a folder belongs to.
+const OWNER: &str = "bot";
 
 fn text<T>(result: std::io::Result<T>) -> Result<T, String> {
     result.map_err(|e| e.to_string())
@@ -26,18 +27,6 @@ pub fn free_folder(root: &Path, name: &str, id: &str) -> String {
         .unwrap_or(base)
 }
 
-fn write_missing(file: &Path, content: &str) -> std::io::Result<()> {
-    match fs::OpenOptions::new().write(true).create_new(true).open(file) {
-        Ok(mut new) => std::io::Write::write_all(&mut new, content.as_bytes()),
-        Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
-        Err(error) => Err(error),
-    }
-}
-
-fn write_changed(file: &Path, content: &str) -> std::io::Result<()> {
-    if fs::read(file).is_ok_and(|now| now == content.as_bytes()) { Ok(()) } else { fs::write(file, content) }
-}
-
 pub fn create(dir: &Path, bot: &Bot, role: &str) -> Result<(), String> {
     text(fs::create_dir_all(dir))?;
     #[cfg(unix)]
@@ -46,29 +35,27 @@ pub fn create(dir: &Path, bot: &Bot, role: &str) -> Result<(), String> {
         "" => "ここに、何をするボットか、どう話すか、してはいけないことを書きます。",
         role => role,
     };
-    text(write_missing(&dir.join("SOUL.md"), &format!("# {}\n\n{role}\n", bot.name)))?;
-    text(write_missing(&dir.join("MEMORY.md"), "# 記憶\n\n1 行に 1 つ、新しいものを上に書きます。長い内容は memory/<話題>.md に書きます。\n\n"))?;
-    text(fs::create_dir_all(dir.join(".mde")))?;
-    text(write_missing(&dir.join(OWNER), &bot.id))?;
+    let home = text(Folder::open(dir, &[]))?;
+    text(home.write_missing("SOUL.md", &format!("# {}\n\n{role}\n", bot.name)))?;
+    text(home.write_missing("MEMORY.md", "# 記憶\n\n1 行に 1 つ、新しいものを上に書きます。長い内容は memory/<話題>.md に書きます。\n\n"))?;
+    text(text(Folder::make(dir, &[".mde"]))?.write_missing(OWNER, &bot.id))?;
     renew(dir, bot)
 }
 
 /// Bring the files of the app up to date.
 pub fn renew(dir: &Path, bot: &Bot) -> Result<(), String> {
     // Without the mark it is not the folder of this bot, whatever it is called
-    if fs::read_to_string(dir.join(OWNER)).ok().as_deref().map(str::trim) != Some(&bot.id) {
+    let owner = Folder::open(dir, &[".mde"]).and_then(|folder| folder.read(OWNER, 100)).unwrap_or_default();
+    if owner != bot.id.as_bytes() {
         return Err("missingFolder".into());
     }
-    for name in ["memory", "skills", ".claude", ".agents", ".mde/inbox", ".mde/outbox"] {
-        text(fs::create_dir_all(dir.join(name)))?;
+    for steps in [&["memory"][..], &["skills"], &[".mde", "inbox"], &[".mde", "outbox"]] {
+        text(Folder::make(dir, steps))?;
     }
     // Every agent looks for skills in a place of its own
     #[cfg(unix)]
     for agent in [".claude", ".agents"] {
-        let link = dir.join(agent).join("skills");
-        if fs::symlink_metadata(&link).is_err() {
-            text(std::os::unix::fs::symlink("../skills", link))?;
-        }
+        text(text(Folder::make(dir, &[agent]))?.link_missing("skills", "../skills"))?;
     }
     let agents = format!(
         "# {}\n\nここは、MD-E のボット「{}」のフォルダです。\n\n\
@@ -76,8 +63,9 @@ pub fn renew(dir: &Path, bot: &Bot) -> Result<(), String> {
         - このファイルと CLAUDE.md は MD-E が書き直します。変えたいことは SOUL.md に書いてください。\n",
         bot.name, bot.name
     );
-    text(write_changed(&dir.join("AGENTS.md"), &agents))?;
-    text(write_changed(&dir.join("CLAUDE.md"), "@AGENTS.md\n"))
+    let home = text(Folder::open(dir, &[]))?;
+    text(home.write_changed("AGENTS.md", &agents))?;
+    text(home.write_changed("CLAUDE.md", "@AGENTS.md\n"))
 }
 
 /// Put the command that the hooks run in its place. It leads to this app

@@ -5,6 +5,7 @@ use std::path::Path;
 
 use rusqlite::Result;
 
+use super::folder::Folder;
 use super::store::Store;
 use super::{Bot, Permission};
 
@@ -13,6 +14,8 @@ pub const KICKOFF: &str = "（MD-E より）あなたは今作られました。
 
 /// Claude Code takes 10,000 characters from one hook. Room is left for the words around it.
 const MAX_CHARS: usize = 9_000;
+/// More of a file is not looked at.
+const MAX_BYTES: u64 = 1024 * 1024;
 /// Of the memory at the start of a conversation.
 const MAX_LINES: usize = 200;
 /// Larger changes are not told one by one, as they share a hook with others.
@@ -23,7 +26,8 @@ const SOUL: &str = "soul";
 const MEMORY: &str = "memory";
 
 fn read(home: &Path, file: &str) -> String {
-    std::fs::read(home.join(file)).map(|bytes| String::from_utf8_lossy(&bytes).trim().to_string()).unwrap_or_default()
+    let content = Folder::open(home, &[]).and_then(|folder| folder.read(file, MAX_BYTES)).unwrap_or_default();
+    String::from_utf8_lossy(&content).trim().to_string()
 }
 
 /// The lines with something to remember.

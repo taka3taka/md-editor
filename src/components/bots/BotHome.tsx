@@ -40,7 +40,7 @@ const BotHome: React.FC<{ onOpenFile: (path: string) => void }> = ({ onOpenFile 
           </Box>
         </Box>
       ))}
-      <Button size="small" color="inherit" startIcon={<FolderOutlined />} sx={{ mt: 1, fontSize: '0.75rem' }} onClick={() => void revealInFileManager(`${bot.dir}/SOUL.md`).catch(() => {})}>
+      <Button size="small" color="inherit" startIcon={<FolderOutlined />} sx={{ mt: 1, fontSize: '0.75rem', textTransform: 'none' }} onClick={() => void revealInFileManager(`${bot.dir}/SOUL.md`).catch(() => {})}>
         {t(getRevealMenuLabelKey())}
       </Button>
     </Box>

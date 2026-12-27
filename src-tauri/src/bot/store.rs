@@ -15,6 +15,7 @@ const STEPS: [&str; 1] = ["
         record TEXT NOT NULL,
         chat_session_id TEXT NOT NULL DEFAULT '',
         first_run INTEGER NOT NULL DEFAULT 1,
+        prompts INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL DEFAULT (unixepoch())
     );
     -- What a conversation was told, to tell it only what changed
@@ -87,9 +88,15 @@ impl Store {
         Ok(())
     }
 
-    /// Something was said and answered. Tells whether that was the first time.
-    pub fn end_first_run(&self, id: &str) -> Result<bool> {
-        Ok(self.0.execute("UPDATE bots SET first_run = 0 WHERE id = ?1 AND first_run = 1", [id])? > 0)
+    pub fn count_prompt(&self, id: &str) -> Result<()> {
+        self.0.execute("UPDATE bots SET prompts = prompts + 1 WHERE id = ?1 AND first_run = 1", [id])?;
+        Ok(())
+    }
+
+    /// An answer was given: the first run ends when that was more than the greeting.
+    pub fn end_first_run(&self, id: &str) -> Result<()> {
+        self.0.execute("UPDATE bots SET first_run = 0 WHERE id = ?1 AND prompts > 1", [id])?;
+        Ok(())
     }
 
     pub fn given(&self, session: &str, part: &str) -> Result<Option<String>> {
@@ -119,8 +126,10 @@ mod tests {
         let bot = Bot { id: "a".into(), name: "ミナ".into(), first_run: true, ..Default::default() };
         let store = Store::open(&file).unwrap();
         store.add(&bot).unwrap();
-        assert!(store.end_first_run("a").unwrap());
-        assert!(!store.end_first_run("a").unwrap());
+        for _ in 0..2 {
+            store.count_prompt("a").unwrap();
+        }
+        store.end_first_run("a").unwrap();
         store.set_chat("a", "s1").unwrap();
         drop(store);
         let store = Store::open(&file).unwrap();

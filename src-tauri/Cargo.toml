@@ -78,6 +78,8 @@ windows = { version = "0.62", features = ["Win32_Foundation"] }
 # Unix: whether the program in a terminal reads whole lines
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+# Files in the folder of a bot, without following links
+rustix = { version = "1", features = ["fs"] }
 
 # Linux: WebKitGTK print operation exporting to a PDF file.
 [target.'cfg(target_os = "linux")'.dependencies]

@@ -6,6 +6,7 @@
 //! carries the questions and answers.
 
 mod context;
+mod folder;
 mod home;
 mod mailbox;
 mod store;
@@ -48,7 +49,7 @@ pub struct Bot {
     pub permission: Permission,
     /// One folder per line.
     pub work_dirs: String,
-    /// Nothing was said to it yet.
+    /// Its user has not got an answer from it yet, apart from the greeting.
     pub first_run: bool,
     /// Its conversation, empty before the first one.
     pub chat_session_id: String,
@@ -140,10 +141,10 @@ fn hooks(home: &BotHome, kind: AgentKind) -> Vec<(&'static str, String)> {
         ("SessionStart", "memory"),
         ("UserPromptSubmit", "prompt"),
         ("Stop", "stop"),
-        ("Interrupt", "stop"),
+        ("Interrupt", "broken"),
     ];
     match kind {
-        AgentKind::Claude => hooks.push(("StopFailure", "stop")),
+        AgentKind::Claude => hooks.push(("StopFailure", "broken")),
         // Claude Code starts the session again, with the hooks above
         _ => hooks.push(("PostCompact", "compact")),
     }
@@ -159,8 +160,10 @@ pub fn claude_settings(home: &BotHome, settings: &mut serde_json::Value) {
             None => settings["hooks"][event] = serde_json::json!([entry]),
         }
     }
-    // Its own folder is its to write. An absolute path starts with two slashes there
-    settings["permissions"] = serde_json::json!({ "allow": [format!("Edit(/{}/**)", home.dir.to_string_lossy())] });
+    // Its character and memory are its to write. Skills are not, as one can allow
+    // itself more. An absolute path starts with two slashes there
+    let own = ["SOUL.md", "MEMORY.md", "memory/**"].map(|file| format!("Edit(/{}/{file})", home.dir.to_string_lossy()));
+    settings["permissions"] = serde_json::json!({ "allow": own });
 }
 
 /// Add what a bot needs to the arguments of Codex.

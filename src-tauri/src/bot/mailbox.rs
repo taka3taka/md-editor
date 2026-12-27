@@ -5,15 +5,15 @@
 //! question lies in tells which bot asks. An agent runs as the same user as the
 //! app, so this keeps bots apart but does not lock one in.
 
-use std::fs;
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime};
 
 use serde::{Deserialize, Serialize};
 
+use super::folder::Folder;
 use super::{BOTS, Bots, changed, chats, context, lock};
 use crate::agent::is_uuid;
 
@@ -21,8 +21,8 @@ pub const FLAG: &str = "--mde-bot";
 /// Tells the command in which folder its bot lives.
 pub const HOME: &str = "MDE_BOT_HOME";
 
-const INBOX: &str = ".mde/inbox";
-const OUTBOX: &str = ".mde/outbox";
+const INBOX: [&str; 2] = [".mde", "inbox"];
+const OUTBOX: [&str; 2] = [".mde", "outbox"];
 const LOOK_EVERY: Duration = Duration::from_millis(100);
 /// The user waits while a hook runs.
 const PATIENCE: Duration = Duration::from_secs(2);
@@ -39,8 +39,10 @@ enum Hook {
     Memory,
     /// The user said something.
     Prompt,
-    /// The answer is finished, failed or was stopped.
+    /// The answer is finished.
     Stop,
+    /// The answer failed or was stopped by the user.
+    Broken,
     /// The conversation was cut short without a new start.
     Compact,
 }
@@ -58,27 +60,19 @@ struct Answer {
     text: Option<String>,
 }
 
-/// Seen by others only when it is complete.
-fn put(dir: &Path, name: &str, content: &impl Serialize) -> std::io::Result<PathBuf> {
-    let (new, file) = (dir.join(format!("{name}.new")), dir.join(format!("{name}.json")));
-    fs::write(&new, serde_json::to_vec(content)?)?;
-    fs::rename(new, &file)?;
-    Ok(file)
-}
-
 fn ask(home: &Path, question: &Question) -> Option<Answer> {
-    let name = format!("{}-{}", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).ok()?.as_nanos());
-    let asked = put(&home.join(INBOX), &name, question).ok()?;
-    let answer = home.join(OUTBOX).join(format!("{name}.json"));
+    let name = format!("{}-{}.json", std::process::id(), SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).ok()?.as_nanos());
+    let (inbox, outbox) = (Folder::open(home, &INBOX).ok()?, Folder::open(home, &OUTBOX).ok()?);
+    inbox.write(&name, &serde_json::to_vec(question).ok()?).ok()?;
     let since = Instant::now();
     while since.elapsed() < PATIENCE {
-        if let Ok(json) = fs::read(&answer) {
-            let _ = fs::remove_file(&answer);
+        if let Ok(json) = outbox.read(&name, MAX_BYTES) {
+            let _ = outbox.remove(&name);
             return serde_json::from_slice(&json).ok();
         }
         thread::sleep(Duration::from_millis(20));
     }
-    let _ = fs::remove_file(asked);
+    let _ = inbox.remove(&name);
     None
 }
 
@@ -123,12 +117,15 @@ fn answer(bots: &Bots, id: &str, home: &Path, question: &Question) -> rusqlite::
         Hook::Prompt => {
             // Hooks that were trusted only now missed the start
             bots.store.set_chat(id, session)?;
+            bots.store.count_prompt(id)?;
             context::update(&bots.store, &bot, home, session)?
         }
         Hook::Stop => {
+            // The first answer is only the greeting
             bots.store.end_first_run(id)?;
             None
         }
+        Hook::Broken => None,
         Hook::Compact => {
             bots.store.forget_given(session)?;
             None
@@ -137,41 +134,39 @@ fn answer(bots: &Bots, id: &str, home: &Path, question: &Question) -> rusqlite::
     Ok(Answer { text })
 }
 
-fn age(file: &Path) -> Option<Duration> {
-    let data = fs::symlink_metadata(file).ok()?;
-    if !data.is_file() || data.len() > MAX_BYTES {
-        return None;
-    }
+fn age(folder: &Folder, name: &str) -> Option<Duration> {
     // A clock that was set back makes it new
-    Some(data.modified().ok()?.elapsed().unwrap_or_default())
+    Some(folder.changed(name).ok()?.elapsed().unwrap_or_default())
 }
 
 /// Answer what lies in the folder of one bot. Tells whether there was anything.
 fn serve(bots: &Bots, id: &str) -> bool {
     let Ok(Some(bot)) = bots.store.bot(id) else { return false };
     let home = bots.root.join(&bot.folder);
+    let (Ok(inbox), Ok(outbox)) = (Folder::open(&home, &INBOX), Folder::open(&home, &OUTBOX)) else { return false };
+    let mut names = inbox.names().unwrap_or_default();
+    names.retain(|name| name.ends_with(".json"));
+    names.sort();
     let mut any = false;
-    let mut files: Vec<PathBuf> = fs::read_dir(home.join(INBOX)).into_iter().flatten().flatten().map(|entry| entry.path()).collect();
-    files.sort();
-    for file in files.iter().filter(|file| file.extension().is_some_and(|ext| ext == "json")) {
-        let fresh = age(file).is_some_and(|age| age < TOO_OLD);
-        let json = if fresh { fs::read(file).ok() } else { None };
-        let _ = fs::remove_file(file);
+    for name in names {
+        let fresh = age(&inbox, &name).is_some_and(|age| age < TOO_OLD);
+        let json = if fresh { inbox.read(&name, MAX_BYTES).ok() } else { None };
+        let _ = inbox.remove(&name);
         let Some(question) = json.and_then(|json| serde_json::from_slice::<Question>(&json).ok()).filter(|question| is_uuid(&question.session)) else { continue };
-        let Some(name) = file.file_stem().and_then(|name| name.to_str()) else { continue };
         any = true;
         let answer = answer(bots, id, &home, &question).unwrap_or_default();
-        let _ = put(&home.join(OUTBOX), name, &answer);
+        let _ = serde_json::to_vec(&answer).map(|json| outbox.write(&name, &json));
     }
     any
 }
 
 /// Remove what was left behind when nobody waited any more.
 fn tidy(home: &Path) {
-    for entry in [INBOX, OUTBOX].iter().flat_map(|dir| fs::read_dir(home.join(dir)).into_iter().flatten().flatten()) {
-        let old = entry.metadata().and_then(|data| data.modified()).is_ok_and(|time| time.elapsed().is_ok_and(|age| age > Duration::from_secs(60)));
-        if old {
-            let _ = fs::remove_file(entry.path());
+    for folder in [INBOX, OUTBOX].iter().filter_map(|steps| Folder::open(home, steps).ok()) {
+        for name in folder.names().unwrap_or_default() {
+            if age(&folder, &name).is_some_and(|age| age > Duration::from_secs(60)) {
+                let _ = folder.remove(&name);
+            }
         }
     }
 }
@@ -215,6 +210,9 @@ pub fn listen() {
 
 #[cfg(all(test, unix))]
 mod tests {
+    use std::fs;
+    use std::path::PathBuf;
+
     use super::*;
     use crate::bot::store::Store;
     use crate::bot::{Bot, create};
@@ -255,10 +253,14 @@ mod tests {
         assert_eq!(bots.store.bot(ID).unwrap().unwrap().chat_session_id, SESSION);
         assert!(asked(&bots, &home, "memory", "SessionStart").is_some());
         assert_eq!(asked(&bots, &home, "prompt", "UserPromptSubmit"), None);
-        assert_eq!(asked(&bots, &home, "stop", "Stop"), None);
-        assert!(!bots.store.bot(ID).unwrap().unwrap().first_run);
+        // The greeting, an answer that failed, and one that was given
+        for (hook, event, first) in [("stop", "Stop", true), ("broken", "StopFailure", true), ("stop", "Stop", false)] {
+            assert_eq!(asked(&bots, &home, hook, event), None);
+            assert_eq!(bots.store.bot(ID).unwrap().unwrap().first_run, first);
+            asked(&bots, &home, "prompt", "UserPromptSubmit");
+        }
         for dir in [INBOX, OUTBOX] {
-            assert_eq!(fs::read_dir(home.join(dir)).unwrap().count(), 0);
+            assert_eq!(fs::read_dir(home.join(dir.join("/"))).unwrap().count(), 0);
         }
     }
 
@@ -269,9 +271,10 @@ mod tests {
         let begin = Instant::now();
         assert_eq!(hook(&home, "prompt", &input("UserPromptSubmit")), None);
         assert!(begin.elapsed() < PATIENCE + Duration::from_secs(1));
-        assert_eq!(fs::read_dir(home.join(INBOX)).unwrap().count(), 0);
+        assert_eq!(fs::read_dir(home.join(INBOX.join("/"))).unwrap().count(), 0);
         // One that nobody waits for does not count as told
-        let left = put(&home.join(INBOX), "left", &Question { hook: Hook::Start, session: SESSION.into() }).unwrap();
+        let left = home.join(INBOX.join("/")).join("left.json");
+        fs::write(&left, format!(r#"{{"hook":"start","session":"{SESSION}"}}"#)).unwrap();
         fs::File::open(&left).unwrap().set_modified(SystemTime::now() - Duration::from_secs(10)).unwrap();
         assert!(!serve(&bots, ID));
         assert!(!left.exists());
@@ -282,7 +285,7 @@ mod tests {
     fn ignores_what_is_no_question() {
         let dir = tempfile::tempdir().unwrap();
         let (bots, home) = setup(dir.path());
-        let inbox = home.join(INBOX);
+        let inbox = home.join(INBOX.join("/"));
         fs::write(inbox.join("broken.json"), "{").unwrap();
         fs::write(inbox.join("large.json"), vec![b' '; MAX_BYTES as usize + 1]).unwrap();
         fs::write(inbox.join("session.json"), r#"{"hook":"start","session":"../x"}"#).unwrap();
