@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 
-use remote_link::host::{Host, Safe, Status};
+use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 use remote_link::tap::{Label, Terminals};
 use security_framework::passwords::{get_generic_password, set_generic_password};
@@ -20,6 +20,8 @@ use crate::agent::{AgentKind, AgentLaunch};
 use crate::terminal;
 
 const CHANGED: &str = "remote-changed";
+/// With the number of the terminal a phone has typed into.
+const TYPED: &str = "remote-typed";
 const ACCOUNT: &str = "keys-and-phones";
 /// errSecItemNotFound
 const NOT_FOUND: i32 = -25300;
@@ -31,6 +33,8 @@ struct Settings {
     relay: String,
     /// Keys of phones that were removed, whatever the keychain says. Not secret.
     revoked: Vec<String>,
+    /// Keys of phones that may only look, whatever the keychain says.
+    view_only: Vec<String>,
 }
 
 struct Running {
@@ -121,43 +125,37 @@ fn lock(mutex: &'static Mutex<()>) -> MutexGuard<'static, ()> {
 /// Phones that were removed long ago are not in the keychain any more.
 const MAX_REVOKED: usize = 100;
 
+fn note(list: &mut Vec<String>, key: &str) {
+    list.retain(|other| other != key);
+    list.push(key.into());
+    let extra = list.len().saturating_sub(MAX_REVOKED);
+    list.drain(..extra);
+}
+
 impl Settings {
-    /// Never undone: a phone that is added again comes with a new key.
-    fn revoke(&mut self, keys: &[String]) {
-        self.revoked.retain(|key| !keys.contains(key));
-        self.revoked.extend_from_slice(keys);
-        let extra = self.revoked.len().saturating_sub(MAX_REVOKED);
-        self.revoked.drain(..extra);
+    /// Removals are never undone: a phone that is added again comes with a new key.
+    fn forbid(&mut self, key: &str, what: Forbidden) {
+        note(match what {
+            Forbidden::Everything => &mut self.revoked,
+            Forbidden::Typing => &mut self.view_only,
+        }, key);
+    }
+
+    /// What is left of what the keychain says.
+    fn restrict(&self, devices: &mut Vec<Device>) {
+        devices.retain(|device| !self.revoked.contains(&device.noise));
+        for device in devices {
+            device.may_type &= !self.view_only.contains(&device.noise);
+        }
     }
 }
 
-/// Saves the phones. Removals are noted in the settings first, so that a lost
-/// phone does not come back when the keychain cannot be changed, or the app
-/// ends while the system is still asking about it.
-fn save_phones(app: &AppHandle, before: &Mutex<Vec<String>>, safe: &Safe) -> Result<(), remote_link::Error> {
-    let mut before = before.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
-    let now: Vec<String> = safe.devices.iter().map(|device| device.noise.clone()).collect();
-    let removed: Vec<String> = before.iter().filter(|key| !now.contains(key)).cloned().collect();
-    let noted = if removed.is_empty() {
-        Ok(())
-    } else {
-        let _settings = lock(&SETTINGS);
-        let mut settings = load_settings(app);
-        settings.revoke(&removed);
-        save_settings(app, &settings)
-    };
-    let saved = {
-        let _keychain = lock(&KEYCHAIN);
-        save_safe(&service(app), safe)
-    };
-    if let Err(error) = saved {
-        if now.iter().any(|key| !before.contains(key)) {
-            return Err(error);
-        }
-        noted?;
-    }
-    *before = now;
-    Ok(())
+fn change_settings(app: &AppHandle, change: impl FnOnce(&mut Settings)) -> Result<Settings, String> {
+    let _settings = lock(&SETTINGS);
+    let mut settings = load_settings(app);
+    change(&mut settings);
+    save_settings(app, &settings)?;
+    Ok(settings)
 }
 
 fn save_safe(service: &str, safe: &Safe) -> Result<(), remote_link::Error> {
@@ -184,6 +182,41 @@ fn computer_name() -> String {
     if name.is_empty() { "Mac".into() } else { name }
 }
 
+struct ThisEditor(AppHandle);
+
+impl Editor for ThisEditor {
+    fn foreground(&self, id: u32) -> &'static str {
+        terminal::foreground_of(id).unwrap_or("shell")
+    }
+
+    fn write(&self, id: u32, bytes: &[u8]) -> Result<(), remote_link::Error> {
+        Ok(terminal::write(id, bytes)?)
+    }
+
+    fn typed(&self, id: u32) {
+        let _ = self.0.emit(TYPED, id);
+    }
+
+    fn save(&self, safe: &Safe) -> Result<(), remote_link::Error> {
+        let _keychain = lock(&KEYCHAIN);
+        save_safe(&service(&self.0), safe)
+    }
+
+    fn forbid(&self, key: &str, what: Forbidden) -> Result<(), remote_link::Error> {
+        change_settings(&self.0, |settings| settings.forbid(key, what))?;
+        Ok(())
+    }
+
+    fn permit_typing(&self, key: &str) -> Result<(), remote_link::Error> {
+        change_settings(&self.0, |settings| settings.view_only.retain(|other| other != key))?;
+        Ok(())
+    }
+
+    fn changed(&self) {
+        let _ = self.0.emit(CHANGED, ());
+    }
+}
+
 /// Counts the changes of the settings, so that a start that took long can tell that it is outdated.
 static TURN: AtomicU64 = AtomicU64::new(0);
 
@@ -200,27 +233,14 @@ fn connect(app: &AppHandle, relay: &str, turn: u64) -> Result<(), String> {
         let _keychain = lock(&KEYCHAIN);
         load_safe(&service(app)).map_err(|e| e.to_string())?
     };
-    let before = Mutex::new(safe.devices.iter().map(|device| device.noise.clone()).collect());
-    let save = {
-        let app = app.clone();
-        move |safe: &Safe| save_phones(&app, &before, safe)
-    };
-    let changed = {
-        let app = app.clone();
-        move || {
-            let _ = app.emit(CHANGED, ());
-        }
-    };
     let mut running = running();
     // Turned off, or changed, while the system was asking about the keychain
     if TURN.load(Ordering::SeqCst) != turn {
         return Ok(());
     }
     // As late as possible: a phone may have been removed since the keychain was read
-    let revoked = load_settings(app).revoked;
-    safe.devices.retain(|device| !revoked.contains(&device.noise));
-    let foreground = |id| terminal::foreground_of(id).unwrap_or("shell");
-    let host = Host::new(relay.into(), computer_name(), terminals().clone(), safe, foreground, save, changed);
+    load_settings(app).restrict(&mut safe.devices);
+    let host = Host::new(relay.into(), computer_name(), terminals().clone(), safe, Arc::new(ThisEditor(app.clone())));
     let host = Arc::new(host.map_err(|e| e.to_string())?);
     let task = tauri::async_runtime::spawn({
         let host = host.clone();
@@ -274,12 +294,7 @@ pub async fn remote_configure(app: AppHandle, enabled: bool, relay: String) -> R
     }
     stop();
     let turn = TURN.load(Ordering::SeqCst);
-    let settings = {
-        let _settings = lock(&SETTINGS);
-        let settings = Settings { enabled, relay, revoked: load_settings(&app).revoked };
-        save_settings(&app, &settings)?;
-        settings
-    };
+    let settings = change_settings(&app, |settings| (settings.enabled, settings.relay) = (enabled, relay))?;
     if !enabled {
         return Ok(());
     }
@@ -322,20 +337,46 @@ pub async fn remote_revoke(key: String) -> Result<(), String> {
     result.map_err(|e| e.to_string())
 }
 
+/// Let a phone type, or only look again.
+#[tauri::command]
+pub async fn remote_allow_typing(key: String, allow: bool) -> Result<(), String> {
+    let asked = host()?;
+    let result = asked.allow_typing(&key, allow);
+    if !allow
+        && let Ok(current) = host()
+        && !Arc::ptr_eq(&asked, &current)
+    {
+        return current.allow_typing(&key, false).map_err(|e| e.to_string());
+    }
+    result.map_err(|e| e.to_string())
+}
+
 #[cfg(test)]
 mod tests {
-    use super::Settings;
+    use super::{Device, Forbidden, Settings};
+
+    fn phone(key: &str, may_type: bool) -> Device {
+        Device { name: String::new(), noise: key.into(), relay: String::new(), added: 0, may_type }
+    }
 
     #[test]
-    fn removed_phones_stay_removed() {
+    fn what_was_forbidden_stays_so_whatever_the_keychain_says() {
         let mut settings = Settings::default();
-        settings.revoke(&["a".into()]);
-        settings.revoke(&["b".into(), "a".into()]);
-        assert_eq!(settings.revoked, ["b", "a"]);
-        let many: Vec<String> = (0..99).map(|n| n.to_string()).collect();
-        settings.revoke(&many);
-        assert_eq!((settings.revoked.len(), settings.revoked[0].as_str()), (100, "a"));
-        let read: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
-        assert_eq!(read.revoked, settings.revoked);
+        settings.forbid("a", Forbidden::Typing);
+        settings.forbid("c", Forbidden::Everything);
+        let settings: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        let mut devices = vec![phone("a", true), phone("b", true), phone("c", true)];
+        settings.restrict(&mut devices);
+        assert_eq!(devices, [phone("a", false), phone("b", true)]);
+    }
+
+    #[test]
+    fn keeps_the_latest() {
+        let mut settings = Settings::default();
+        for n in 0..=100 {
+            settings.forbid(&n.to_string(), Forbidden::Everything);
+        }
+        settings.forbid("1", Forbidden::Everything);
+        assert_eq!((settings.revoked.len(), settings.revoked[0].as_str(), settings.revoked[99].as_str()), (100, "2", "1"));
     }
 }

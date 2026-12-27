@@ -44,3 +44,8 @@ pub async fn remote_answer() -> Result<(), String> {
 pub async fn remote_revoke() -> Result<(), String> {
     Err(UNSUPPORTED.into())
 }
+
+#[tauri::command]
+pub async fn remote_allow_typing() -> Result<(), String> {
+    Err(UNSUPPORTED.into())
+}

@@ -8,6 +8,8 @@ export interface RemoteDevice {
   /** Milliseconds since 1970. */
   added: number;
   online: boolean;
+  /** Whether it may type, and not only look. */
+  mayType: boolean;
   /** Removed, but it would be back after a restart. */
   unsaved: boolean;
 }
@@ -37,4 +39,7 @@ export const startRemotePairing = () => invoke<string[]>('remote_pair');
 export const cancelRemotePairing = () => invoke<void>('remote_cancel_pairing');
 export const answerRemotePhone = (number: string, allow: boolean) => invoke<void>('remote_answer', { number, allow });
 export const revokeRemotePhone = (key: string) => invoke<void>('remote_revoke', { key });
+export const allowRemoteTyping = (key: string, allow: boolean) => invoke<void>('remote_allow_typing', { key, allow });
 export const onRemoteChanged = (handler: () => void) => listen('remote-changed', handler);
+/** Tells the id of a terminal that a phone has typed into. */
+export const onRemoteTyped = (handler: (id: number) => void) => listen<number>('remote-typed', ({ payload }) => handler(payload));

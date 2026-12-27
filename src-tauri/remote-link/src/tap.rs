@@ -174,6 +174,15 @@ impl Terminals {
             .collect()
     }
 
+    /// What is on the screen now, for typing.
+    pub fn look(&self, id: u32) -> Option<Look> {
+        let tap = self.get(id)?;
+        lock(&tap).with_parser(|parser| {
+            let screen = parser.screen();
+            Look { text: screen.contents(), bracketed_paste: screen.bracketed_paste(), application_cursor: screen.application_cursor() }
+        })
+    }
+
     /// Look at a terminal until the result is dropped.
     pub fn watch(&self, id: u32) -> Option<Watch> {
         let tap = self.get(id)?;
@@ -183,6 +192,12 @@ impl Terminals {
     }
 }
 
+pub struct Look {
+    pub text: String,
+    pub bracketed_paste: bool,
+    pub application_cursor: bool,
+}
+
 pub struct Watch {
     pub id: u32,
     tap: Arc<Mutex<Tap>>,
@@ -190,6 +205,12 @@ pub struct Watch {
 }
 
 impl Watch {
+    /// Everything was taken, so the phone was sent what is on the screen now.
+    pub fn is_current(&self) -> bool {
+        let pending = lock(&self.pending);
+        !pending.fresh && !pending.closed && pending.output.is_empty()
+    }
+
     /// Takes what there is to be sent.
     pub fn next(&self) -> Next {
         // Always the terminal before the viewer, as in `output`

@@ -483,7 +483,7 @@
     "remote": {
       "title": "Phone",
       "enable": "Show the terminals on a phone",
-      "enableDescription": "The iPhone app can look at the open terminals, also from outside. It cannot type. What is sent is encrypted between this Mac and the phone; the relay server cannot read it.",
+      "enableDescription": "The iPhone app can look at the open terminals, also from outside. Only the phones you allow below can type. What is sent is encrypted between this Mac and the phone; the relay server cannot read it.",
       "relay": "Relay server",
       "relayDescription": "Turn this off to change it.",
       "number": "Add this number to the relay server so that it lets this Mac in:",
@@ -507,7 +507,10 @@
         "denied": "The relay server does not know this Mac",
         "failed": "The relay server cannot be reached. Trying again…"
       },
-      "unsaved": "The removal could not be saved. Remove it once more"
+      "unsaved": "The removal could not be saved. Remove it once more",
+      "mayType": "Allow typing",
+      "mayTypeTitle": "Let “{{name}}” type?",
+      "mayTypeDescription": "This phone will be able to type into every terminal. Whoever can type can read and change the files of this computer, with commands or by telling an AI to. Only allow this for your own phone. Turning the switch off takes it back at once."
     }
   },
   "fileOperations": {
@@ -791,7 +794,8 @@
     "moveRight": "Move to Right",
     "moveBottom": "Move to Bottom",
     "hideViewer": "Hide File View",
-    "showViewer": "Show File View"
+    "showViewer": "Show File View",
+    "phone": "Typed from a phone"
   },
   "claude": {
     "choose": "Abrir um terminal de IA",

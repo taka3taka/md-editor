@@ -15,6 +15,8 @@ const term = vi.hoisted(() => ({
   keyHandler: null as unknown,
   setTitle: (_title: string) => {},
   resize: (_size: { cols: number; rows: number }) => {},
+  key: () => {},
+  phoneTyped: (_event: { payload: number }) => {},
   paste: vi.fn(),
   loadAddon: vi.fn(),
   fit: vi.fn(),
@@ -24,6 +26,9 @@ const term = vi.hoisted(() => ({
 }));
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve(7)), Channel: class {} }));
+vi.mock('@tauri-apps/api/event', () => ({
+  listen: (_: string, handler: typeof term.phoneTyped) => { term.phoneTyped = handler; return Promise.resolve(() => {}); },
+}));
 vi.mock('@tauri-apps/plugin-clipboard-manager', () => ({ readText: vi.fn(), writeText: vi.fn() }));
 vi.mock('@xterm/addon-fit', () => ({ FitAddon: class { fit = term.fit; } }));
 vi.mock('@xterm/addon-webgl', () => ({
@@ -52,6 +57,7 @@ vi.mock('@xterm/xterm', () => ({
     write() {}
     dispose() {}
     onData() {}
+    onKey(listener: () => void) { term.key = listener; }
     onTitleChange(listener: (title: string) => void) { term.setTitle = listener; }
     onResize(listener: (size: { cols: number; rows: number }) => void) { term.resize = listener; }
     hasSelection() { return false; }
@@ -178,4 +184,17 @@ it('tells the program in the terminal when its size changes', async () => {
   vi.mocked(invoke).mockClear();
   term.resize({ cols: 124, rows: 60 });
   expect(invoke).toHaveBeenCalledWith('terminal_resize', { id: 7, cols: 124, rows: 60 });
+});
+
+describe('TerminalView and phones', () => {
+  it('marks the terminal a phone typed into until a key is pressed here', async () => {
+    const onActivity = vi.fn();
+    await act(async () => { render(<TerminalView visible focused={false} onExit={() => {}} onActivity={onActivity} />); });
+    term.phoneTyped({ payload: 8 });
+    expect(onActivity).not.toHaveBeenCalledWith({ phone: true });
+    term.phoneTyped({ payload: 7 });
+    expect(onActivity).toHaveBeenLastCalledWith({ phone: true });
+    term.key();
+    expect(onActivity).toHaveBeenLastCalledWith({ phone: false });
+  });
 });

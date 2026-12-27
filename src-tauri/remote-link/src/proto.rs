@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::Error;
+use crate::input::{Input, Outcome};
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Terminal {
@@ -26,6 +27,9 @@ pub enum FromPhone {
     Hello,
     Watch { id: u32 },
     Unwatch,
+    /// Type into the terminal that is being watched. `sender` and `n` tell whether
+    /// it was already done, when it is sent again after the connection was lost.
+    Type { run: String, sender: String, n: u64, id: u32, input: Input },
     /// Sent every second. `received` counts the bytes of `Screen` and `Output`
     /// so far; the Mac waits when too much of what it sent has not arrived.
     Ping { at: u64, received: u64 },
@@ -38,7 +42,15 @@ pub enum FromMac {
     Check { number: String },
     Paired { mac: String },
     /// `run` changes when the editor is started again and the ids mean other terminals.
-    List { run: String, terminals: Vec<Terminal> },
+    List {
+        run: String,
+        terminals: Vec<Terminal>,
+        /// This phone may type.
+        #[serde(default)]
+        may_type: bool,
+    },
+    /// What became of the input with this number.
+    Typed { n: u64, outcome: Outcome },
     Gone { id: u32 },
     Pong { at: u64 },
 }
@@ -90,7 +102,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }] }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {

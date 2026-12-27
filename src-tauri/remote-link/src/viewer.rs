@@ -1,13 +1,15 @@
 //! The side of the phone.
 
+use std::collections::VecDeque;
 use std::time::{Duration, Instant};
 
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
-use tokio::sync::mpsc::UnboundedReceiver;
+use tokio::sync::{mpsc::UnboundedReceiver, oneshot};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::code::Code;
+use crate::input::{Input, Outcome};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, Role, Sealed};
 use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
@@ -24,6 +26,8 @@ const HANDSHAKE: Duration = Duration::from_secs(10);
 const PAIRING: Duration = Duration::from_secs(130);
 const WAIT: Duration = Duration::from_millis(300);
 const MAX_WAIT: Duration = Duration::from_secs(5);
+/// Input is not done later than this: the user has moved on.
+const STALE: Duration = Duration::from_secs(15);
 
 /// The Mac this phone was added to.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -39,8 +43,80 @@ pub struct Registration {
 pub enum Command {
     Watch(u32),
     Unwatch,
+    /// Type into the terminal that is being watched.
+    Type(u32, Input, oneshot::Sender<Outcome>),
     /// The app is on screen again.
     Wake,
+}
+
+struct Job {
+    n: u64,
+    id: u32,
+    input: Input,
+    done: oneshot::Sender<Outcome>,
+    until: Instant,
+    /// Over any connection.
+    sent: bool,
+}
+
+/// What was typed and not answered yet. One at a time is on its way.
+struct Typing {
+    sender: String,
+    n: u64,
+    jobs: VecDeque<Job>,
+    /// The first one was sent over this connection.
+    on_its_way: bool,
+}
+
+impl Typing {
+    fn new() -> Self {
+        // Without random numbers there is no connection either
+        Self { sender: keys::random::<8>().map(hex::encode).unwrap_or_default(), n: 0, jobs: VecDeque::new(), on_its_way: false }
+    }
+
+    fn add(&mut self, id: u32, input: Input, done: oneshot::Sender<Outcome>) {
+        self.n += 1;
+        self.jobs.push_back(Job { n: self.n, id, input, done, until: Instant::now() + STALE, sent: false });
+    }
+
+    fn lost(job: Job) {
+        let _ = job.done.send(if job.sent { Outcome::Unknown } else { Outcome::NotSent });
+    }
+
+    fn give_up_old(&mut self) {
+        let now = Instant::now();
+        while self.jobs.front().is_some_and(|job| job.until <= now) {
+            self.jobs.pop_front().map(Self::lost);
+            self.on_its_way = false;
+        }
+    }
+
+    fn give_up_all(&mut self) {
+        self.jobs.drain(..).for_each(Self::lost);
+        self.on_its_way = false;
+    }
+
+    fn answered(&mut self, n: u64, outcome: Outcome) {
+        if let Some(job) = self.jobs.pop_front_if(|job| job.n == n) {
+            let _ = job.done.send(outcome);
+            self.on_its_way = false;
+        }
+    }
+
+    /// The next one to be sent.
+    fn next(&mut self, run: &str) -> Option<FromPhone> {
+        self.give_up_old();
+        if self.on_its_way {
+            return None;
+        }
+        let job = self.jobs.front_mut()?;
+        if job.sent && let Input::Key { seen, .. } = &mut job.input {
+            // Counted over another connection
+            *seen = None;
+        }
+        (job.sent, self.on_its_way) = (true, true);
+        Some(FromPhone::Type { run: run.into(), sender: self.sender.clone(), n: job.n, id: job.id, input: job.input.clone() })
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize)]
@@ -57,9 +133,11 @@ pub enum State {
 
 pub enum Event {
     State(State),
-    List(Vec<Terminal>),
-    Screen { id: u32, cols: u16, rows: u16, data: Vec<u8> },
-    Output { id: u32, data: Vec<u8> },
+    /// The terminals, and whether this phone may type.
+    List(Vec<Terminal>, bool),
+    /// `seen` counts the content so far, for `Input::Key`.
+    Screen { id: u32, cols: u16, rows: u16, seen: u64, data: Vec<u8> },
+    Output { id: u32, seen: u64, data: Vec<u8> },
     Gone(u32),
     /// How long a message takes there and back.
     Round(Duration),
@@ -116,11 +194,12 @@ pub async fn pair(code: &Code, keys: &Keys, name: &str, check: impl FnOnce(Strin
 pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceiver<Command>, mut on: impl FnMut(Event)) {
     let mut watching = None;
     let mut editor = String::new();
+    let mut typing = Typing::new();
     let mut wait = WAIT;
     loop {
         on(Event::State(State::Connecting));
         let mut was_live = false;
-        let error = match session(to, keys, commands, &mut watching, &mut editor, |event| {
+        let error = match session(to, keys, commands, &mut watching, &mut editor, &mut typing, |event| {
             was_live |= matches!(event, Event::State(State::Live));
             on(event);
         })
@@ -134,14 +213,17 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
             Some(Refusal::Denied) => State::Denied,
             None => State::Lost,
         }));
+        typing.on_its_way = false;
         wait = if was_live { WAIT } else { (wait * 2).min(MAX_WAIT) };
         let until = Instant::now() + wait;
         loop {
+            typing.give_up_old();
             match tokio::time::timeout_at(until.into(), commands.recv()).await {
                 Err(_) => break,
                 Ok(None) => return,
                 Ok(Some(Command::Watch(id))) => watching = Some(id),
                 Ok(Some(Command::Unwatch)) => watching = None,
+                Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
                 Ok(Some(Command::Wake)) => break,
             }
         }
@@ -155,6 +237,7 @@ async fn session(
     commands: &mut UnboundedReceiver<Command>,
     watching: &mut Option<u32>,
     editor: &mut String,
+    typing: &mut Typing,
     mut on: impl FnMut(Event),
 ) -> Result<(), Error> {
     let mut socket = relay::connect_phone(&to.relay, &to.host, keys).await?;
@@ -174,6 +257,10 @@ async fn session(
     let mut live = false;
     let mut screen = Vec::new();
     loop {
+        typing.give_up_old();
+        if live && let Some(message) = typing.next(editor) {
+            say(&mut socket, &mut sealed, &message).await?;
+        }
         tokio::select! {
             _ = tick.tick() => {
                 let at = start.elapsed().as_micros() as u64;
@@ -190,6 +277,7 @@ async fn session(
                     *watching = None;
                     if live { say(&mut socket, &mut sealed, &FromPhone::Unwatch).await? }
                 }
+                Some(Command::Type(id, input, done)) => typing.add(id, input, done),
                 Some(Command::Wake) => {
                     deadline = deadline.min(Instant::now() + DEAD_AFTER_WAKING);
                     tick.reset_immediately();
@@ -199,10 +287,11 @@ async fn session(
                 let message = sealed.open(&message?)?;
                 deadline = Instant::now() + DEAD;
                 match MacMessage::decode(&message)? {
-                    MacMessage::Control(FromMac::List { run, terminals }) => {
+                    MacMessage::Control(FromMac::List { run, terminals, may_type }) => {
                         // The numbers of an editor that was started again mean other terminals
                         if *editor != run {
                             if !editor.is_empty() && let Some(id) = watching.take() { on(Event::Gone(id)) }
+                            typing.give_up_all();
                             *editor = run;
                         }
                         if !live {
@@ -210,8 +299,9 @@ async fn session(
                             on(Event::State(State::Live));
                             if let Some(id) = *watching { say(&mut socket, &mut sealed, &FromPhone::Watch { id }).await? }
                         }
-                        on(Event::List(terminals));
+                        on(Event::List(terminals, may_type));
                     }
+                    MacMessage::Control(FromMac::Typed { n, outcome }) => typing.answered(n, outcome),
                     MacMessage::Control(FromMac::Gone { id }) => {
                         if *watching == Some(id) { *watching = None }
                         on(Event::Gone(id));
@@ -225,12 +315,12 @@ async fn session(
                         screen.extend(data);
                         if last {
                             let data = std::mem::take(&mut screen);
-                            if *watching == Some(id) { on(Event::Screen { id, cols, rows, data }) }
+                            if *watching == Some(id) { on(Event::Screen { id, cols, rows, seen: received, data }) }
                         }
                     }
                     MacMessage::Output { id, data } => {
                         received += data.len() as u64;
-                        if *watching == Some(id) { on(Event::Output { id, data: data.to_vec() }) }
+                        if *watching == Some(id) { on(Event::Output { id, seen: received, data: data.to_vec() }) }
                     }
                 }
             }

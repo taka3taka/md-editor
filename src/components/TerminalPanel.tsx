@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -251,7 +251,7 @@ const TerminalPanel: React.FC<{
   };
 
   const listRow = (tab: TerminalTab, index: number) => {
-    const { busy, title } = activity[tab.key] ?? {};
+    const { busy, title, phone } = activity[tab.key] ?? {};
     const { name, details } = rowTexts(tab, shellName, title, groupBy);
     const selected = tab.key === activeKey;
     return (
@@ -279,6 +279,7 @@ const TerminalPanel: React.FC<{
         <Box sx={{ fontSize: '0.75rem', lineHeight: 1.4, fontWeight: selected ? 600 : 400 }}>{name}</Box>
         {details && <Box sx={{ fontSize: '0.6875rem', lineHeight: 1.3, opacity: 0.6 }}>{details}</Box>}
       </Box>
+      {phone && <PhoneIphone titleAccess={t('terminal.phone')} sx={{ fontSize: 14, color: 'primary.main' }} />}
       {tab.agent && (
         <IconButton
           className="terminal-action"

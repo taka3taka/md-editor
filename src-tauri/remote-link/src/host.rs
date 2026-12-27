@@ -1,6 +1,7 @@
 //! The side of the Mac: lets in the phones that were added, and shows them the terminals.
 
 use std::collections::{BTreeSet, HashMap};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -12,6 +13,7 @@ use tokio_tungstenite::tungstenite::Message;
 use crate::Error;
 use crate::activity;
 use crate::code::{Code, Secret};
+use crate::input::{Input, Outcome, Typist};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
 use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
@@ -45,6 +47,9 @@ pub struct Device {
     pub relay: String,
     /// Milliseconds since 1970.
     pub added: u64,
+    /// Whether it may type, and not only look.
+    #[serde(default)]
+    pub may_type: bool,
 }
 
 /// What has to be kept secret and safe from changes.
@@ -90,6 +95,7 @@ pub struct DeviceStatus {
     pub key: String,
     pub added: u64,
     pub online: bool,
+    pub may_type: bool,
     /// Removed, but it would be back after a restart.
     pub unsaved: bool,
 }
@@ -105,13 +111,44 @@ pub struct Status {
     pub asking: Option<Asking>,
 }
 
-type Save = dyn Fn(&Safe) -> Result<(), Error> + Send + Sync;
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Forbidden {
+    Everything,
+    Typing,
+}
+
+/// What the editor does for this.
+pub trait Editor: Send + Sync {
+    /// What has the keyboard of a shell.
+    fn foreground(&self, id: u32) -> &'static str;
+    fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
+    /// A phone has typed into this terminal.
+    fn typed(&self, id: u32);
+    /// May wait for the user.
+    fn save(&self, safe: &Safe) -> Result<(), Error>;
+    /// Notes at once what the phone with this key lost, so that it stays that
+    /// way when `save` fails or the editor ends before it.
+    fn forbid(&self, key: &str, what: Forbidden) -> Result<(), Error>;
+    /// It may type, and this was saved.
+    fn permit_typing(&self, key: &str) -> Result<(), Error>;
+    /// The status is another one.
+    fn changed(&self);
+}
+
+/// The last input of a phone, so that it is not done twice.
+struct Typed {
+    /// Tells this start of the phone app from others.
+    sender: String,
+    n: u64,
+    /// Nothing while it is being done.
+    outcome: Option<Outcome>,
+}
 
 pub struct Host {
     relay: String,
     name: String,
     terminals: Arc<Terminals>,
-    safe: Mutex<Safe>,
+    safe: Arc<Mutex<Safe>>,
     pairing: Mutex<Option<Pairing>>,
     /// Phones whose removal could not be saved. They are not let in, and can be removed once more.
     unsaved: Mutex<Vec<Device>>,
@@ -122,9 +159,21 @@ pub struct Host {
     /// Tells this start of the editor from others.
     run: String,
     wake: Notify,
-    foreground: Box<dyn Fn(u32) -> &'static str + Send + Sync>,
-    save: Box<Save>,
-    changed: Box<dyn Fn() + Send + Sync>,
+    /// By what the relay recognizes the phone by.
+    typed: Arc<Mutex<HashMap<String, Typed>>>,
+    /// One text at a time, also from several phones.
+    typing: Arc<Mutex<()>>,
+    /// Typing that has begun does not go on after this was turned off.
+    on: Arc<AtomicBool>,
+    editor: Arc<dyn Editor>,
+}
+
+struct TurnOff(Arc<AtomicBool>);
+
+impl Drop for TurnOff {
+    fn drop(&mut self) {
+        self.0.store(false, Ordering::SeqCst);
+    }
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -143,16 +192,14 @@ impl Host {
         name: String,
         terminals: Arc<Terminals>,
         safe: Safe,
-        foreground: impl Fn(u32) -> &'static str + Send + Sync + 'static,
-        save: impl Fn(&Safe) -> Result<(), Error> + Send + Sync + 'static,
-        changed: impl Fn() + Send + Sync + 'static,
+        editor: Arc<dyn Editor>,
     ) -> Result<Self, Error> {
         relay::url(&relay)?;
         Ok(Self {
             relay,
             name,
             terminals,
-            safe: Mutex::new(safe),
+            safe: Arc::new(Mutex::new(safe)),
             pairing: Mutex::default(),
             unsaved: Mutex::default(),
             saving: Mutex::default(),
@@ -160,9 +207,10 @@ impl Host {
             online: Mutex::default(),
             run: hex::encode(keys::random::<8>()?),
             wake: Notify::new(),
-            foreground: Box::new(foreground),
-            save: Box::new(save),
-            changed: Box::new(changed),
+            typed: Arc::default(),
+            typing: Arc::default(),
+            on: Arc::default(),
+            editor,
         })
     }
 
@@ -171,7 +219,7 @@ impl Host {
         let online = lock(&self.online).clone();
         let unsaved = lock(&self.unsaved).clone();
         let pairing = lock(&self.pairing);
-        let status = |device: Device, unsaved: bool| DeviceStatus { online: !unsaved && online.contains(&device.relay), name: device.name, key: device.noise, added: device.added, unsaved };
+        let status = |device: Device, unsaved: bool| DeviceStatus { online: !unsaved && online.contains(&device.relay), name: device.name, key: device.noise, added: device.added, may_type: device.may_type && !unsaved, unsaved };
         Ok(Status {
             connection: *lock(&self.connection),
             number: safe.keys.relay_public()?,
@@ -221,33 +269,68 @@ impl Host {
         }
         // Cut off first: saving may wait for the user, and may fail
         self.update();
+        let noted = self.editor.forbid(key, Forbidden::Everything);
         let saving = lock(&self.saving);
         let (safe, removed) = {
             let safe = lock(&self.safe);
             (safe.clone(), lock(&self.unsaved).clone())
         };
-        let saved = (self.save)(&safe);
+        let saved = self.editor.save(&safe).or(noted);
         if saved.is_ok() {
             lock(&self.unsaved).retain(|device| !removed.contains(device));
         }
         drop(saving);
-        (self.changed)();
+        self.editor.changed();
         saved
+    }
+
+    /// Let a phone type, or only look again.
+    pub fn allow_typing(&self, key: &str, allow: bool) -> Result<(), Error> {
+        let mut noted = Ok(());
+        if !allow {
+            // At once: saving may wait for the user, and may fail
+            self.set_typing(key, false);
+            self.update();
+            noted = self.editor.forbid(key, Forbidden::Typing);
+        }
+        let saving = lock(&self.saving);
+        let mut safe = lock(&self.safe).clone();
+        let device = safe.devices.iter_mut().find(|device| device.noise == key).ok_or("This phone was removed")?;
+        device.may_type = allow;
+        let mut saved = self.editor.save(&safe);
+        if allow {
+            saved = saved.and_then(|()| self.editor.permit_typing(key));
+            if saved.is_ok() {
+                self.set_typing(key, true);
+            }
+        }
+        drop(saving);
+        self.update();
+        if allow { saved } else { saved.or(noted) }
+    }
+
+    fn set_typing(&self, key: &str, allow: bool) {
+        // It may have been removed meanwhile
+        if let Some(device) = lock(&self.safe).devices.iter_mut().find(|device| device.noise == key) {
+            device.may_type = allow;
+        }
     }
 
     fn update(&self) {
         self.wake.notify_one();
-        (self.changed)();
+        self.editor.changed();
     }
 
     fn set_connection(&self, connection: Connection) {
         *lock(&self.connection) = connection;
         lock(&self.online).clear();
-        (self.changed)();
+        self.editor.changed();
     }
 
     /// Stay connected until the future is dropped.
     pub async fn run(&self) {
+        self.on.store(true, Ordering::SeqCst);
+        let _off = TurnOff(self.on.clone());
         let mut wait = WAIT;
         loop {
             self.set_connection(Connection::Connecting);
@@ -334,10 +417,22 @@ struct Peer {
     /// The code with which it is being added.
     turn: Option<u64>,
     watch: Option<Watch>,
-    list: Option<Vec<Terminal>>,
+    /// The terminals it was told about, and whether it may type.
+    list: Option<(Vec<Terminal>, bool)>,
+    /// The input it waits for.
+    typing: Option<u64>,
     /// Content of terminals, in bytes.
     sent: u64,
     received: u64,
+}
+
+/// The content of `FromPhone::Type`.
+struct Request {
+    run: String,
+    sender: String,
+    n: u64,
+    terminal: u32,
+    input: Input,
 }
 
 struct Session<'a> {
@@ -378,7 +473,7 @@ impl Session<'_> {
 
     fn publish_online(&self) {
         *lock(&self.host.online) = self.peers.values().filter(|peer| matches!(peer.stage, Stage::Live(_))).filter_map(|peer| peer.relay.clone()).collect();
-        (self.host.changed)();
+        self.host.editor.changed();
     }
 
     fn on_relay(&mut self, message: FromRelay) -> Result<(), Error> {
@@ -399,7 +494,7 @@ impl Session<'_> {
                 };
                 let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
                 let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
-                self.peers.insert(id, Peer { stage, since: Instant::now(), relay: key, turn, watch: None, list: None, sent: 0, received: 0 });
+                self.peers.insert(id, Peer { stage, since: Instant::now(), relay: key, turn, watch: None, list: None, typing: None, sent: 0, received: 0 });
             }
             FromRelay::Close { id } => self.forget(id),
             _ => return Err("Unexpected message of the relay".into()),
@@ -472,7 +567,7 @@ impl Session<'_> {
                 let FromPhone::Pair { name, relay_key } = serde_json::from_slice(&sealed.open(message)?)? else { return Err("Unexpected message".into()) };
                 keys::key(&relay_key)?;
                 let number = format!("{:04}", u32::from_be_bytes(keys::random()?) % 10_000);
-                let device = Device { name: clean_name(&name), noise, relay: relay_key, added: 0 };
+                let device = Device { name: clean_name(&name), noise, relay: relay_key, added: 0, may_type: false };
                 {
                     let mut pairing = lock(&self.host.pairing);
                     let pairing = pairing.as_mut().filter(|pairing| pairing.asking.is_none() && Some(pairing.turn) == peer.turn).ok_or("Nobody is being added")?;
@@ -493,6 +588,11 @@ impl Session<'_> {
                         }
                     }
                     FromPhone::Unwatch => peer.watch = None,
+                    FromPhone::Type { run, sender, n, id: terminal, input } => {
+                        let request = Request { run, sender, n, terminal, input };
+                        self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
+                        peer.typing = Some(n);
+                    }
                     FromPhone::Ping { at, received } => {
                         if received > peer.sent {
                             return Err("Received more than was sent".into());
@@ -508,6 +608,53 @@ impl Session<'_> {
         Ok(peer)
     }
 
+    /// Begins with the input, unless it was already begun over an earlier connection.
+    fn start_typing(&self, relay: Option<&String>, watch: Option<&Watch>, sent: u64, request: Request) -> Result<(), Error> {
+        let relay = relay.ok_or("Not added")?.clone();
+        let Request { run, sender, n, terminal, input } = request;
+        let mut typed = lock(&self.host.typed);
+        if let Some(last) = typed.get(&relay).filter(|last| last.sender == sender) {
+            if n == last.n {
+                return Ok(());
+            }
+            // The phone waits for the answer to one before it sends the next
+            if n < last.n || last.outcome.is_none() {
+                return Err("Unexpected input".into());
+            }
+        }
+        let may = {
+            let (safe, on, relay) = (self.host.safe.clone(), self.host.on.clone(), relay.clone());
+            move || on.load(Ordering::SeqCst) && lock(&safe).devices.iter().any(|device| device.relay == relay && device.may_type)
+        };
+        let watch = watch.filter(|watch| watch.id == terminal);
+        let refusal = match (&input, watch) {
+            _ if !may() => Some(Outcome::Refused),
+            // The numbers of an editor that was started again mean other terminals
+            _ if run != self.host.run => Some(Outcome::Closed),
+            (_, None) => Some(Outcome::Changed),
+            (Input::Key { key, seen }, Some(watch)) if key.confirms() && !(*seen == Some(sent) && watch.is_current()) => Some(Outcome::Changed),
+            _ => None,
+        };
+        typed.insert(relay.clone(), Typed { sender: sender.clone(), n, outcome: refusal });
+        if refusal.is_some() {
+            return Ok(());
+        }
+        let (editor, terminals) = (self.host.editor.clone(), self.host.terminals.clone());
+        let (typing, results) = (self.host.typing.clone(), self.host.typed.clone());
+        // Not here, because it waits for the program in the terminal
+        tokio::task::spawn_blocking(move || {
+            let outcome = {
+                let _typing = lock(&typing);
+                editor.typed(terminal);
+                Typist { terminals: &terminals, write: &|id, bytes| editor.write(id, bytes), may: &may }.perform(terminal, &input)
+            };
+            if let Some(typed) = lock(&results).get_mut(&relay).filter(|typed| typed.sender == sender && typed.n == n) {
+                typed.outcome = Some(outcome);
+            }
+        });
+        Ok(())
+    }
+
     fn say(&self, id: u32, sealed: &mut Sealed, message: FromMac) -> Result<(), Error> {
         self.send(id, sealed.seal(&MacMessage::Control(message).encode()?)?)
     }
@@ -515,11 +662,14 @@ impl Session<'_> {
     fn send_list(&mut self, id: u32) -> Result<(), Error> {
         let terminals = self.host.terminals.list();
         let Some(mut peer) = self.peers.remove(&id) else { return Ok(()) };
+        let may_type = lock(&self.host.safe).devices.iter().any(|device| device.may_type && Some(&device.relay) == peer.relay.as_ref());
+        let list = Some((terminals, may_type));
         if let Stage::Live(sealed) = &mut peer.stage
-            && peer.list.as_ref() != Some(&terminals)
+            && peer.list != list
         {
-            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals: terminals.clone() })?;
-            peer.list = Some(terminals);
+            let terminals = list.as_ref().map(|list| list.0.clone()).unwrap_or_default();
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type })?;
+            peer.list = list;
         }
         self.peers.insert(id, peer);
         Ok(())
@@ -529,7 +679,7 @@ impl Session<'_> {
         if lock(&self.host.pairing).as_ref().is_some_and(|pairing| pairing.until < Instant::now()) {
             self.host.cancel_pairing();
         }
-        self.host.terminals.tick(&self.host.foreground);
+        self.host.terminals.tick(|id| self.host.editor.foreground(id));
         for id in self.peers.keys().copied().collect::<Vec<_>>() {
             let peer = &self.peers[&id];
             match peer.stage {
@@ -549,8 +699,19 @@ impl Session<'_> {
                 break;
             }
             let Some(mut peer) = self.peers.remove(&id) else { continue };
+            self.answer_typing(id, &mut peer)?;
             self.flush_peer(id, &mut peer)?;
             self.peers.insert(id, peer);
+        }
+        Ok(())
+    }
+
+    fn answer_typing(&self, id: u32, peer: &mut Peer) -> Result<(), Error> {
+        let (Stage::Live(sealed), Some(n), Some(relay)) = (&mut peer.stage, peer.typing, &peer.relay) else { return Ok(()) };
+        let outcome = lock(&self.host.typed).get(relay).filter(|typed| typed.n == n).and_then(|typed| typed.outcome);
+        if let Some(outcome) = outcome {
+            peer.typing = None;
+            self.say(id, sealed, FromMac::Typed { n, outcome })?;
         }
         Ok(())
     }
@@ -606,7 +767,7 @@ impl Session<'_> {
             self.tell_relay(&ToRelay::Allow { phones: allowed.0.clone(), ticket: allowed.1.clone() })?;
             self.allowed = Some(allowed);
         }
-        (self.host.changed)();
+        self.host.editor.changed();
         Ok(())
     }
 
@@ -625,7 +786,7 @@ impl Session<'_> {
             changed.devices.retain(|other| other.noise != device.noise && other.relay != device.relay);
             if changed.devices.len() < MAX_DEVICES {
                 changed.devices.push(device);
-                if (self.host.save)(&changed).is_ok() {
+                if self.host.editor.save(&changed).is_ok() {
                     *safe = changed;
                     drop(safe);
                     self.say(id, &mut sealed, FromMac::Paired { mac: self.host.name.clone() })?;

@@ -9,6 +9,7 @@ import '@xterm/xterm/css/xterm.css';
 import type { AgentSession, TerminalActivity } from '../utils/terminalStore';
 import { AGENTS } from '../utils/agents';
 import { ActivityMeter, TICK_MS, busyFromTitle, nameFromTitle, sessionFromTitle } from '../utils/terminalActivity';
+import { onRemoteTyped } from '../api/remoteApi';
 import { getPlatform } from '../utils/platform';
 import { DEFAULT_TERMINAL, type TerminalColors } from '../utils/terminalTheme';
 
@@ -185,6 +186,8 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     };
 
     term.onData(send);
+    term.onKey(() => onActivityRef.current?.({ phone: false }));
+    const typed = onRemoteTyped((typedId) => { if (!disposed && typedId === id) onActivityRef.current?.({ phone: true }); });
     term.onResize(({ cols, rows }) => {
       meter.onInput(performance.now());
       if (id !== null) void invoke('terminal_resize', { id, cols, rows }).catch(() => {});
@@ -225,6 +228,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
     return () => {
       disposed = true;
       clearInterval(watch);
+      void typed.then((stop) => stop(), () => {});
       host.removeEventListener('compositionupdate', onComposition);
       if (id !== null) void invoke('terminal_close', { id }).catch(() => {});
       term.dispose();

@@ -14,7 +14,7 @@ vi.mock('@tauri-apps/api/core', () => ({ invoke }));
 
 import RemoteTab from '../settings/RemoteTab';
 
-const phone = { name: 'Phone', key: 'k1', added: 0, online: false, unsaved: false };
+const phone = { name: 'Phone', key: 'k1', added: 0, online: false, mayType: false, unsaved: false };
 const online = { connection: 'online', number: 'n1', devices: [phone], pairing: false, asking: null as { name: string; number: string } | null };
 let status: unknown;
 const change = (next: unknown) => act(async () => { status = next; system.changed(); });
@@ -67,6 +67,20 @@ describe('RemoteTab', () => {
     const buttons = await screen.findAllByRole('button', { name: 'settings.remote.remove' });
     fireEvent.click(buttons[buttons.length - 1]);
     await waitFor(() => expect(invoke).toHaveBeenCalledWith('remote_revoke', { key: 'k1' }));
+  });
+
+  it('lets a phone type only after asking, and takes it back at once', async () => {
+    status = { enabled: true, relay: 'a.b', host: online };
+    render(<RemoteTab />);
+    fireEvent.click(await screen.findByRole('switch', { name: 'settings.remote.mayType' }));
+    expect(await screen.findByText('settings.remote.mayTypeDescription')).toBeInTheDocument();
+    expect(invoke).not.toHaveBeenCalledWith('remote_allow_typing', expect.anything());
+    fireEvent.click(screen.getByRole('button', { name: 'settings.remote.allow' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('remote_allow_typing', { key: 'k1', allow: true }));
+    await change({ enabled: true, relay: 'a.b', host: { ...online, devices: [{ ...phone, mayType: true }] } });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    fireEvent.click(screen.getByRole('switch', { name: 'settings.remote.mayType' }));
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('remote_allow_typing', { key: 'k1', allow: false }));
   });
 
   it('says so when a removal was not saved', async () => {

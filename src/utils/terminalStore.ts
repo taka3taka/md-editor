@@ -92,6 +92,8 @@ export type TerminalSplit = (typeof SPLITS)[number];
 
 export interface TerminalActivity {
   busy?: boolean;
+  /** A phone has typed into it since the last key here. */
+  phone?: boolean;
   /** Name of the conversation of an agent. */
   title?: string;
 }

@@ -150,10 +150,14 @@ pub async fn terminal_open(
 
 #[tauri::command]
 pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
+    write(id, data.as_bytes())
+}
+
+pub fn write(id: u32, data: &[u8]) -> Result<(), String> {
     remote::input(id);
     let mut map = sessions().lock().map_err(|e| e.to_string())?;
     let session = map.get_mut(&id).ok_or("Terminal is closed")?;
-    session.writer.write_all(data.as_bytes()).map_err(|e| e.to_string())?;
+    session.writer.write_all(data).map_err(|e| e.to_string())?;
     session.writer.flush().map_err(|e| e.to_string())
 }
 

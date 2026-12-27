@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import {
+  allowRemoteTyping,
   answerRemotePhone,
   cancelRemotePairing,
   configureRemote,
@@ -52,6 +53,7 @@ const RemoteTab: React.FC = () => {
   const [relay, setRelay] = useState<string | null>(null);
   const [code, setCode] = useState<string[] | null>(null);
   const [removing, setRemoving] = useState<RemoteDevice | null>(null);
+  const [allowing, setAllowing] = useState<RemoteDevice | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -141,6 +143,21 @@ const RemoteTab: React.FC = () => {
                     {device.unsaved ? t('settings.remote.unsaved') : device.online ? t('settings.remote.online') : t('settings.remote.added', { date: new Date(device.added).toLocaleDateString(i18n.language) })}
                   </Typography>
                 </Box>
+                {!device.unsaved && (
+                  <FormControlLabel
+                    control={(
+                      <Switch
+                        size="small"
+                        checked={device.mayType}
+                        // Taking it away must always be possible
+                        disabled={busy && !device.mayType}
+                        onChange={(e) => (e.target.checked ? setAllowing(device) : void run(() => allowRemoteTyping(device.key, false)))}
+                      />
+                    )}
+                    label={t('settings.remote.mayType')}
+                    slotProps={{ typography: { variant: 'body2' } }}
+                  />
+                )}
                 <Button color="error" size="small" onClick={() => setRemoving(device)}>{t('settings.remote.remove')}</Button>
               </Box>
             ))}
@@ -181,6 +198,23 @@ const RemoteTab: React.FC = () => {
             </DialogActions>
           </>
         )}
+      </Dialog>
+
+      <Dialog open={!!allowing} onClose={() => setAllowing(null)}>
+        <DialogTitle>{t('settings.remote.mayTypeTitle', { name: allowing?.name })}</DialogTitle>
+        <DialogContent>{t('settings.remote.mayTypeDescription')}</DialogContent>
+        <DialogActions>
+          <Button autoFocus onClick={() => setAllowing(null)}>{t('buttons.cancel')}</Button>
+          <Button
+            onClick={() => {
+              const key = allowing?.key;
+              setAllowing(null);
+              if (key) void run(() => allowRemoteTyping(key, true));
+            }}
+          >
+            {t('settings.remote.allow')}
+          </Button>
+        </DialogActions>
       </Dialog>
 
       <Dialog open={!!removing} onClose={() => setRemoving(null)}>
