@@ -41,6 +41,7 @@ mod codex;
 mod gemini;
 #[cfg_attr(not(target_os = "macos"), path = "remote_unsupported.rs")]
 mod remote;
+mod session_search;
 mod terminal;
 
 // Re-export types

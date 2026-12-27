@@ -17,6 +17,7 @@ use tauri::Manager;
 
 use crate::agent::{self, AgentKind, AgentLaunch, SavedSession};
 use crate::remote;
+use crate::session_search::Query;
 
 struct Session {
     keyboard: Keyboard,
@@ -108,16 +109,23 @@ fn shell() -> CommandBuilder {
 }
 
 /// The conversations that can be resumed in `cwd`, without the ones in the `open` terminals.
+/// `search` looks for words in their titles, their ids, and what was said.
 #[tauri::command]
 pub async fn agent_sessions(
     app: tauri::AppHandle,
     kind: AgentKind,
     cwd: Option<String>,
     open: Vec<AgentLaunch>,
+    search: Option<String>,
 ) -> Result<Vec<SavedSession>, String> {
     let state_dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     let Some(cwd) = cwd.map(PathBuf::from).or_else(agent::home_dir) else { return Ok(Vec::new()) };
-    Ok(agent::saved_sessions(kind, &cwd, &open, &state_dir))
+    // Reads gigabytes when it searches
+    let found = tauri::async_runtime::spawn_blocking(move || {
+        let query = search.as_deref().and_then(Query::new);
+        agent::saved_sessions(kind, &cwd, &open, &state_dir, query.as_ref())
+    });
+    found.await.map_err(|e| e.to_string())
 }
 
 /// Start a shell, or the given agent, in `cwd` (the home

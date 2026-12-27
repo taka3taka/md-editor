@@ -869,6 +869,10 @@
     "remoteControlHelp": "Claudeアプリで会話を見て返信できます。接続中の会話はAnthropicのサーバーに保存されます。",
     "default": "指定しない（{{name}}の設定どおり）",
     "cancel": "キャンセル",
-    "launch": "起動"
+    "launch": "起動",
+    "searching": "探しています…",
+    "notFound": "見つかりません",
+    "searchHelp": "題名、会話の本文、セッションIDで検索できます。空白で区切ると、すべてを含む会話を探します",
+    "searchHelpTitles": "題名とセッションIDで検索できます"
   }
 }

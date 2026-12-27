@@ -8,6 +8,7 @@ use portable_pty::CommandBuilder;
 use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 
+use crate::session_search::{Query, Turn};
 use crate::{claude, codex, gemini};
 
 pub const MAX_SESSIONS: usize = 50;
@@ -52,6 +53,8 @@ pub struct SavedSession {
     pub title: String,
     /// Milliseconds since 1970.
     pub modified: u64,
+    /// What was said, when that is why it was found.
+    pub excerpt: Option<String>,
 }
 
 /// Ids are used in file names and arguments.
@@ -160,12 +163,14 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     }
 }
 
-/// The conversations saved for `cwd`, newest first, without the ones in the `open` terminals.
-pub fn saved_sessions(kind: AgentKind, cwd: &Path, open: &[AgentLaunch], state_dir: &Path) -> Vec<SavedSession> {
+/// The conversations saved for `cwd`, newest first, without the ones in the
+/// `open` terminals. With a query only those that match, however old.
+pub fn saved_sessions(kind: AgentKind, cwd: &Path, open: &[AgentLaunch], state_dir: &Path, query: Option<&Query>) -> Vec<SavedSession> {
+    let turn = Turn::new();
     let open: Vec<&AgentLaunch> = open.iter().filter(|launch| launch.kind == kind && is_uuid(&launch.uid)).collect();
     match kind {
-        AgentKind::Claude => claude::saved_sessions(cwd, &open, &state_dir.join("claude-sessions")),
-        AgentKind::Codex => codex::saved_sessions(cwd, &open),
-        AgentKind::Gemini => gemini::saved_sessions(cwd, &open, &state_dir.join("gemini-sessions")),
+        AgentKind::Claude => claude::saved_sessions(cwd, &open, &state_dir.join("claude-sessions"), query, &turn),
+        AgentKind::Codex => codex::saved_sessions(cwd, &open, query, &turn),
+        AgentKind::Gemini => gemini::saved_sessions(cwd, &open, &state_dir.join("gemini-sessions"), query),
     }
 }

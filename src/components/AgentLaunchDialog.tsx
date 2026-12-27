@@ -9,6 +9,8 @@ import {
 } from '../utils/terminalStore';
 import { AGENTS, type AgentKind } from '../utils/agents';
 
+const ONE_LINE: React.CSSProperties = { display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' };
+
 type Toggle = 'addDirsMemory' | 'remoteControl';
 
 /** Settings of a new agent terminal, with the last ones used filled in, or of an open one. */
@@ -23,6 +25,8 @@ const AgentLaunchDialog: React.FC = () => {
   const [projects, setProjects] = useState<string[]>([]);
   const [sessions, setSessions] = useState<SavedSession[]>();
   const [session, setSession] = useState<SavedSession | null>(null);
+  /** What is typed to find a conversation. */
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     if (!agentDialog) return;
@@ -36,19 +40,24 @@ const AgentLaunchDialog: React.FC = () => {
 
   const folder = cwd.trim();
   useEffect(() => {
-    setSessions(undefined);
     setSession(null);
+    setSearch('');
+  }, [agentDialog, folder]);
+
+  const words = search.trim();
+  useEffect(() => {
+    setSessions(undefined);
     if (!agentDialog || agentDialog.tab) return;
     let current = true;
-    // Not for every letter of a folder being typed
+    // Not for every letter that is typed
     const timer = setTimeout(() => {
       const open = terminalStore.get().tabs.flatMap((tab) => (tab.agent ? [tab.agent] : []));
-      invoke<SavedSession[]>('agent_sessions', { kind: agentDialog.kind, cwd: folder || null, open })
+      invoke<SavedSession[]>('agent_sessions', { kind: agentDialog.kind, cwd: folder || null, open, search: words || null })
         .then((found) => { if (current) setSessions(found); })
         .catch(() => { if (current) setSessions([]); });
-    }, 200);
+    }, words ? 350 : 200);
     return () => { current = false; clearTimeout(timer); };
-  }, [agentDialog, folder]);
+  }, [agentDialog, folder, words]);
 
   const field = (key: Exclude<keyof AgentOptions, Toggle>) => ({
     label: t(`claude.${key}`),
@@ -114,23 +123,31 @@ const AgentLaunchDialog: React.FC = () => {
               <Autocomplete
                 options={sessions ?? []}
                 loading={!sessions}
-                loadingText="…"
+                loadingText={words ? t('claude.searching') : '…'}
                 value={session}
                 onChange={(_, chosen) => setSession(chosen)}
+                // Choosing one puts its title into the field, which is nothing to search for
+                onInputChange={(_, text, reason) => setSearch(reason === 'input' ? text : '')}
+                // Found by what was said, or by the id
+                filterOptions={(found) => found}
                 getOptionLabel={(option) => option.title}
                 getOptionKey={(option) => option.id}
                 isOptionEqualToValue={(option, value) => option.id === value.id}
-                noOptionsText={t('claude.noSessions')}
+                noOptionsText={t(words ? 'claude.notFound' : 'claude.noSessions')}
                 renderOption={({ key, ...props }, option) => (
-                  <li key={key} {...props}>
-                    <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{option.title}</span>
-                    <span style={{ marginLeft: 12, opacity: 0.6, whiteSpace: 'nowrap' }}>
-                      {new Date(option.modified).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}
+                  <li key={key} {...props} title={`${option.title}\n${option.id}`}>
+                    <span style={{ flex: 1, minWidth: 0 }}>
+                      <span style={ONE_LINE}>{option.title}</span>
+                      {option.excerpt && <span style={{ ...ONE_LINE, fontSize: '0.75rem', opacity: 0.7 }}>{option.excerpt}</span>}
+                    </span>
+                    <span style={{ marginLeft: 12, opacity: 0.6, whiteSpace: 'nowrap', textAlign: 'right', fontSize: '0.75rem' }}>
+                      <span style={{ display: 'block' }}>{new Date(option.modified).toLocaleString(i18n.language, { dateStyle: 'short', timeStyle: 'short' })}</span>
+                      <span style={{ display: 'block', fontFamily: 'monospace' }}>{option.id.slice(0, 8)}</span>
                     </span>
                   </li>
                 )}
                 renderInput={(params) => (
-                  <TextField {...params} size="small" label={t('claude.session')} placeholder={t('claude.newSession')} InputLabelProps={{ ...params.InputLabelProps, shrink: true }} />
+                  <TextField {...params} size="small" label={t('claude.session')} placeholder={t('claude.newSession')} helperText={t(kind === 'gemini' ? 'claude.searchHelpTitles' : 'claude.searchHelp')} InputLabelProps={{ ...params.InputLabelProps, shrink: true }} />
                 )}
               />
             )}

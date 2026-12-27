@@ -9,6 +9,7 @@ use portable_pty::CommandBuilder;
 use rusqlite::Connection;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession};
+use crate::session_search::Query;
 
 /// Precedes the id whenever the CLI shows another conversation.
 const LOG_MARK: &str = "Streaming conversation ";
@@ -61,14 +62,15 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     agent::program("agy", build_args(launch, &log, saved.as_deref()))
 }
 
-fn list_sessions(database: &Connection, cwd: &Path, open: &[String]) -> rusqlite::Result<Vec<SavedSession>> {
-    let mut query = database.prepare(
+/// What was said is not saved in a form that can be read, so only the title and id are searched.
+fn list_sessions(database: &Connection, cwd: &Path, open: &[String], query: Option<&Query>) -> rusqlite::Result<Vec<SavedSession>> {
+    let mut statement = database.prepare(
         "SELECT conversation_id, coalesce(nullif(title, ''), preview), workspace_uris,
                 CAST(strftime('%s', last_modified_time) AS INTEGER)
          FROM conversation_summaries WHERE non_top_level = 0 AND app_data_dir = 'antigravity-cli'
          ORDER BY last_modified_time DESC",
     )?;
-    let found = query.query_map([], |row| {
+    let found = statement.query_map([], |row| {
         let title: String = row.get(1)?;
         let folders: String = row.get(2)?;
         let seconds: Option<i64> = row.get(3)?;
@@ -76,6 +78,7 @@ fn list_sessions(database: &Connection, cwd: &Path, open: &[String]) -> rusqlite
             id: row.get(0)?,
             title: agent::shorten(&title),
             modified: seconds.unwrap_or(0).max(0) as u64 * 1000,
+            excerpt: None,
         };
         Ok((session, folders))
     })?;
@@ -90,15 +93,16 @@ fn list_sessions(database: &Connection, cwd: &Path, open: &[String]) -> rusqlite
             agent::is_uuid(&session.id) && !session.title.is_empty() && !open.contains(&session.id) && in_cwd(folders)
         })
         .map(|(session, _)| session)
+        .filter(|session| query.is_none_or(|query| query.matches(&[&session.title, &session.id])))
         .take(MAX_SESSIONS)
         .collect())
 }
 
-pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path) -> Vec<SavedSession> {
+pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path, query: Option<&Query>) -> Vec<SavedSession> {
     let open: Vec<String> = open.iter().filter_map(|launch| current_session(launch, state_dir)).collect();
     data_dir()
         .and_then(|dir| agent::open_database(&dir.join("conversation_summaries.db")))
-        .and_then(|database| list_sessions(&database, cwd, &open).ok())
+        .and_then(|database| list_sessions(&database, cwd, &open, query).ok())
         .unwrap_or_default()
 }
 
@@ -170,8 +174,10 @@ mod tests {
                 )
                 .unwrap();
         }
-        let found = list_sessions(&database, &cwd, &[id(6)]).unwrap();
+        let found = list_sessions(&database, &cwd, &[id(6)], None).unwrap();
         let titles: Vec<_> = found.iter().map(|session| (session.title.as_str(), session.modified)).collect();
         assert_eq!(titles, [("Fix it", 2000), ("first words", 1000)]);
+        let count = |text: &str| list_sessions(&database, &cwd, &[], Query::new(text).as_ref()).unwrap().len();
+        assert_eq!((count("fix"), count(&id(1)), count("nothing")), (1, 1, 0));
     }
 }

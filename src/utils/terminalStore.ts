@@ -37,6 +37,8 @@ export interface SavedSession {
   title: string;
   /** Milliseconds since 1970. */
   modified: number;
+  /** What was said, when that is why it was found. */
+  excerpt?: string | null;
 }
 
 export interface TerminalTab {

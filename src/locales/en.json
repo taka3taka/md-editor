@@ -869,6 +869,10 @@
     "remoteControlHelp": "View and reply in the Claude app. While connected, the conversation is stored on Anthropic's servers.",
     "default": "Default ({{name}} settings)",
     "cancel": "Cancel",
-    "launch": "Start"
+    "launch": "Start",
+    "searching": "Searching…",
+    "notFound": "Nothing was found",
+    "searchHelp": "Search by title, by what was said, or by session ID. With several words all of them have to be there",
+    "searchHelpTitles": "Search by title or session ID"
   }
 }

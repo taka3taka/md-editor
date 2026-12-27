@@ -10,6 +10,7 @@ use portable_pty::CommandBuilder;
 use rusqlite::Connection;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession};
+use crate::session_search::{self, Candidate, Query, Turn};
 
 /// Not a sandbox mode of Codex but a flag of its own.
 const APPROVE_FOR_ME: &str = "approve-for-me";
@@ -44,32 +45,41 @@ fn find_session(database: &Connection, start: &str) -> Option<String> {
     }
 }
 
-fn list_sessions(database: &Connection, cwd: &str, open: &[&str]) -> rusqlite::Result<Vec<SavedSession>> {
+/// The conversations in `cwd`, newest first.
+fn list_sessions(database: &Connection, cwd: &str, open: &[&str]) -> rusqlite::Result<Vec<Candidate>> {
     // The sources are those a person talks to, as in the list of `codex resume`
     let mut query = database.prepare(
-        "SELECT id, coalesce(nullif(name, ''), nullif(title, ''), first_user_message), updated_at FROM threads
+        "SELECT id, coalesce(nullif(name, ''), nullif(title, ''), first_user_message), updated_at, rollout_path FROM threads
          WHERE cwd = ?1 AND archived = 0 AND source IN ('cli', 'vscode') AND first_user_message <> ''
          ORDER BY updated_at DESC",
     )?;
     let found = query.query_map([cwd], |row| {
         let title: String = row.get(1)?;
         let seconds: i64 = row.get(2)?;
-        Ok(SavedSession { id: row.get(0)?, title: agent::shorten(&title), modified: seconds.max(0) as u64 * 1000 })
+        let transcript: String = row.get(3)?;
+        Ok(Candidate { id: row.get(0)?, title: Some(agent::shorten(&title)), modified: seconds.max(0) as u64 * 1000, transcript: transcript.into() })
     })?;
     Ok(found
         .flatten()
         .filter(|session| agent::is_uuid(&session.id) && !open.iter().any(|start| session.id.starts_with(start)))
-        .take(MAX_SESSIONS)
         .collect())
 }
 
-pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch]) -> Vec<SavedSession> {
+pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], query: Option<&Query>, turn: &Turn) -> Vec<SavedSession> {
     let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());
     let cwd = cwd.to_string_lossy();
     let open: Vec<&str> = open.iter().map(|launch| launch.session_id.as_str()).filter(|id| !id.is_empty()).collect();
-    database()
+    let all = database()
         .and_then(|database| list_sessions(&database, cwd.strip_prefix(r"\\?\").unwrap_or(&cwd), &open).ok())
-        .unwrap_or_default()
+        .unwrap_or_default();
+    match query {
+        None => all
+            .into_iter()
+            .take(MAX_SESSIONS)
+            .map(|Candidate { id, modified, title, .. }| SavedSession { id, title: title.unwrap_or_default(), modified, excerpt: None })
+            .collect(),
+        Some(query) => session_search::search(query, &all, |_| None, turn),
+    }
 }
 
 fn build_args(launch: &AgentLaunch, session: Option<&str>) -> Vec<String> {
@@ -109,7 +119,7 @@ mod tests {
     fn threads(rows: &[(&str, &str, &str, &str, i64)]) -> Connection {
         let database = Connection::open_in_memory().unwrap();
         database
-            .execute_batch("CREATE TABLE threads (id, cwd, source, name, title, first_user_message, updated_at, archived DEFAULT 0)")
+            .execute_batch("CREATE TABLE threads (id, cwd, source, name, title, first_user_message, updated_at, rollout_path DEFAULT '', archived DEFAULT 0)")
             .unwrap();
         for (id, cwd, source, name, at) in rows {
             database
@@ -169,12 +179,7 @@ mod tests {
             (&ids[4], "/w", "cli", "open", 5),
         ]);
         let found = list_sessions(&database, "/w", &[&ids[4][..29]]).unwrap();
-        assert_eq!(
-            found,
-            [
-                SavedSession { id: ids[1].clone(), title: "Mine".into(), modified: 2000 },
-                SavedSession { id: ids[0].clone(), title: "a long title".into(), modified: 1000 },
-            ]
-        );
+        let found: Vec<_> = found.iter().map(|session| (&session.id, session.title.as_deref(), session.modified)).collect();
+        assert_eq!(found, [(&ids[1], Some("Mine"), 2000), (&ids[0], Some("a long title"), 1000)]);
     }
 }

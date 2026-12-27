@@ -13,6 +13,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use portable_pty::CommandBuilder;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession, add_dir_flags, is_uuid, split_args};
+use crate::session_search::{self, Candidate, Query, Turn};
 
 const HOOK_FLAG: &str = "--cc-session-hook";
 /// The same, when Claude Code asks the user something.
@@ -131,7 +132,8 @@ fn session_title(path: &Path) -> Option<String> {
         })
 }
 
-fn list_sessions(dir: &Path, skip: &[String]) -> Vec<SavedSession> {
+/// The transcripts in `dir`, newest first.
+fn transcripts(dir: &Path, skip: &[String]) -> Vec<Candidate> {
     let mut files: Vec<(SystemTime, String, PathBuf)> = std::fs::read_dir(dir)
         .into_iter()
         .flatten()
@@ -146,24 +148,33 @@ fn list_sessions(dir: &Path, skip: &[String]) -> Vec<SavedSession> {
     files.sort_by(|a, b| b.0.cmp(&a.0));
     files
         .into_iter()
-        .filter_map(|(modified, id, path)| {
+        .map(|(modified, id, transcript)| {
             let modified = modified.duration_since(UNIX_EPOCH).map_or(0, |time| time.as_millis() as u64);
-            Some(SavedSession { title: session_title(&path)?, id, modified })
+            Candidate { id, modified, transcript, title: None }
+        })
+        .collect()
+}
+
+fn list_sessions(dir: &Path, skip: &[String]) -> Vec<SavedSession> {
+    transcripts(dir, skip)
+        .into_iter()
+        .filter_map(|Candidate { id, modified, transcript, .. }| {
+            Some(SavedSession { title: session_title(&transcript)?, id, modified, excerpt: None })
         })
         .take(MAX_SESSIONS)
         .collect()
 }
 
-/// The conversations saved for `cwd`, newest first, without the ones in the `open` terminals.
-pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path) -> Vec<SavedSession> {
+pub fn saved_sessions(cwd: &Path, open: &[&AgentLaunch], state_dir: &Path, query: Option<&Query>, turn: &Turn) -> Vec<SavedSession> {
     let skip: Vec<String> = open
         .iter()
         .map(|launch| current_session(launch, state_dir))
         .collect();
-    config_dir()
-        .and_then(|config| transcript_dir(&config, cwd))
-        .map(|dir| list_sessions(&dir, &skip))
-        .unwrap_or_default()
+    let Some(dir) = config_dir().and_then(|config| transcript_dir(&config, cwd)) else { return Vec::new() };
+    match query {
+        None => list_sessions(&dir, &skip),
+        Some(query) => session_search::search(query, &transcripts(&dir, &skip), session_title, turn),
+    }
 }
 
 /// The conversation a terminal is in now, which `/clear` and the like may have changed.
@@ -347,5 +358,19 @@ mod tests {
     fn rejects_ids_that_are_not_uuids() {
         assert!(is_uuid(ID));
         assert!(!is_uuid("../../x"));
+    }
+
+    /// Measures a search in the conversations of a real folder:
+    /// `SEARCH_DIR=… SEARCH=… cargo test --release measures -- --ignored --nocapture`
+    #[test]
+    #[ignore]
+    fn measures_a_search() {
+        let env = |name| std::env::var(name).unwrap();
+        for _ in 0..2 {
+            let begin = std::time::Instant::now();
+            let query = Query::new(&env("SEARCH")).unwrap();
+            let found = saved_sessions(Path::new(&env("SEARCH_DIR")), &[], Path::new("/nowhere"), Some(&query), &Turn::new());
+            println!("{} found in {:?}", found.len(), begin.elapsed());
+        }
     }
 }
