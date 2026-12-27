@@ -41,7 +41,7 @@ describe('files of a bot', () => {
   });
 
   it('loads nothing from the internet', () => {
-    const html = withoutRemote('<p style="background:url(https://a/1)">x<img src="https://a/2" alt="cat"><img src=" //a/3"><img srcset="https://a/4 1x"><svg><image href="http://a/5"></image></svg>'
+    const html = withoutRemote('<p style="background:url(https://a/1)">x<img src="https://a/2" alt="cat"><img src=" //a/3"><img srcset="https://a/4 1x"><svg><image href="http://a/5"></image><rect fill="url(https://a/6)" mask="URL (//a/7)"></rect></svg>'
       + '<b style="background:\\75rl(//a/6)">y</b><table background="https://a/7"></table><i style="color: red">z</i><img src="cat.png"><a href="https://a/link">l</a><img src="ht\ntps://a/1"><img src="/\t/a/2"><img src="\\\\a/3"><img src="https:a/4"><img src="data:image/png;base64,AA"></p>');
     expect(html).not.toMatch(/a\/[1-7]/);
     expect(html).toContain('cat.png');

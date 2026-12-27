@@ -106,8 +106,8 @@ fn split(command: &str) -> Option<Vec<String>> {
     Some(words)
 }
 
+/// Not git: a repository can name programs to run in many of its settings.
 const PROGRAMS: [&str; 15] = ["ls", "cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "pwd", "date", "stat", "du", "df", "which", "basename"];
-const GIT: [&str; 8] = ["log", "show", "diff", "status", "ls-files", "rev-parse", "blame", "shortlog"];
 /// All else that `find` knows could change or run something.
 const FIND: [&str; 17] = [
     "-name", "-iname", "-path", "-ipath", "-type", "-maxdepth", "-mindepth", "-mtime", "-mmin", "-newer", "-size", "-empty", "-print", "-not", "-o", "-a", "-prune",
@@ -124,10 +124,6 @@ fn command_reads(words: &[String], own: &Path) -> bool {
         // It can run a program on each file
         "rg" => none(&["--pre", "--hostname-bin", "--search-zip", "-z"]),
         "find" => args.iter().all(|arg| !arg.starts_with('-') || FIND.contains(arg)),
-        "git" => {
-            let args = if let ["-C", _, rest @ ..] = args { rest } else { args };
-            args.first().is_some_and(|sub| GIT.contains(sub)) && none(&["--output", "--ext-diff", "--textconv", "-O", "--no-index", "--contents"])
-        }
         "gog" => none(&["-o", "--o", "--download", "--dest", "--force", "-y"]) && gog_reads(args),
         _ => false,
     }
@@ -173,45 +169,44 @@ fn stays_within(places: &[PathBuf], cwd: &Path, word: &str) -> bool {
     }
 }
 
-/// A repository can name programs in its settings, and be hidden in a folder of
-/// another. So it has to be a work folder itself, with plain settings.
-fn git_is_safe(places: &[PathBuf], cwd: &Path, args: &[String]) -> bool {
-    const RUNS: [&str; 10] = ["fsmonitor", "external", "textconv", "filter", "pager", "gpg", "include", "command", "worktree", "sshcommand"];
-    let dir = match args {
-        [flag, dir, ..] if flag == "-C" => cwd.join(dir),
-        _ => cwd.into(),
-    };
-    let Some(dir) = dir.canonicalize().ok().filter(|dir| places.contains(dir)) else { return false };
-    let plain = |file: PathBuf| std::fs::symlink_metadata(&file).is_ok_and(|data| !data.is_symlink());
-    let settings = std::fs::read_to_string(dir.join(".git/config")).map(|text| text.to_lowercase());
-    plain(dir.join(".git")) && plain(dir.join(".git/config")) && settings.is_ok_and(|text| !RUNS.iter().any(|word| text.contains(word)))
-}
-
 /// Whether what an MCP tool is given has the address of a server in it.
 fn has_address(input: &serde_json::Value) -> bool {
-    const NAMES: [&str; 9] = ["url", "urls", "uri", "uris", "href", "link", "host", "domain", "endpoint"];
+    const NAMES: [&str; 14] =
+        ["url", "urls", "uri", "uris", "href", "link", "links", "host", "domain", "endpoint", "website", "webpage", "server", "src"];
+    let is_address = |text: &str| {
+        let text = text.to_lowercase();
+        // As in example.com/page
+        let bare = |word: &str| word.split_once('/').is_some_and(|(host, _)| host.contains('.') && !host.starts_with('.') && !host.ends_with('.'));
+        ["//", "\\\\", "http:", "https:"].iter().any(|start| text.contains(start)) || text.split_whitespace().any(bare)
+    };
     match input {
-        serde_json::Value::Object(fields) => fields.iter().any(|(name, value)| words(name).iter().any(|word| NAMES.contains(&word.as_str())) || has_address(value)),
-        serde_json::Value::Array(values) => values.iter().any(has_address),
-        serde_json::Value::String(text) => {
-            let text = text.to_lowercase();
-            ["://", "http:", "https:"].iter().any(|start| text.contains(start))
+        serde_json::Value::Object(fields) => {
+            fields.iter().any(|(name, value)| is_address(name) || words(name).iter().any(|word| NAMES.contains(&word.as_str())) || has_address(value))
         }
+        serde_json::Value::Array(values) => values.iter().any(has_address),
+        serde_json::Value::String(text) => is_address(text),
         _ => false,
     }
 }
 
-/// The pattern of a search names files, too: `{/etc,x}/*`.
+/// The pattern of a search names files, too: `{/etc,x}/*`. What is in braces may only be plain words.
 fn pattern_is_plain(pattern: &str) -> bool {
-    let in_braces = pattern.split('{').skip(1).map(|part| part.split('}').next().unwrap_or_default());
-    !pattern.contains(['[', '\\']) && !pattern.contains("..") && !in_braces.into_iter().any(|part| part.contains(['/', '~']))
+    let mut inside = false;
+    !pattern.contains("..")
+        && pattern.chars().all(|c| match c {
+            '[' | '\\' => false,
+            '{' | '}' => {
+                let fits = inside == (c == '}');
+                inside = c == '{';
+                fits
+            }
+            _ => !inside || c.is_ascii_alphanumeric() || matches!(c, ',' | '_' | '-'),
+        })
+        && !inside
 }
 
 fn command_stays(places: &[PathBuf], cwd: &Path, words: &[String], own: &Path) -> bool {
     let Some((program, args)) = words.split_first() else { return false };
-    if program == "git" && !git_is_safe(places, cwd, args) {
-        return false;
-    }
     // These name no files
     if is_own(program, own) || matches!(program.as_str(), "gog" | "date" | "which" | "basename") {
         return true;
@@ -353,8 +348,8 @@ mod tests {
     #[test]
     fn commands_that_read() {
         for command in [
-            "ls -la /tmp", "cat 'a b.md'", "rg -n foo src", "git log --oneline -5", "git diff HEAD~1", "find . -name '*.md'", "date +%F",
-            "gog gmail search 'is:unread newer_than:1d' --json", "gog gmail thread get 123", "gog calendar events --from today", "gog cal list", "gog --account me --json gmail search x", "git -C /work log --oneline",
+            "ls -la /tmp", "cat 'a b.md'", "rg -n foo src", "find . -name '*.md'", "date +%F",
+            "gog gmail search 'is:unread newer_than:1d' --json", "gog gmail thread get 123", "gog calendar events --from today", "gog cal list", "gog --account me --json gmail search x",
             "mde-bot item add --title 'A & B (1)'", "/h/.md-e/bin/mde-bot item list", "~/.md-e/bin/mde-bot item list", "grep -c 'a|b' x",
         ] {
             assert!(bash(command), "{command}");
@@ -365,7 +360,7 @@ mod tests {
     fn commands_that_could_do_more() {
         for command in [
             "", "rm a", "ls; rm a", "ls && rm a", "ls | sh", "cat a > b", "echo $(rm a)", "cat `rm a`", "ls\nrm a", "cat \"$(rm a)\"", "X=1 ls", "./ls", "/tmp/ls",
-            "cat <(rm a)", "cat *.md", "cat [.][.]/x", "cat ?", "ls 'a", "git push", "git -c core.pager=x log", "git diff --output=x", "git log --ext-diff", "find . -delete", "find . -exec rm {} +",
+            "cat <(rm a)", "cat *.md", "cat [.][.]/x", "cat ?", "ls 'a", "git push", "git log", "git -C /work status", "git -c core.pager=x log", "git diff --output=x", "git log --ext-diff", "find . -delete", "find . -exec rm {} +",
             "rg --pre sh x", "date -s 1", "date 0101", "gog gmail send --to a", "gog send --to a", "gog gmail thread modify 1", "gog gmail drafts create", "gog calendar create x",
             "gog gmail attachment 1 2", "find . -rm", "find . -name x -exec-batch rm", "git diff --no-index a b", "gog --json send --to a", "gog -a send gmail send", "gog drive delete x", "gog gmail thread get 1 --download", "gog --force gmail search x", "curl x", "env ls", "xargs ls", "sh -c ls", "mde-botx a",
         ] {
@@ -394,8 +389,7 @@ mod tests {
         let (root, work) = (top.join("bots"), top.join("work"));
         let home = root.join("a");
         std::fs::create_dir_all(home.join("memory")).unwrap();
-        std::fs::create_dir_all(work.join(".git")).unwrap();
-        std::fs::write(work.join(".git/config"), "").unwrap();
+        std::fs::create_dir(&work).unwrap();
         for file in [work.join("in.md"), top.join("secret"), home.join("MEMORY.md")] {
             std::fs::write(file, "x").unwrap();
         }
@@ -420,28 +414,17 @@ mod tests {
         for path in ["/etc/hosts", &format!("{top}/secret"), "../b/MEMORY.md", &at("memory/out/secret"), "~/.ssh/id_rsa", "~root/x", "/etc/*", &format!("{top}/sec*")] {
             assert!(!file("Read", path), "{path}");
         }
-        assert!(run(&home, format!("cat {work}/in.md")) && run(Path::new(work), "cat in.md".into()) && run(&home, "rg -n foo/bar".into()) && run(&home, format!("git -C {work} log")));
+        assert!(run(&home, format!("cat {work}/in.md")) && run(Path::new(work), "cat in.md".into()) && run(&home, "rg -n foo/bar".into()));
         for (cwd, command) in [
             (home.as_path(), format!("cat {top}/secret")), (Path::new(top), "cat secret".into()), (Path::new(top), "ls".into()), (&home, "cat ../../secret".into()),
             (&home, format!("grep -e x -f{top}/secret MEMORY.md")), (&home, format!("grep --file={top}/secret MEMORY.md")), (&home, format!("cat {top}/s*")), (&home, "ls ~/.ssh".into()),
-            (&home, format!("git -C {top} log")),
         ] {
             assert!(!run(cwd, command.clone()), "{command}");
         }
 
-        // Settings of a repository can name programs
-        let config = |text: &str| std::fs::write(Path::new(work).join(".git/config"), text).unwrap();
-        config("[core]\n\tbare = false\n\tfsmonitor = sh -c x\n");
-        assert!(!run(&home, format!("git -C {work} status")));
-        config("[core]\n\tbare = false\n");
-        assert!(run(Path::new(work), "git status".into()));
-        std::fs::create_dir_all(Path::new(work).join("sub/.git")).unwrap();
-        std::fs::write(Path::new(work).join("sub/.git/config"), "").unwrap();
-        assert!(!run(&home, format!("git -C {work}/sub status")) && !run(&home, "git status".into()));
-
         let glob = |pattern: &str| decided(&bot, &Use { tool: "Glob".into(), command: pattern.into(), paths: vec![pattern.into()], ..Default::default() }) == Decision::Allow;
         assert!(glob("**/*.{ts,tsx}") && glob("{a,b}/x"));
-        assert!(!glob("{/etc,x}/*") && !glob("[.][.]/x") && !glob("../*") && !glob("/etc/*"));
+        assert!(!glob("{/etc,x}/*") && !glob("[.][.]/x") && !glob("../*") && !glob("{.,x}{.,y}/s") && !glob("{a,{b,c}}") && !glob("{a") && !glob("/etc/*"));
 
         let patch = |text: &str| decided(&codex, &Use { tool: "apply_patch".into(), command: format!("*** Begin Patch\n{text}\n*** End Patch"), ..Default::default() }) == Decision::Allow;
         assert!(patch("*** Update File: MEMORY.md\n@@\n-x\n+y") && patch(&format!("*** Add File: {}\n+y", at("memory/b.md"))));
@@ -454,7 +437,7 @@ mod tests {
 
         let mcp = |tool: &str, input: &str| decided(&bot, &Use { tool: tool.into(), command: input.into(), ..Default::default() }) == Decision::Allow;
         assert!(mcp("mcp__x__get_mail", "{\"id\":\"1\"}"));
-        for input in ["{\"url\":\"a.example/x\"}", "{\"q\":[\"see HTTPS:\\\\\\\\a\"]}", "{\"pageUrl\":\"a\"}", "not json"] {
+        for input in ["{\"url\":\"a.example/x\"}", "{\"q\":[\"see HTTPS:\\\\\\\\a\"]}", "{\"pageUrl\":\"a\"}", "{\"q\":\"a.example/x\"}", "{\"q\":\"//a\"}", "{\"https://a\":1}", "not json"] {
             assert!(!mcp("mcp__x__read_page", input), "{input}");
         }
         assert_eq!(decided(&bot, &Use { tool: "Skill".into(), ..Default::default() }), Decision::Leave);

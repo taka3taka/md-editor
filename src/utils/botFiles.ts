@@ -28,7 +28,8 @@ export const withoutRemote = (html: string): string => {
   for (const element of body.querySelectorAll('*')) {
     for (const { name, value } of [...element.attributes]) {
       const link = name === 'href' && element.tagName === 'A';
-      const loads = name === 'style' ? /url|image|\\/i.test(value) : name === 'srcset' || (/src|href|poster|background|data$|action/.test(name) && leadsAway(value));
+      const styled = name === 'style' ? /url|image|\\/i.test(value) : /url\s*\(|image-set|\\/i.test(value) && !['alt', 'title'].includes(name);
+      const loads = styled || name === 'srcset' || (/src|href|poster|background|data$|action/.test(name) && leadsAway(value));
       if (!link && loads) element.removeAttribute(name);
     }
   }
