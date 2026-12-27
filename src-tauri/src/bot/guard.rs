@@ -35,13 +35,14 @@ const CAN_BE_ALLOWED: [&str; 1] = ["WebFetch"];
 /// What the name of a tool has to begin with.
 const READING: [&str; 10] = ["get", "list", "search", "read", "find", "lookup", "view", "show", "describe", "count"];
 /// What it may read without the user having allowed it. Anything else could be
-/// something that anybody can answer, like a page on the internet.
+/// something that anybody can answer, like a page on the internet, or a file
+/// outside the folders that a run may read.
 const THINGS: &str = "mail mails email emails message messages thread threads inbox draft drafts label labels calendar calendars event events \
     schedule schedules availability free busy freebusy task tasks todo todos reminder reminders contact contacts note notes memo memos \
-    file files folder folders directory directories document documents doc docs sheet sheets spreadsheet spreadsheets channel channels \
+    channel channels \
     user users member members profile issue issues comment comments goal goals project projects";
 /// These may come along, but do not tell what is read.
-const ALONG: &str = "all my recent unread today upcoming by id ids in of for from the a and or public private details info metadata content";
+const ALONG: &str = "all my recent unread today upcoming by id ids in of for from the a public private details info metadata content";
 const CHANGING: &str = "send create update delete remove add set write post put patch move copy reply forward archive trash mark modify edit \
     insert upload share invite accept decline respond execute exec run start stop cancel publish approve reject merge close draft save import \
     sync enable disable grant revoke rename replace clear reset submit subscribe unsubscribe book pay buy apply deploy install click navigate \
@@ -373,7 +374,7 @@ mod tests {
         }
         for tool in [
             "mcp__gmail__send_message", "mcp__gmail__create_draft", "mcp__cal__respond_to_event", "mcp__db__execute_sql", "mcp__db__query", "mcp__x__getAndDelete", "mcp__x__search_and_replace",
-            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out", "mcp__x__getURLContent", "mcp__browser__browser_get_content", "mcp__web__web_read", "mcp__x__search", "mcp__x__read_url", "mcp__x__get_page", "mcp__x__search_web", "mcp__x__get_site",
+            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out", "mcp__x__getURLContent", "mcp__browser__browser_get_content", "mcp__web__web_read", "mcp__x__search", "mcp__filesystem__read_file", "mcp__x__list_directory", "mcp__x__find_and_label_messages", "mcp__x__search_and_draft_email", "mcp__x__find_availability_and_schedule_event", "mcp__x__read_url", "mcp__x__get_page", "mcp__x__search_web", "mcp__x__get_site",
         ] {
             assert!(!mcp_reads(tool), "{tool}");
         }
