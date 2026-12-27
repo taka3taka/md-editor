@@ -16,7 +16,7 @@ use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::Manager;
 
 use crate::agent::{self, AgentKind, AgentLaunch, SavedSession};
-use crate::remote;
+use crate::{bot, remote};
 use crate::session_search::Query;
 
 struct Session {
@@ -133,13 +133,16 @@ pub async fn agent_sessions(
 #[tauri::command]
 pub async fn terminal_open(
     app: tauri::AppHandle,
-    agent: Option<AgentLaunch>,
+    mut agent: Option<AgentLaunch>,
     cwd: Option<String>,
     cols: u16,
     rows: u16,
     on_output: Channel<InvokeResponseBody>,
 ) -> Result<u32, String> {
     let fail = |e: &dyn std::fmt::Display| format!("Failed to start terminal: {e}");
+    if let Some(launch) = &mut agent {
+        bot::prepare_launch(&app, launch)?;
+    }
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| fail(&e))?;
 
     let mut questions = None;
@@ -151,7 +154,9 @@ pub async fn terminal_open(
         }
         None => shell(),
     };
-    let dir = cwd.map(PathBuf::from).filter(|dir| dir.is_dir()).or_else(agent::home_dir);
+    let bot_home = agent.as_ref().and_then(|launch| launch.bot_home.as_ref());
+    let cwd = bot_home.map(|home| home.dir.clone()).or(cwd.map(PathBuf::from));
+    let dir = cwd.filter(|dir| dir.is_dir()).or_else(agent::home_dir);
     if let Some(dir) = &dir {
         command.cwd(dir);
     }
@@ -167,6 +172,9 @@ pub async fn terminal_open(
     );
 
     remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
+    if let Some(launch) = agent.as_ref().filter(|launch| !launch.bot.is_empty()) {
+        bot::opened(id, &launch.bot);
+    }
     if let Some(file) = questions {
         remote::watch_questions(id, file);
     }
@@ -189,6 +197,7 @@ pub async fn terminal_open(
             map.remove(&id);
         }
         remote::closed(id);
+        bot::closed(id);
         let _ = on_output.send(InvokeResponseBody::Json(format!("{{\"exit\":{code}}}")));
     });
 

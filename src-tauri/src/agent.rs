@@ -9,7 +9,7 @@ use rusqlite::{Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
 
 use crate::session_search::{Query, Turn};
-use crate::{claude, codex, gemini};
+use crate::{bot::{self, BotHome}, claude, codex, gemini};
 
 pub const MAX_SESSIONS: usize = 50;
 
@@ -44,6 +44,13 @@ pub struct AgentLaunch {
     pub add_dirs_memory: bool,
     pub system_prompt: String,
     pub extra_args: String,
+    /// The bot whose conversation this is, if it is one. `bot` fills in the rest.
+    pub bot: String,
+    #[serde(skip)]
+    pub bot_home: Option<BotHome>,
+    /// Said to the agent as it starts.
+    #[serde(skip)]
+    pub prompt: String,
 }
 
 /// A conversation an agent saved earlier.
@@ -168,11 +175,15 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     if !is_uuid(&launch.uid) {
         return Err("Invalid terminal".to_string());
     }
-    match launch.kind {
+    let mut command = match launch.kind {
         AgentKind::Claude => claude::command(launch, &state_dir.join("claude-sessions")),
         AgentKind::Codex => codex::command(launch),
         AgentKind::Gemini => gemini::command(launch, &state_dir.join("gemini-sessions")),
+    }?;
+    if let Some(home) = &launch.bot_home {
+        bot::environment(home, &mut command);
     }
+    Ok(command)
 }
 
 /// The conversations saved for `cwd`, newest first, without the ones in the

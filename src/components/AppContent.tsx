@@ -16,6 +16,10 @@ import { useOutlineHeadings } from '../hooks/useOutlineHeadings';
 import { getFileKind } from '../utils/fileTypes';
 import HtmlPreview from './HtmlPreview';
 import TerminalPanel from './TerminalPanel';
+import BotPanel, { useBots } from './bots/BotPanel';
+import BotHome from './bots/BotHome';
+import BotDialog from './bots/BotDialog';
+import { botStore, useBotState } from '../utils/botStore';
 import TitleBarSpace from './TitleBarSpace';
 import { terminalStore, useTerminalState } from '../utils/terminalStore';
 import { dirnameOf } from '../utils/imagePathResolver';
@@ -219,6 +223,9 @@ const AppContent: React.FC<AppContentProps> = ({
 
   const { position: terminalPosition, viewerHidden: viewerPutAway } = useTerminalState();
   const viewerHidden = viewerPutAway && !rinActive;
+  useBots();
+  const { selected: selectedBot } = useBotState();
+  const botShown = selectedBot !== null && !rinActive;
   const fileKind = getFileKind(activeTab?.filePath);
   // Plain text files have nothing to preview, so they always show the editor
   // without changing the user's chosen view mode.
@@ -352,18 +359,23 @@ const AppContent: React.FC<AppContentProps> = ({
   useEffect(() => {
     if (!isInitialized || !isSettingsLoaded) return;
     const view = `${activeTabId}|${viewMode}`;
-    if (seenView.current !== null && seenView.current !== view) terminalStore.setViewerHidden(false);
+    if (seenView.current !== null && seenView.current !== view) {
+      terminalStore.setViewerHidden(false);
+      botStore.select(null);
+    }
     seenView.current = view;
   }, [isInitialized, isSettingsLoaded, activeTabId, viewMode]);
 
   // Picking the file that is already open changes nothing above, so ask for it here
   const openFromTree = (filePath: string) => {
+    botStore.select(null);
     terminalStore.setViewerHidden(false);
     onFolderTreeFileClick(filePath);
   };
 
   // The tabs stay in the header while the file view is hidden; picking one, even the active one, brings it back
   const showTab = (tabId: string) => {
+    botStore.select(null);
     terminalStore.setViewerHidden(false);
     onTabChange(tabId);
   };
@@ -489,6 +501,8 @@ const AppContent: React.FC<AppContentProps> = ({
 
   return (
     <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
+      {!rinActive && <BotPanel />}
+      <BotDialog />
       {/* Merged left sidebar (fixed): vertical tabs + folder tree */}
       {showMergedLeftSidebar && (
         <Box
@@ -644,7 +658,8 @@ const AppContent: React.FC<AppContentProps> = ({
       {tabSlot && createPortal(tabBar, tabSlot)}
       <Box data-testid="file-view" sx={{ display: viewerHidden ? 'none' : 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
         {!tabSlot && tabBar}
-        <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {botShown && <BotHome onOpenFile={openFromTree} />}
+        <Box sx={{ display: botShown ? 'none' : 'flex', flex: 1, overflow: 'hidden' }}>
           {!isInitialized || !isSettingsLoaded ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>
               <Typography variant="h6" color="text.secondary">

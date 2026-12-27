@@ -29,6 +29,8 @@ export interface AgentSession extends AgentOptions {
   uid: string;
   /** Empty until the agent tells it, for the ones that choose the id themselves. */
   sessionId: string;
+  /** The bot whose conversation it is. What the bot is set to counts, not the options here. */
+  bot?: string;
 }
 
 /** A conversation an agent saved earlier. */
@@ -231,6 +233,21 @@ export const terminalStore = {
     rememberProject(options.project);
     add({ key: nextKey++, cwd, agent: { ...options, kind, uid: crypto.randomUUID(), sessionId } });
   },
+  /** Open the conversation of a bot, in place of the terminal `key` when one is given. */
+  openBot({ id, name, agent: kind, dir, chatSessionId }: { id: string; name: string; agent: AgentKind; dir: string; chatSessionId: string }, key?: number) {
+    const sessionId = chatSessionId || (kind === 'claude' ? crypto.randomUUID() : '');
+    const tab: TerminalTab = { key: nextKey++, cwd: dir, agent: { ...NO_OPTIONS, name, kind, uid: crypto.randomUUID(), sessionId, bot: id } };
+    if (!state.tabs.some((other) => other.key === key)) {
+      add(tab);
+      return;
+    }
+    set({ ...state, tabs: state.tabs.map((other) => (other.key === key ? tab : other)), activeKey: state.activeKey === key ? tab.key : state.activeKey, folded: unfoldFor(tab) });
+  },
+  /** Bring an open terminal to the front. */
+  show(key: number) {
+    const tab = state.tabs.find((other) => other.key === key);
+    if (tab) set({ ...state, visible: true, activeKey: key, folded: unfoldFor(tab) });
+  },
   setHistory(history: boolean) {
     set({ ...state, history });
   },
@@ -239,7 +256,7 @@ export const terminalStore = {
     // Codex tells only the start of the id
     const isIt = ({ agent }: TerminalTab) => agent?.kind === kind && agent.sessionId !== '' && sessionId.startsWith(agent.sessionId);
     const open = state.tabs.find(isIt);
-    if (open) set({ ...state, visible: true, activeKey: open.key, folded: unfoldFor(open) });
+    if (open) this.show(open.key);
     else this.openAgent(kind, cwd, { ...loadAgentOptions(kind), name: '' }, sessionId);
     this.setHistory(false);
   },

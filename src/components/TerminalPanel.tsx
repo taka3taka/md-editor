@@ -12,6 +12,7 @@ import Spinner from './Spinner';
 import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
 import { AGENTS } from '../utils/agents';
+import { botStore } from '../utils/botStore';
 import { SPLITS, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
 
@@ -287,7 +288,7 @@ const TerminalPanel: React.FC<{
           color="inherit"
           aria-label={t('claude.edit')}
           title={t('claude.edit')}
-          onClick={(e) => { e.stopPropagation(); terminalStore.editAgent(tab.key); }}
+          onClick={(e) => { e.stopPropagation(); if (tab.agent?.bot) botStore.ask(tab.agent.bot); else terminalStore.editAgent(tab.key); }}
           onKeyDown={(e) => e.stopPropagation()}
           sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
         >

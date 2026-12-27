@@ -36,6 +36,7 @@ mod commands;
 pub mod pdf_compress;
 mod pdf_export;
 mod agent;
+mod bot;
 mod claude;
 mod codex;
 mod gemini;
@@ -92,7 +93,7 @@ fn workaround_webkit_dmabuf() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if claude::run_session_hook() {
+    if claude::run_session_hook() || bot::run_command() {
         return;
     }
     #[cfg(target_os = "linux")]
@@ -145,6 +146,10 @@ pub fn run() {
             trash_path,
             list_system_fonts,
             pdf_export::export_pdf,
+            bot::bots_list,
+            bot::bot_create,
+            bot::bot_update,
+            bot::bot_delete,
             terminal::terminal_open,
             terminal::terminal_shell_name,
             terminal::agent_sessions,

@@ -5,6 +5,8 @@ import { CssBaseline, Box, Typography } from '@mui/material';
 import AppHeader from './components/AppHeader';
 import TitleBarSpace from './components/TitleBarSpace';
 import AppContent from './components/AppContent';
+import { BOT_PANEL_WIDTH_PX } from './components/bots/BotPanel';
+import { useBotState } from './utils/botStore';
 import AppDialogs from './components/AppDialogs';
 import StarPromptCard from './components/StarPromptCard';
 import StatusBar from './components/StatusBar';
@@ -181,6 +183,7 @@ function AppDesktop() {
 
   // 臨 (Rin) focus-mode exit button visibility (mouse-move shows, typing fades, Esc exits)
   const { exitVisible: rinExitVisible } = useRinExitButton(rinActive, exitRin);
+  const botsWidth = useBotState().visible ? BOT_PANEL_WIDTH_PX : 0;
   // 臨 editor width: false = 1000px centered, true = full width (session-only).
   const [rinFullWidth, setRinFullWidth] = useState(false);
   // The tabs and the heading of the terminal lie in the header, which is also the title bar on macOS
@@ -279,7 +282,7 @@ function AppDesktop() {
             rinActive={rinActive}
             tabSlotRef={setTabSlot}
             terminalSlotRef={setTerminalSlot}
-            leftWidth={tabLayout === 'horizontal' && folderTreePanelOpen && appSettings.interface.folderTreeDisplayMode === 'persistent' ? tabSidebarWidth : 0}
+            leftWidth={tabLayout === 'horizontal' && folderTreePanelOpen && appSettings.interface.folderTreeDisplayMode === 'persistent' ? tabSidebarWidth + botsWidth : botsWidth}
             onViewModeChange={setViewMode}
             onRinToggle={toggleRin}
             onCloseAllTabs={handleCloseAllTabs}

@@ -15,6 +15,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use portable_pty::CommandBuilder;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession, add_dir_flags, is_uuid, split_args};
+use crate::bot::{self, BotHome};
 use crate::session_search::{self, Candidate, Query, Turn};
 use crate::transcript;
 
@@ -24,7 +25,8 @@ const ASK_FLAG: &str = "--cc-ask-hook";
 const ADD_DIRS_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
 
 fn build_args(launch: &AgentLaunch, session_id: &str, resume: bool, settings: Option<String>) -> Vec<String> {
-    let mut args = Vec::new();
+    // First, as `--add-dir` would take it for another folder
+    let mut args: Vec<String> = Some(launch.prompt.clone()).filter(|prompt| !prompt.is_empty()).into_iter().collect();
     if launch.remote_control {
         // The flag takes an optional name, so another flag must follow it directly.
         args.push("--remote-control".to_string());
@@ -256,7 +258,7 @@ pub fn ask_file(state_dir: &Path, uid: &str) -> PathBuf {
 
 /// Settings that make Claude Code report its current session id to `file`, and
 /// touch `asks` when it asks something.
-fn hook_settings(file: &Path, asks: &Path) -> Option<String> {
+fn hook_settings(file: &Path, asks: &Path, bot: Option<&BotHome>) -> Option<String> {
     let exe = std::env::current_exe().ok()?;
     let hook = |flag: &str, file: &Path| {
         serde_json::json!([{ "type": "command", "command": exe.to_string_lossy(), "args": [flag, file.to_string_lossy()] }])
@@ -268,7 +270,11 @@ fn hook_settings(file: &Path, asks: &Path) -> Option<String> {
         hooks["Notification"] = serde_json::json!([{ "matcher": "permission_prompt", "hooks": hook(ASK_FLAG, asks) }]);
         hooks["PreToolUse"] = serde_json::json!([{ "matcher": "AskUserQuestion", "hooks": hook(ASK_FLAG, asks) }]);
     }
-    Some(serde_json::json!({ "hooks": hooks }).to_string())
+    let mut settings = serde_json::json!({ "hooks": hooks });
+    if let Some(home) = bot {
+        bot::claude_settings(home, &mut settings);
+    }
+    Some(settings.to_string())
 }
 
 /// The command for one Claude Code terminal. `state_dir` holds the id files.
@@ -280,7 +286,7 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     let file = state_dir.join(&launch.uid);
     let current = current_session(launch, state_dir);
     let resume = config_dir().is_some_and(|config| has_transcript(&config, &current));
-    let mut command = agent::program("claude", build_args(launch, &current, resume, hook_settings(&file, &ask_file(state_dir, &launch.uid))))?;
+    let mut command = agent::program("claude", build_args(launch, &current, resume, hook_settings(&file, &ask_file(state_dir, &launch.uid), launch.bot_home.as_ref())))?;
     // Markers of a surrounding Claude Code must not leak into the new one.
     for name in [
         "CLAUDECODE",

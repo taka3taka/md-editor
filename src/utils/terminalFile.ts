@@ -25,7 +25,8 @@ export interface TerminalFile {
 export const exportTerminals = (tabs: TerminalTab[]): string => {
   const file: TerminalFile = {
     terminals: tabs.flatMap((tab) => {
-      if (!tab.agent) return [];
+      // A bot is only on this computer
+      if (!tab.agent || tab.agent.bot) return [];
       const { kind, sessionId, uid: _uid, ...options } = agentOptionsOf(tab) as AgentOptions & NonNullable<TerminalTab['agent']>;
       return [{ kind, cwd: tab.cwd ?? '', sessionId, options }];
     }),

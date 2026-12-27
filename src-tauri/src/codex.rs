@@ -10,6 +10,7 @@ use portable_pty::CommandBuilder;
 use rusqlite::Connection;
 
 use crate::agent::{self, AgentLaunch, MAX_SESSIONS, SavedSession};
+use crate::bot;
 use crate::session_search::{self, Candidate, Query, Turn};
 
 /// Not a sandbox mode of Codex but a flag of its own.
@@ -120,8 +121,12 @@ fn build_args(launch: &AgentLaunch, session: Option<&str>) -> Vec<String> {
         args.extend(agent::flags(&[("--sandbox", &launch.permission_mode)]));
     }
     args.extend(agent::add_dir_flags(launch));
+    if let Some(home) = &launch.bot_home {
+        args.extend(bot::codex_args(home, launch));
+    }
     args.extend(agent::split_args(&launch.extra_args));
     args.extend(session.map(String::from));
+    args.extend(Some(launch.prompt.clone()).filter(|prompt| !prompt.is_empty()));
     args
 }
 
