@@ -125,6 +125,7 @@ pub fn run() {
         .plugin(tauri_plugin_clipboard_manager::init())
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
             set_global_variable,
             get_global_variables,
@@ -150,6 +151,16 @@ pub fn run() {
             bot::bot_create,
             bot::bot_update,
             bot::bot_delete,
+            bot::bot_page,
+            bot::bot_answer,
+            bot::bot_set_item,
+            bot::bot_undo_memory,
+            bot::bot_save_schedule,
+            bot::bot_enable_schedule,
+            bot::bot_remove_schedule,
+            bot::bot_run_now,
+            bot::bot_stop_run,
+            bot::bot_allow_tool,
             terminal::terminal_open,
             terminal::terminal_shell_name,
             terminal::agent_sessions,
@@ -174,6 +185,7 @@ pub fn run() {
         ])
         .setup(|app| {
             remote::start(app.handle());
+            bot::start(app.handle());
 
             // Get command line arguments
             let args: Vec<String> = std::env::args().collect();

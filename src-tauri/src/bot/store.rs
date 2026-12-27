@@ -28,6 +28,102 @@ const STEPS: [&str; 1] = ["
         content TEXT NOT NULL,
         PRIMARY KEY (bot_id, part)
     );
+    -- The memory as it was when an agent began to work
+    CREATE TABLE memory_bases (
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        work TEXT NOT NULL,
+        content TEXT NOT NULL,
+        PRIMARY KEY (bot_id, work)
+    );
+    CREATE TABLE memory_history (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        cause TEXT NOT NULL,
+        added TEXT NOT NULL,
+        removed TEXT NOT NULL,
+        restored TEXT NOT NULL,
+        secret INTEGER NOT NULL,
+        at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+    CREATE INDEX memory_history_of ON memory_history (bot_id, id);
+    CREATE TABLE items (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        number INTEGER NOT NULL,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        status TEXT NOT NULL DEFAULT 'planned',
+        note TEXT NOT NULL DEFAULT '',
+        updated_at INTEGER NOT NULL DEFAULT (unixepoch()),
+        UNIQUE (bot_id, number)
+    );
+    CREATE TABLE item_events (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id INTEGER NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+        actor TEXT NOT NULL,
+        body TEXT NOT NULL,
+        at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+    CREATE INDEX item_events_of ON item_events (item_id, id);
+    CREATE TABLE questions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        item_id INTEGER NOT NULL REFERENCES items (id) ON DELETE CASCADE,
+        text TEXT NOT NULL,
+        options TEXT NOT NULL,
+        recommended INTEGER,
+        answer TEXT,
+        answered_at INTEGER
+    );
+    CREATE INDEX questions_of ON questions (item_id);
+    -- What the conversation of a bot has to hear
+    CREATE TABLE outbox (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        kind TEXT NOT NULL,
+        item_id INTEGER REFERENCES items (id) ON DELETE CASCADE,
+        body TEXT NOT NULL,
+        delivered_at INTEGER
+    );
+    CREATE INDEX outbox_of ON outbox (bot_id, delivered_at);
+    CREATE TABLE schedules (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        title TEXT NOT NULL,
+        prompt TEXT NOT NULL,
+        cron TEXT NOT NULL,
+        enabled INTEGER NOT NULL,
+        by_bot INTEGER NOT NULL,
+        next_at INTEGER,
+        failures INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        schedule_id INTEGER REFERENCES schedules (id) ON DELETE SET NULL,
+        title TEXT NOT NULL,
+        prompt TEXT NOT NULL,
+        due_at INTEGER NOT NULL,
+        status TEXT NOT NULL,
+        result TEXT NOT NULL DEFAULT '',
+        started_at INTEGER,
+        ended_at INTEGER,
+        -- The same time never runs twice
+        UNIQUE (schedule_id, due_at)
+    );
+    CREATE INDEX runs_of ON runs (bot_id, id);
+    -- What a run was not allowed to use
+    CREATE TABLE denied (
+        run_id INTEGER NOT NULL REFERENCES runs (id) ON DELETE CASCADE,
+        tool TEXT NOT NULL,
+        detail TEXT NOT NULL,
+        UNIQUE (run_id, tool, detail)
+    );
+    -- What the user allowed the runs of a bot nevertheless
+    CREATE TABLE allowed (
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        tool TEXT NOT NULL,
+        PRIMARY KEY (bot_id, tool)
+    );
 "];
 
 impl Store {
@@ -43,6 +139,43 @@ impl Store {
             change.commit()?;
         }
         Ok(Self(database))
+    }
+
+    pub fn db(&self) -> &Connection {
+        &self.0
+    }
+
+    /// Several changes that happen together or not at all.
+    pub fn change(&self) -> Result<rusqlite::Transaction<'_>> {
+        self.0.unchecked_transaction()
+    }
+
+    /// The conversation of the bot has to hear `body`.
+    pub fn tell(&self, bot: &str, kind: &str, item: Option<i64>, body: &str) -> Result<()> {
+        self.0.execute("INSERT INTO outbox (bot_id, kind, item_id, body) VALUES (?1, ?2, ?3, ?4)", params![bot, kind, item, body])?;
+        Ok(())
+    }
+
+    /// What it did not hear yet; with `urgent` only answers it waits for.
+    pub fn untold(&self, bot: &str, urgent: bool) -> Result<Vec<(i64, String)>> {
+        let mut query = self.0.prepare("SELECT id, body FROM outbox WHERE bot_id = ?1 AND delivered_at IS NULL AND (?2 = 0 OR kind = 'answer') ORDER BY id")?;
+        query.query_map(params![bot, urgent], |row| Ok((row.get(0)?, row.get(1)?)))?.collect()
+    }
+
+    /// Take what is to be told, as much as fits into `max` characters.
+    pub fn take_untold(&self, bot: &str, urgent: bool, max: usize) -> Result<Option<String>> {
+        let mut parts: Vec<String> = Vec::new();
+        let mut left = max;
+        for (id, body) in self.untold(bot, urgent)? {
+            let length = body.chars().count();
+            if length > left && !parts.is_empty() {
+                break;
+            }
+            left = left.saturating_sub(length);
+            parts.push(body.chars().take(max).collect());
+            self.0.execute("UPDATE outbox SET delivered_at = unixepoch() WHERE id = ?1", [id])?;
+        }
+        Ok((!parts.is_empty()).then(|| parts.join("\n\n")))
     }
 
     fn record(bot: &Bot) -> Result<String> {

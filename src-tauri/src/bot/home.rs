@@ -80,19 +80,24 @@ pub fn renew(dir: &Path, bot: &Bot) -> Result<(), String> {
     text(home.write_changed("CLAUDE.md", "@AGENTS.md\n"))
 }
 
+/// Where the command of the bots is.
+pub fn command_path() -> PathBuf {
+    agent::home_dir().unwrap_or_default().join(".md-e").join("bin").join("mde-bot")
+}
+
 /// Put the command that the hooks run in its place. It leads to this app
 /// wherever that is, so that the hooks stay the same.
 pub fn install_command() -> Result<PathBuf, String> {
-    let dir = agent::home_dir().ok_or("No home folder")?.join(".md-e").join("bin");
-    text(fs::create_dir_all(&dir))?;
-    let command = dir.join("mde-bot");
+    let command = command_path();
+    let dir = command.parent().ok_or("No home folder")?;
+    text(fs::create_dir_all(dir))?;
     let app = text(std::env::current_exe())?;
     let script = format!("#!/bin/sh\nexec {} {} \"$@\"\n", quoted(&app), super::mailbox::FLAG);
     if fs::read(&command).is_ok_and(|now| now == script.as_bytes()) {
         return Ok(command);
     }
     // Replaced as a whole, as a hook may be running it
-    let mut new = text(tempfile::NamedTempFile::new_in(&dir))?;
+    let mut new = text(tempfile::NamedTempFile::new_in(dir))?;
     text(std::io::Write::write_all(&mut new, script.as_bytes()))?;
     #[cfg(unix)]
     text(fs::set_permissions(new.path(), std::os::unix::fs::PermissionsExt::from_mode(0o755)))?;

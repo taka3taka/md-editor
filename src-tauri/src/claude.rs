@@ -19,6 +19,10 @@ use crate::bot::{self, BotHome};
 use crate::session_search::{self, Candidate, Query, Turn};
 use crate::transcript;
 
+/// Markers in the environment of what Claude Code starts.
+pub const SURROUNDING: [&str; 5] =
+    ["CLAUDECODE", "CLAUDE_CODE_ENTRYPOINT", "CLAUDE_CODE_SESSION_ID", "CLAUDE_CODE_CHILD_SESSION", "CLAUDE_CODE_SSE_PORT"];
+
 const HOOK_FLAG: &str = "--cc-session-hook";
 /// The same, when Claude Code asks the user something.
 const ASK_FLAG: &str = "--cc-ask-hook";
@@ -297,13 +301,7 @@ pub fn command(launch: &AgentLaunch, state_dir: &Path) -> Result<CommandBuilder,
     let resume = config_dir().is_some_and(|config| has_transcript(&config, &current));
     let mut command = agent::program("claude", build_args(launch, &current, resume, hook_settings(&file, &ask_file(state_dir, &launch.uid), launch.bot_home.as_ref())))?;
     // Markers of a surrounding Claude Code must not leak into the new one.
-    for name in [
-        "CLAUDECODE",
-        "CLAUDE_CODE_ENTRYPOINT",
-        "CLAUDE_CODE_SESSION_ID",
-        "CLAUDE_CODE_CHILD_SESSION",
-        "CLAUDE_CODE_SSE_PORT",
-    ] {
+    for name in SURROUNDING {
         command.env_remove(name);
     }
     // Claude Code has no flag for this

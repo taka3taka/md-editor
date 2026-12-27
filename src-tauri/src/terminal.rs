@@ -206,6 +206,7 @@ pub async fn terminal_open(
 
 #[tauri::command]
 pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
+    bot::typed(id, &data);
     write(id, data.as_bytes())
 }
 
@@ -215,10 +216,16 @@ fn write(id: u32, data: &[u8]) -> Result<(), String> {
     map.get(&id).ok_or("Terminal is closed")?.keyboard.write(data)
 }
 
+/// Written by the app itself, for a bot.
+pub fn write_for_bot(id: u32, data: &str) -> Result<(), String> {
+    write(id, data.as_bytes())
+}
+
 /// The same for a phone, whose user cannot see that the program does not read:
 /// it must not get what was typed long ago when it goes on.
 #[cfg(target_os = "macos")]
 pub fn write_if_read(id: u32, data: &[u8]) -> Result<(), String> {
+    bot::typed(id, &String::from_utf8_lossy(data));
     remote::input(id);
     let map = sessions().lock().map_err(|e| e.to_string())?;
     let keyboard = &map.get(&id).ok_or("Terminal is closed")?.keyboard;

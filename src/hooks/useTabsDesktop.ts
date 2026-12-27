@@ -4,6 +4,7 @@ import { Tab, AppState } from '../types/tab';
 import { isSameOrInside, movedPath } from '../utils/folderTreeUtils';
 import { desktopApi } from '../api/desktopApi';
 import { storeApi } from '../api/storeApi';
+import { contentAfterBot, mergeMemory } from '../utils/botFiles';
 import { detectFileChange } from '../utils/fileChangeDetection';
 import { normalizeFilePath, extractFileNameFromPath, checkDuplicateFileInTabs } from '../utils/pathUtils';
 import { syncModelForTab } from '../utils/editorSync';
@@ -189,6 +190,18 @@ export const useTabsDesktop = () => {
       if (tab.filePath && !tab.isNew) {
         // Check for file changes before overwriting existing file
         const hasChanged = await detectFileChange(tab);
+        const after = hasChanged ? await contentAfterBot(tab) : undefined;
+        if (after) {
+          const result = await desktopApi.saveFileToPath(tab.filePath, after.content);
+          if (!result.success) throw new Error(result.error);
+          const hash = await desktopApi.getFileHash(tab.filePath);
+          // What was typed meanwhile is still to be saved
+          const typed = globalTabsState.find((other) => other.id === id)?.content ?? tab.content;
+          reloadTabContent(id, typed === tab.content ? after.content : mergeMemory(tab.content, typed, after.content));
+          updateTabFileHash(id, hash);
+          if (typed !== tab.content) setTabModified(id, true);
+          return true;
+        }
         if (hasChanged) {
           // Fire file change detection event
           const event = new CustomEvent('fileChangeDetected', {

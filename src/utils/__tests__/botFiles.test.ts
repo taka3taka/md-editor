@@ -1,0 +1,43 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { Tab } from '../../types/tab';
+import { contentAfterBot, isBotFile, knowBotFile, mergeMemory } from '../botFiles';
+
+let file = '';
+vi.mock('../../api/desktopApi', () => ({
+  desktopApi: { readFileByPath: async () => ({ content: file }), getFileHash: async () => ({ hash: file, modified_time: 0, file_size: 0 }) },
+}));
+
+const START = '# Memory\n\n- b\n- a\n';
+const tab = (content: string, isModified: boolean, name = 'MEMORY.md') => ({ id: 't', content, isModified, filePath: `/h/.md-e/bots/mina/${name}` }) as Tab;
+
+describe('files of a bot', () => {
+  beforeEach(() => { file = START; });
+
+  it('knows them by their place', () => {
+    expect(isBotFile('/h/.md-e/bots/mina/SOUL.md')).toBe(true);
+    expect(isBotFile('/h/notes/MEMORY.md')).toBe(false);
+    expect(isBotFile(undefined)).toBe(false);
+  });
+
+  it('merges what both changed line by line', () => {
+    expect(mergeMemory(START, '# Memory\n\n- b\n- mine\n', '# Memory\n\n- theirs\n- a\n')).toBe('# Memory\n\n- theirs\n- mine\n');
+    expect(mergeMemory(START, START, START)).toBe(START);
+    expect(mergeMemory('', '', '- x\n')).toContain('- x');
+  });
+
+  it('does not bring back what the user removes after a merge', async () => {
+    knowBotFile(tab(START, false));
+    file = '# Memory\n\n- c\n- b\n- a\n';
+    const first = await contentAfterBot(tab(START + '- mine\n', true));
+    expect(first?.content).toBe('# Memory\n\n- c\n- b\n- a\n- mine\n');
+    first?.take();
+    file = '# Memory\n\n- d\n- c\n- b\n- a\n';
+    const second = await contentAfterBot(tab('# Memory\n\n- b\n- a\n- mine\n', true));
+    expect(second?.content).toBe('# Memory\n\n- d\n- b\n- a\n- mine\n');
+  });
+
+  it('takes over what was not edited, and asks about other edited files', async () => {
+    expect((await contentAfterBot(tab('old', false, 'SOUL.md')))?.content).toBe(START);
+    expect(await contentAfterBot(tab('old', true, 'SOUL.md'))).toBeUndefined();
+  });
+});

@@ -6,9 +6,15 @@
 //! carries the questions and answers.
 
 mod context;
+mod cron;
 mod folder;
+mod guard;
 mod home;
+mod items;
 mod mailbox;
+mod memory;
+mod orders;
+mod runs;
 mod store;
 
 use std::collections::HashMap;
@@ -67,12 +73,24 @@ impl Bot {
         if self.work_dirs().any(|dir| !Path::new(dir).is_absolute() || !Path::new(dir).is_dir()) {
             return Err("invalidFolder".into());
         }
-        self.real_work_dirs().map(|_| ())
+        Ok(())
+    }
+
+    /// With its work folders where they really are now. A link in the place of
+    /// one would lead somewhere else later.
+    fn settled(self) -> Result<Self, String> {
+        self.check()?;
+        let work_dirs = self.real_work_dirs()?.iter().map(|dir| dir.to_string_lossy()).collect::<Vec<_>>().join("\n");
+        Ok(Self { work_dirs, ..self })
     }
 
     /// The work folders without links, which could be changed later.
     fn real_work_dirs(&self) -> Result<Vec<PathBuf>, String> {
         let dirs = self.work_dirs().map(|dir| Path::new(dir).canonicalize()).collect::<Result<Vec<_>, _>>().map_err(|_| "invalidFolder")?;
+        // They are kept one per line
+        if dirs.iter().any(|dir| dir.to_str().is_none_or(|dir| dir.chars().any(char::is_control) || dir.trim() != dir)) {
+            return Err("invalidFolder".into());
+        }
         // There it could change what the hooks run, and the other bots
         let own = agent::home_dir().map(|home| home.join(".md-e")).unwrap_or_default();
         let own = own.canonicalize().unwrap_or(own);
@@ -106,6 +124,71 @@ struct Chat {
     since: Instant,
     /// A hook was heard. Without that the agent may be waiting to be trusted.
     heard: bool,
+    phase: Phase,
+    /// Its user typed something that was not sent yet, as far as one can tell.
+    typed: bool,
+}
+
+/// What the agent in a conversation does, by its hooks.
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Phase {
+    /// Not known yet.
+    Starting,
+    /// It works, or asks for a permission.
+    Busy,
+    /// It waits for something to be said.
+    Ready,
+}
+
+fn phase(bot: &str, phase: Phase) {
+    for chat in chats().values_mut().filter(|chat| chat.bot == bot) {
+        chat.phase = phase;
+        chat.typed = false;
+    }
+}
+
+/// Something was written into a terminal, by a person or by the terminal itself.
+pub fn typed(terminal: u32, data: &str) {
+    // Terminals answer questions of a program, and tell where the mouse and the focus are
+    let report = data.starts_with("\x1b[") && (matches!(data, "\x1b[I" | "\x1b[O") || data[2..].starts_with(['?', '<', '>']) || data.ends_with(['R', 'c', 'n']));
+    if report || data.starts_with("\x1b]") || data.starts_with("\x1bP") {
+        return;
+    }
+    if let Some(chat) = chats().get_mut(&terminal) {
+        chat.typed = true;
+    }
+}
+
+/// Tell the conversation that there is something to hear. What it is comes with
+/// the hook, so that nothing is lost when this does not arrive.
+fn nudge(bot: &str) {
+    let ready = chats().iter_mut().find(|(_, chat)| chat.bot == bot && chat.phase == Phase::Ready && !chat.typed).map(|(id, chat)| {
+        // Not twice, and nothing on top of it
+        chat.typed = true;
+        *id
+    });
+    let Some(id) = ready else { return };
+    std::thread::spawn(move || {
+        if crate::terminal::write_for_bot(id, context::NUDGE).is_ok() {
+            // An agent takes text that comes together with Enter for pasted
+            std::thread::sleep(std::time::Duration::from_millis(400));
+            let _ = crate::terminal::write_for_bot(id, "\r");
+        }
+    });
+}
+
+/// Told by the system, unless the user looks at the app anyway.
+fn notify(title: &str, body: &str) {
+    use tauri_plugin_notification::NotificationExt;
+    let Some(app) = APP.get() else { return };
+    let (app, title, body) = (app.clone(), title.to_string(), body.to_string());
+    // Asked for with the bots locked, which the window may wait for
+    std::thread::spawn(move || {
+        let looking = app.get_webview_window("main").is_some_and(|window| window.is_focused().unwrap_or(false));
+        if !looking {
+            let _ = app.notification().builder().title(title).body(body).show();
+        }
+    });
 }
 
 static BOTS: OnceLock<Mutex<Bots>> = OnceLock::new();
@@ -131,6 +214,7 @@ fn bots(app: &AppHandle) -> Result<MutexGuard<'static, Bots>, String> {
         let store = Store::open(&data.join("bots.sqlite")).map_err(|e| e.to_string())?;
         let _ = BOTS.set(Mutex::new(Bots { root, store }));
         let _ = APP.set(app.clone());
+        runs::watch();
     }
     drop(opening);
     Ok(lock(BOTS.get().ok_or("No bots")?))
@@ -153,6 +237,7 @@ fn hooks(home: &BotHome, kind: AgentKind) -> Vec<(&'static str, String)> {
     let mut hooks = vec![
         ("SessionStart", "start"),
         ("SessionStart", "memory"),
+        ("SessionStart", "work"),
         ("UserPromptSubmit", "prompt"),
         ("Stop", "stop"),
         ("Interrupt", "broken"),
@@ -162,7 +247,17 @@ fn hooks(home: &BotHome, kind: AgentKind) -> Vec<(&'static str, String)> {
         // Claude Code starts the session again, with the hooks above
         _ => hooks.push(("PostCompact", "compact")),
     }
-    hooks.into_iter().map(|(event, name)| (event, format!("{} hook {name}", quoted(&home.command)))).collect()
+    let mut hooks: Vec<_> = hooks.into_iter().map(|(event, name)| (event, format!("{} hook {name}", quoted(&home.command)))).collect();
+    if kind == AgentKind::Codex {
+        // Only runs need it, but it has to be trusted in a conversation first
+        hooks.push(("PreToolUse", guard_command(home)));
+    }
+    hooks
+}
+
+/// Asked before every tool that a run wants to use.
+fn guard_command(home: &BotHome) -> String {
+    format!("{} guard", quoted(&home.command))
 }
 
 /// Add what a bot needs to the settings of Claude Code.
@@ -180,14 +275,19 @@ pub fn claude_settings(home: &BotHome, settings: &mut serde_json::Value) {
     // asked about, even when other edits are not
     let allow = ["SOUL.md", "MEMORY.md", "memory/**"].map(edit);
     let ask = ["skills/**", ".claude/**", ".agents/**", ".mde/**", ".codex/**", ".mcp.json", "AGENTS.md", "AGENTS.override.md", "CLAUDE.md", "CLAUDE.local.md"].map(edit);
+    let orders = ["mde-bot *".to_string(), format!("{} *", home.command.to_string_lossy()), "~/.md-e/bin/mde-bot *".into()].map(|command| format!("Bash({command})"));
+    let allow = [&allow[..], &orders[..]].concat();
     settings["permissions"] = serde_json::json!({ "allow": allow, "ask": ask });
 }
 
-/// Add what a bot needs to the arguments of Codex.
-pub fn codex_args(home: &BotHome, launch: &AgentLaunch) -> Vec<String> {
+/// The hooks as arguments of Codex. A run needs the same as a conversation,
+/// because they are trusted by their place among the others.
+fn codex_hooks(home: &BotHome) -> Vec<String> {
     let mut events: Vec<(&str, Vec<String>)> = Vec::new();
     for (event, command) in hooks(home, AgentKind::Codex) {
-        let hook = format!("{{hooks=[{{type=\"command\",command={},timeout=10}}]}}", serde_json::json!(command));
+        // A long memory would be put into a file, and only its beginning told
+        let limit = if matches!(event, "SessionStart" | "UserPromptSubmit") { ",additionalContextLimit=0" } else { "" };
+        let hook = format!("{{hooks=[{{type=\"command\",command={},timeout=10{limit}}}]}}", serde_json::json!(command));
         match events.iter_mut().find(|(name, _)| *name == event) {
             Some((_, entries)) => entries.push(hook),
             None => events.push((event, vec![hook])),
@@ -199,6 +299,12 @@ pub fn codex_args(home: &BotHome, launch: &AgentLaunch) -> Vec<String> {
         .collect();
     // It has a memory already
     args.extend(["--disable", "memories"].map(String::from));
+    args
+}
+
+/// Add what a bot needs to the arguments of Codex.
+pub fn codex_args(home: &BotHome, launch: &AgentLaunch) -> Vec<String> {
+    let mut args = codex_hooks(home);
     if launch.permission_mode == CODEX_SANDBOX {
         args.extend(["--ask-for-approval", "on-request"].map(String::from));
     }
@@ -207,20 +313,31 @@ pub fn codex_args(home: &BotHome, launch: &AgentLaunch) -> Vec<String> {
 
 const CODEX_SANDBOX: &str = "workspace-write";
 
-/// Fill in a launch from the record of the bot, whatever the page asked for.
-fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<(), String> {
-    let bot = bots.store.bot(&launch.bot).map_err(|e| e.to_string())?.ok_or("deleted")?;
+/// Make the folder of a bot ready for its agent. Tells where it is, and the work folders.
+fn ready(bots: &Bots, bot: &Bot) -> Result<(PathBuf, Vec<PathBuf>), String> {
+    bot.check()?;
     let work_dirs = bot.real_work_dirs()?;
+    // The user chose these places, not where a link leads now
+    if !work_dirs.iter().map(PathBuf::as_path).eq(bot.work_dirs().map(Path::new)) {
+        return Err("invalidFolder".into());
+    }
     let dir = bots.root.join(&bot.folder);
     // The mark of the owner comes first
-    home::renew(&dir, &bot)?;
+    home::renew(&dir, bot)?;
     let agent = if bot.agent == AgentKind::Codex { "codex" } else { "claude" };
     if bots.store.started_with(&bot.id).map_err(|e| e.to_string())?.is_some_and(|before| before != agent) {
         home::change_agent(&dir)?;
-        home::renew(&dir, &bot)?;
+        home::renew(&dir, bot)?;
     }
     // Only now, or what could not be put aside would be there the next time
     bots.store.set_started_with(&bot.id, agent).map_err(|e| e.to_string())?;
+    Ok((dir, work_dirs))
+}
+
+/// Fill in a launch from the record of the bot, whatever the page asked for.
+fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<(), String> {
+    let bot = bots.store.bot(&launch.bot).map_err(|e| e.to_string())?.ok_or("deleted")?;
+    let (dir, work_dirs) = ready(bots, &bot)?;
     launch.kind = bot.agent;
     launch.model = bot.model.clone();
     launch.effort = bot.effort.clone();
@@ -252,7 +369,13 @@ fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<()
     }
     // Codex tells the page its conversation even when the hooks may not run
     let known = !bot.chat_session_id.is_empty() || (bot.agent == AgentKind::Codex && !launch.session_id.is_empty());
-    launch.prompt = if bot.first_run && !known { context::KICKOFF.into() } else { String::new() };
+    // An answer that came while the conversation was closed
+    let waits = known && !bots.store.untold(&bot.id, true).map_err(|e| e.to_string())?.is_empty();
+    launch.prompt = match (bot.first_run && !known, waits) {
+        (true, _) => context::KICKOFF.into(),
+        (_, true) => context::NUDGE.into(),
+        _ => String::new(),
+    };
     launch.bot_home = Some(BotHome { dir, command });
     Ok(())
 }
@@ -287,6 +410,9 @@ pub fn check_saved(path: &Path) -> Result<(), String> {
 fn check_saved_in(root: &Path, path: &Path) -> Result<(), String> {
     // By where they really are, as there are other ways to write the same path
     let Ok(root) = root.canonicalize() else { return Ok(()) };
+    if path.components().any(|step| step == std::path::Component::ParentDir) {
+        return Err("Failed to save file: the path contains \"..\"".into());
+    }
     let mut above: Vec<&Path> = path.ancestors().collect();
     above.reverse();
     let inside = above.into_iter().find(|dir| dir.canonicalize().is_ok_and(|real| real.starts_with(&root)));
@@ -301,6 +427,18 @@ fn check_saved_in(root: &Path, path: &Path) -> Result<(), String> {
     Ok(())
 }
 
+/// The user saved a file. When it is the memory of a bot, the facts that are gone stay away.
+pub fn saved(path: &Path, before: &[u8], after: &[u8]) {
+    let Some(bots) = BOTS.get().filter(|_| path.ends_with("MEMORY.md") && before != after) else { return };
+    let bots = lock(bots);
+    let Some(home) = path.parent().and_then(|home| home.canonicalize().ok()) else { return };
+    let bot = bots.store.bots().unwrap_or_default().into_iter().find(|bot| bots.root.join(&bot.folder).canonicalize().is_ok_and(|dir| dir == home));
+    if let Some(bot) = bot {
+        let _ = memory::saved_by_owner(&bots.store, &bot, &String::from_utf8_lossy(before), &String::from_utf8_lossy(after));
+        changed();
+    }
+}
+
 /// What a bot needs in the environment of its agent.
 pub fn environment(home: &BotHome, command: &mut CommandBuilder) {
     command.env(mailbox::HOME, &home.dir);
@@ -310,7 +448,7 @@ pub fn environment(home: &BotHome, command: &mut CommandBuilder) {
 
 /// A terminal with a bot was opened.
 pub fn opened(terminal: u32, bot: &str) {
-    chats().insert(terminal, Chat { bot: bot.into(), since: Instant::now(), heard: false });
+    chats().insert(terminal, Chat { bot: bot.into(), since: Instant::now(), heard: false, phase: Phase::Starting, typed: false });
     mailbox::listen();
     changed();
 }
@@ -338,6 +476,10 @@ pub struct BotView {
     dir: PathBuf,
     memory_lines: usize,
     chat: ChatState,
+    /// Questions that wait for the user.
+    attention: usize,
+    /// A run is at work.
+    running: bool,
 }
 
 /// An agent takes some seconds to start.
@@ -357,11 +499,13 @@ fn chat_state(bot: &Bot) -> ChatState {
 pub async fn bots_list(app: AppHandle) -> Result<Vec<BotView>, String> {
     let bots = bots(&app)?;
     let all = bots.store.bots().map_err(|e| e.to_string())?;
+    let working = runs::working_bots();
     Ok(all
         .into_iter()
         .map(|bot| {
             let dir = bots.root.join(&bot.folder);
-            BotView { memory_lines: context::memory_lines(&dir), chat: chat_state(&bot), dir, bot }
+            let attention = items::attention(&bots.store, &bot.id).unwrap_or_default();
+            BotView { attention, running: working.contains(&bot.id), memory_lines: context::memory_lines(&dir), chat: chat_state(&bot), dir, bot }
         })
         .collect())
 }
@@ -380,7 +524,7 @@ pub async fn bot_create(app: AppHandle, id: String, bot: Bot, role: String) -> R
 
 fn create(bots: &Bots, bot: Bot, role: &str) -> Result<Bot, String> {
     let bot = Bot { name: bot.name.trim().into(), first_run: true, chat_session_id: String::new(), ..bot };
-    bot.check()?;
+    let bot = bot.settled()?;
     let bot = Bot { folder: home::free_folder(&bots.root, &bot.name, &bot.id), ..bot };
     home::create(&bots.root.join(&bot.folder), &bot, role)?;
     bots.store.add(&bot).map_err(|e| e.to_string())?;
@@ -401,8 +545,7 @@ fn update(bots: &Bots, change: Bot) -> Result<(), String> {
     let before = bots.store.bot(&change.id).map_err(|e| e.to_string())?.ok_or("deleted")?;
     // An agent cannot go on with the conversation of another
     let chat_session_id = if before.agent == change.agent { before.chat_session_id } else { String::new() };
-    let bot = Bot { name: change.name.trim().into(), folder: before.folder, first_run: before.first_run, chat_session_id, ..change };
-    bot.check()?;
+    let bot = Bot { name: change.name.trim().into(), folder: before.folder, first_run: before.first_run, chat_session_id, ..change }.settled()?;
     home::renew(&bots.root.join(&bot.folder), &bot)?;
     bots.store.update(&bot).map_err(|e| e.to_string())
 }
@@ -410,9 +553,107 @@ fn update(bots: &Bots, change: Bot) -> Result<(), String> {
 /// Forget a bot. Its folder stays.
 #[tauri::command]
 pub async fn bot_delete(app: AppHandle, id: String) -> Result<(), String> {
-    bots(&app)?.store.delete(&id).map_err(|e| e.to_string())?;
+    let bots = bots(&app)?;
+    runs::stop(&bots.store, &id, None);
+    bots.store.delete(&id).map_err(|e| e.to_string())?;
+    drop(bots);
     changed();
     Ok(())
+}
+
+/// Schedules run without anybody looking at the bots.
+pub fn start(app: &AppHandle) {
+    if cfg!(target_os = "macos") && app.path().app_data_dir().is_ok_and(|data| data.join("bots.sqlite").is_file()) {
+        // Opening them is all, which begins to watch the clock
+        drop(bots(app));
+    }
+}
+
+/// All that the page of a bot shows.
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BotPage {
+    items: Vec<items::Item>,
+    schedules: Vec<runs::Schedule>,
+    runs: Vec<runs::Run>,
+    history: Vec<memory::Change>,
+    allowed: Vec<String>,
+}
+
+#[tauri::command]
+pub async fn bot_page(app: AppHandle, id: String) -> Result<BotPage, String> {
+    let bots = bots(&app)?;
+    let store = &bots.store;
+    let page = || -> rusqlite::Result<BotPage> {
+        Ok(BotPage {
+            items: items::list(store, &id, 50)?,
+            schedules: runs::schedules(store, &id)?,
+            runs: runs::runs(store, &id, 50)?,
+            history: memory::history(store, &id, 100)?,
+            allowed: guard::all_allowed(store, &id)?,
+        })
+    };
+    page().map_err(|e| e.to_string())
+}
+
+/// Do something for the user with the bot `id`, and let the page know.
+fn with_bot<T>(app: &AppHandle, id: &str, act: impl FnOnce(&Bots, &Bot) -> Result<T, String>) -> Result<T, String> {
+    let bots = bots(app)?;
+    let bot = bots.store.bot(id).map_err(|e| e.to_string())?.ok_or("deleted")?;
+    let result = act(&bots, &bot);
+    drop(bots);
+    changed();
+    result
+}
+
+/// Answer a question. Tells whether the conversation has to be opened for the bot to hear it.
+#[tauri::command]
+pub async fn bot_answer(app: AppHandle, id: String, question: i64, text: String) -> Result<bool, String> {
+    with_bot(&app, &id, |bots, bot| items::answer(&bots.store, bot, question, &text))?;
+    nudge(&id);
+    Ok(!chats().values().any(|chat| chat.bot == id))
+}
+
+#[tauri::command]
+pub async fn bot_set_item(app: AppHandle, id: String, number: i64, status: items::Status) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| items::set_by_owner(&bots.store, bot, number, status))
+}
+
+#[tauri::command]
+pub async fn bot_undo_memory(app: AppHandle, id: String, change: i64) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| memory::undo(&bots.store, bot, &bots.root.join(&bot.folder), change))
+}
+
+#[tauri::command]
+pub async fn bot_save_schedule(app: AppHandle, id: String, schedule: Option<i64>, title: String, prompt: String, cron: String, enabled: bool) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| runs::save(&bots.store, bot, schedule, &title, &prompt, &cron, enabled, false).map(|_| ()))
+}
+
+#[tauri::command]
+pub async fn bot_enable_schedule(app: AppHandle, id: String, schedule: i64, enabled: bool) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| runs::enable(&bots.store, bot, schedule, enabled))
+}
+
+#[tauri::command]
+pub async fn bot_remove_schedule(app: AppHandle, id: String, schedule: i64) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| runs::remove(&bots.store, &bot.id, schedule))
+}
+
+#[tauri::command]
+pub async fn bot_run_now(app: AppHandle, id: String, schedule: i64) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| runs::run_now(&bots.store, bot, schedule))?;
+    runs::look();
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn bot_stop_run(app: AppHandle, id: String, run: i64) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| { runs::stop(&bots.store, &bot.id, Some(run)); Ok(()) })
+}
+
+#[tauri::command]
+pub async fn bot_allow_tool(app: AppHandle, id: String, tool: String, allow: bool) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| guard::allow(&bots.store, &bot.id, &tool, allow))
 }
 
 #[cfg(all(test, unix))]
@@ -539,8 +780,9 @@ mod tests {
         let home = BotHome { dir: "/b".into(), command: "/c".into() };
         let mut settings = serde_json::json!({ "hooks": { "SessionStart": [1] } });
         claude_settings(&home, &mut settings);
-        assert_eq!(settings["hooks"]["SessionStart"].as_array().unwrap().len(), 3);
-        assert_eq!(settings["permissions"]["allow"], serde_json::json!(["Edit(//b/SOUL.md)", "Edit(//b/MEMORY.md)", "Edit(//b/memory/**)"]));
+        assert_eq!(settings["hooks"]["SessionStart"].as_array().unwrap().len(), 4);
+        let allowed = ["Edit(//b/SOUL.md)", "Edit(//b/MEMORY.md)", "Edit(//b/memory/**)", "Bash(mde-bot *)", "Bash(/c *)", "Bash(~/.md-e/bin/mde-bot *)"];
+        assert_eq!(settings["permissions"]["allow"], serde_json::json!(allowed));
         for file in ["skills/**", ".claude/**", ".agents/**"] {
             assert!(settings["permissions"]["ask"].as_array().unwrap().contains(&format!("Edit(//b/{file})").into()));
         }

@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { invoke } from '@tauri-apps/api/core';
-import type { Bot } from '../../../api/botApi';
+import type { Bot, BotItem, BotPage, BotSchedule } from '../../../api/botApi';
 import { botStore } from '../../../utils/botStore';
 import { exportTerminals } from '../../../utils/terminalFile';
 import { terminalStore } from '../../../utils/terminalStore';
@@ -13,11 +13,13 @@ import BotPanel, { useBots } from '../BotPanel';
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(() => Promise.resolve(() => {})) }));
 vi.mock('../../../utils/platform', () => ({ getPlatform: () => 'mac' }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }) }));
 
 const mina: Bot = {
-  id: 'mina', name: 'ミナ', agent: 'claude', model: '', effort: '', permission: 'ask', workDirs: '', dir: '/home/bots/mina', memoryLines: 2, chatSessionId: 'session', chat: 'closed',
+  id: 'mina', name: 'ミナ', agent: 'claude', model: '', effort: '', permission: 'ask', workDirs: '', dir: '/home/bots/mina', memoryLines: 2, chatSessionId: 'session', chat: 'closed', attention: 0, running: false,
 };
+const nothing: BotPage = { items: [], schedules: [], runs: [], history: [], allowed: [] };
+let page: BotPage;
 let bots: Bot[];
 let refuse: string | undefined;
 const calls = (command: string) => vi.mocked(invoke).mock.calls.filter(([name]) => name === command).map(([, args]) => args);
@@ -36,11 +38,14 @@ beforeEach(() => {
   terminalStore.reset();
   botStore.reset();
   bots = [mina];
+  page = nothing;
   refuse = undefined;
   vi.mocked(invoke).mockReset().mockImplementation(async (command, args) => {
-    if (refuse && command !== 'bots_list') throw refuse;
+    if (refuse && command !== 'bots_list' && command !== 'bot_page') throw refuse;
     const { id, bot } = (args ?? {}) as { id: string; bot: Bot };
     if (command === 'bots_list') return bots;
+    if (command === 'bot_page') return page;
+    if (command === 'bot_answer') return true;
     if (command === 'bot_create') bots = [...bots, { ...mina, ...bot, id, chatSessionId: '' }];
     if (command === 'bot_update') bots = bots.map((other) => (other.id === bot.id ? { ...other, ...bot } : other));
     if (command === 'bot_delete') bots = bots.filter((other) => other.id !== id);
@@ -159,6 +164,64 @@ describe('bots', () => {
     expect(screen.getByText('bots.silent_codex')).toBeInTheDocument();
     await userEvent.click(screen.getByText('MEMORY.md'));
     expect(onOpenFile).toHaveBeenCalledWith('/home/bots/mina/MEMORY.md');
+  });
+
+  const item: BotItem = { number: 3, title: 'Report', description: '', status: 'needs-you', note: '', updatedAt: 1, question: { id: 7, text: 'To whom?', options: ['Team', 'All'], recommended: 0 }, untold: false, events: [] };
+  const show = async () => {
+    await open();
+    await userEvent.click(await screen.findByText('ミナ'));
+  };
+
+  it('answers a question with one press, and opens the conversation that waits for it', async () => {
+    bots = [{ ...mina, attention: 1 }];
+    page = { ...nothing, items: [item] };
+    await show();
+    expect(screen.getByLabelText('bots.attention')).toHaveTextContent('1');
+    await userEvent.click(await screen.findByText('All'));
+    expect(calls('bot_answer')).toEqual([{ id: 'mina', question: 7, text: 'All' }]);
+    expect(terminalStore.get().tabs[0].agent?.bot).toBe('mina');
+  });
+
+  it('keeps a written answer that could not be given', async () => {
+    page = { ...nothing, items: [item] };
+    await show();
+    await userEvent.type(await screen.findByLabelText('bots.answerWords'), 'Only Ken');
+    refuse = 'answeredAlready';
+    await userEvent.click(screen.getByText('bots.answer'));
+    expect(await screen.findByText('bots.answeredAlready')).toBeInTheDocument();
+    expect(screen.getByLabelText('bots.answerWords')).toHaveValue('Only Ken');
+  });
+
+  it('adds a schedule, and changes one without losing its cron', async () => {
+    const schedule: BotSchedule = { id: 5, title: 'Odd', prompt: 'look', cron: '*/20 8-10 * * *', enabled: false, byBot: true, nextAt: null, failures: 0 };
+    page = { ...nothing, schedules: [schedule] };
+    await show();
+    await userEvent.click(await screen.findByText('Odd'));
+    await userEvent.click(screen.getByText('claude.save'));
+    await waitFor(() => expect(calls('bot_save_schedule')).toEqual([{ id: 'mina', schedule: 5, title: 'Odd', prompt: 'look', cron: '*/20 8-10 * * *', enabled: false }]));
+    await userEvent.click(screen.getByText('bots.newSchedule'));
+    await userEvent.type(await screen.findByLabelText(/bots\.scheduleTitle/), 'Morning');
+    await userEvent.type(screen.getByLabelText(/bots\.schedulePrompt/), 'read mail');
+    await userEvent.click(screen.getByText('claude.save'));
+    await waitFor(() => expect(calls('bot_save_schedule')[1]).toEqual({ id: 'mina', schedule: null, title: 'Morning', prompt: 'read mail', cron: '0 9 * * 1-5', enabled: true }));
+  });
+
+  it('lets the user allow what a run could not use, but not everything', async () => {
+    page = { ...nothing, runs: [{ id: 9, scheduleId: 5, title: 'Morning', dueAt: 1, status: 'done', result: 'All fine', startedAt: 1, endedAt: 60, denied: [['WebFetch', '', true], ['Bash', 'rm a', false]] }] };
+    await show();
+    await userEvent.click(await screen.findByText('Morning'));
+    expect(screen.getByText('All fine')).toBeInTheDocument();
+    await userEvent.click(screen.getByText('bots.allow'));
+    expect(calls('bot_allow_tool')).toEqual([{ id: 'mina', tool: 'WebFetch', allow: true }]);
+  });
+
+  it('undoes a change of the memory', async () => {
+    page = { ...nothing, history: [{ id: 4, cause: 'bot', added: ['- likes cats'], removed: [], restored: [], secret: false, at: 1 }] };
+    await show();
+    await userEvent.click(await screen.findByText('bots.showHistory'));
+    expect(screen.getByText(/likes cats/)).toBeInTheDocument();
+    await userEvent.click(screen.getByText('bots.undo'));
+    expect(calls('bot_undo_memory')).toEqual([{ id: 'mina', change: 4 }]);
   });
 
   it('leaves bots out of a file for another computer', () => {

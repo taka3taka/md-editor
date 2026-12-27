@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Tab } from '../types/tab';
 import { desktopApi } from '../api/desktopApi';
+import { contentAfterBot, knowBotFile } from '../utils/botFiles';
 import { detectFileChange } from '../utils/fileChangeDetection';
 
 interface UseFileChangeDetectionParams {
@@ -88,12 +89,29 @@ export const useFileChangeDetection = ({
     };
   }, [tabs, reloadTabContent, updateTabFileHash, setActiveTab, isInitialized]);
 
+  const latest = useRef(activeTab);
+  useEffect(() => {
+    latest.current = activeTab;
+    if (activeTab) knowBotFile(activeTab);
+  }, [activeTab]);
+
   // Common file change detection handler
   const checkFileChange = useCallback(async (tab: Tab) => {
     if (!tab || tab.isNew || !tab.filePath) return;
 
     try {
       const hasChanged = await detectFileChange(tab);
+      // A bot writes while its files are open. Asking each time would be in the way
+      const after = hasChanged ? await contentAfterBot(tab) : undefined;
+      if (after) {
+        // What was typed while the file was read counts, and is looked at the next time
+        if (latest.current?.id !== tab.id || latest.current.content !== tab.content) return;
+        after.take();
+        reloadTabContent(tab.id, after.content);
+        updateTabFileHash(tab.id, after.hash);
+        if (tab.isModified) setTabModified(tab.id, true);
+        return;
+      }
       if (hasChanged) {
         const event = new CustomEvent('fileChangeDetected', {
           detail: {

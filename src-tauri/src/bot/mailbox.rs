@@ -14,7 +14,10 @@ use std::time::{Duration, Instant, SystemTime};
 use serde::{Deserialize, Serialize};
 
 use super::folder::Folder;
-use super::{BOTS, Bots, changed, chats, context, lock};
+use super::guard::{self, Use};
+use super::memory::{self, Cause};
+use super::runs::working_bots;
+use super::{BOTS, Bot, Bots, Phase, changed, chats, context, lock, orders};
 use crate::agent::is_uuid;
 
 pub const FLAG: &str = "--mde-bot";
@@ -30,6 +33,7 @@ const PATIENCE: Duration = Duration::from_secs(2);
 const TOO_OLD: Duration = Duration::from_millis(1_500);
 const MAX_BYTES: u64 = 64 * 1024;
 const MAX_AT_ONCE: usize = 16;
+const MAX_ANSWERS: usize = 6_000;
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -38,6 +42,8 @@ enum Hook {
     Start,
     /// The same, for the memory.
     Memory,
+    /// And for the open items.
+    Work,
     /// The user said something.
     Prompt,
     /// The answer is finished.
@@ -50,15 +56,24 @@ enum Hook {
 
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
-struct Question {
-    hook: Hook,
-    session: String,
+enum Question {
+    Hook { hook: Hook, session: String },
+    /// What the bot wants the app to do.
+    Order {
+        args: Vec<String>,
+        /// By a run, which its conversation does not see.
+        run: bool,
+    },
+    /// Whether a run may use a tool.
+    Use(Use),
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
 struct Answer {
-    /// To be added to the conversation.
+    /// To be added to the conversation, or what became of an order.
     text: Option<String>,
+    /// It was refused, for this reason.
+    refused: Option<String>,
 }
 
 fn ask(home: &Path, question: &Question) -> Option<Answer> {
@@ -83,9 +98,29 @@ fn hook(home: &Path, name: &str, input: &str) -> Option<String> {
     let input: serde_json::Value = serde_json::from_str(input).ok()?;
     let hook = serde_json::from_value(name.into()).ok()?;
     let session = input["session_id"].as_str().filter(|id| is_uuid(id))?.to_string();
-    let text = ask(home, &Question { hook, session })?.text?;
+    let text = ask(home, &Question::Hook { hook, session })?.text?;
+    if hook == Hook::Stop {
+        // The bot goes on with it
+        return Some(serde_json::json!({ "decision": "block", "reason": text }).to_string());
+    }
     let event = input["hook_event_name"].as_str()?;
     Some(serde_json::json!({ "hookSpecificOutput": { "hookEventName": event, "additionalContext": text } }).to_string())
+}
+
+/// Whether a run may use the tool that `input` tells of. Without an answer it may not.
+fn guard(home: &Path, agent: &str, input: &str) -> Option<String> {
+    let input: serde_json::Value = serde_json::from_str(input).unwrap_or_default();
+    let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_string();
+    let wanted = Use { tool: text(&input["tool_name"]), command: text(&input["tool_input"]["command"]), file: text(&input["tool_input"]["file_path"]) };
+    let answer = ask(home, &Question::Use(wanted));
+    let refused = answer.map_or_else(|| Some("MD-E が応答しないため、使えません。".to_string()), |answer| answer.refused);
+    let decision = match refused {
+        Some(reason) => serde_json::json!({ "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason }),
+        // Codex decides by itself about what is not refused
+        None if agent == "codex" => return None,
+        None => serde_json::json!({ "hookEventName": "PreToolUse", "permissionDecision": "allow" }),
+    };
+    Some(serde_json::json!({ "hookSpecificOutput": decision }).to_string())
 }
 
 /// Run as the command of a bot when asked to; returns false for a normal start.
@@ -94,45 +129,110 @@ pub fn run_command() -> bool {
     if args.next().as_deref() != Some(FLAG) {
         return false;
     }
-    let (kind, name) = (args.next(), args.next());
+    let args: Vec<String> = args.collect();
+    let home = std::env::var_os(HOME).unwrap_or_default();
+    let home = Path::new(&home);
+    let run = std::env::var(super::runs::RUN).ok();
+    if !matches!(args.first().map(String::as_str), Some("hook" | "guard")) {
+        return order(home, args, run.is_some());
+    }
     // Read to the end, or the agent fails to write it
     let mut input = String::new();
     let _ = std::io::stdin().read_to_string(&mut input);
-    if let (Some("hook"), Some(name), Some(home)) = (kind.as_deref(), name, std::env::var_os(HOME)) {
-        if let Some(answer) = hook(Path::new(&home), &name, &input) {
-            println!("{answer}");
-        }
+    let answer = match (args[0].as_str(), args.get(1), run) {
+        // A run was told everything when it started
+        ("hook", Some(name), None) => hook(home, name, &input),
+        ("guard", _, Some(agent)) => guard(home, &agent, &input),
+        _ => None,
+    };
+    if let Some(answer) = answer {
+        println!("{answer}");
     }
     true
 }
 
-fn answer(bots: &Bots, id: &str, home: &Path, question: &Question) -> rusqlite::Result<Answer> {
-    let Some(bot) = bots.store.bot(id)? else { return Ok(Answer::default()) };
-    let session = question.session.as_str();
-    let text = match question.hook {
+fn order(home: &Path, args: Vec<String>, run: bool) -> bool {
+    let refused = match ask(home, &Question::Order { args, run }) {
+        Some(Answer { refused: None, text }) => {
+            println!("{}", text.unwrap_or_default());
+            return true;
+        }
+        Some(Answer { refused: Some(reason), .. }) => reason,
+        None if home.as_os_str().is_empty() => "このコマンドは、MD-E のボットの会話の中で使います。".into(),
+        None => "MD-E が応答しません。".into(),
+    };
+    eprintln!("{refused}");
+    std::process::exit(1)
+}
+
+fn answer(bots: &Bots, bot: &Bot, home: &Path, question: &Question) -> rusqlite::Result<Answer> {
+    let result = match question {
+        Question::Hook { hook, session } => return hooked(bots, bot, home, *hook, session).map(|text| Answer { text, refused: None }),
+        Question::Order { args, run } => {
+            let done = orders::perform(bots, bot, home, args);
+            if !run {
+                context::knows_work(&bots.store, bot)?;
+            }
+            done
+        }
+        Question::Use(wanted) => {
+            let allowed = guard::decide(&bots.store, &bots.root, bot, &super::home::command_path(), wanted);
+            if allowed.is_err() {
+                guard::note_denied(&bots.store, &bot.id, wanted)?;
+            }
+            allowed.map(|()| String::new())
+        }
+    };
+    Ok(match result {
+        Ok(text) => Answer { text: Some(text), refused: None },
+        Err(reason) => Answer { text: None, refused: Some(reason) },
+    })
+}
+
+/// The conversation in a terminal, for the guard of the memory.
+const CHAT: &str = "chat";
+
+fn hooked(bots: &Bots, bot: &Bot, home: &Path, hook: Hook, session: &str) -> rusqlite::Result<Option<String>> {
+    let id = bot.id.as_str();
+    let text = match hook {
         Hook::Start => {
             bots.store.set_chat(id, session)?;
-            Some(context::start(&bots.store, &bot, home, session)?)
+            super::phase(id, Phase::Ready);
+            Some(context::start(&bots.store, bot, home, session)?)
         }
-        Hook::Memory => Some(context::start_memory(&bots.store, &bot, home, session)?),
+        Hook::Memory => Some(context::start_memory(&bots.store, bot, home, session)?),
+        Hook::Work => context::start_work(&bots.store, bot, session)?,
         Hook::Prompt => {
             // Hooks that were trusted only now missed the start
             bots.store.set_chat(id, session)?;
             bots.store.count_prompt(id)?;
-            context::update(&bots.store, &bot, home, session)?
+            super::phase(id, Phase::Busy);
+            memory::begin(&bots.store, bot, home, CHAT)?;
+            context::update(&bots.store, bot, home, session)?
         }
         Hook::Stop => {
             // The first answer is only the greeting
             bots.store.end_first_run(id)?;
+            memory::finish(&bots.store, bot, home, CHAT, Cause::Bot)?;
+            // Answers that came meanwhile; it goes on with them
+            let told = bots.store.take_untold(id, true, MAX_ANSWERS)?;
+            match told {
+                Some(_) => memory::begin(&bots.store, bot, home, CHAT)?,
+                None => super::phase(id, Phase::Ready),
+            }
+            told
+        }
+        Hook::Broken => {
+            memory::finish(&bots.store, bot, home, CHAT, Cause::Bot)?;
+            super::phase(id, Phase::Ready);
             None
         }
-        Hook::Broken => None,
         Hook::Compact => {
             bots.store.forget_given(id)?;
             None
         }
     };
-    Ok(Answer { text })
+    Ok(text)
 }
 
 /// None for what is no file, or comes from the future.
@@ -157,9 +257,11 @@ fn serve(bots: &Bots, id: &str) -> bool {
         if inbox.remove(&name).is_err() {
             continue;
         }
-        let Some(question) = json.and_then(|json| serde_json::from_slice::<Question>(&json).ok()).filter(|question| is_uuid(&question.session)) else { continue };
+        let Some(question) = json.and_then(|json| serde_json::from_slice::<Question>(&json).ok()).filter(|question| !matches!(question, Question::Hook { session, .. } if !is_uuid(session))) else { continue };
         any = true;
-        let answer = answer(bots, id, &home, &question).unwrap_or_default();
+        // An order before this one may have changed the bot
+        let Ok(Some(bot)) = bots.store.bot(id) else { return any };
+        let answer = answer(bots, &bot, &home, &question).unwrap_or_else(|error| Answer { text: None, refused: Some(error.to_string()) });
         let _ = serde_json::to_vec(&answer).map(|json| outbox.write(&name, &json));
     }
     any
@@ -184,11 +286,13 @@ pub fn listen() {
             thread::spawn(|| {
                 loop {
                     let mut open: Vec<String> = chats().values().map(|chat| chat.bot.clone()).collect();
+                    open.extend(working_bots());
                     if open.is_empty() {
                         thread::park();
                         continue;
                     }
                     open.sort();
+                    open.dedup();
                     for id in open {
                         let Some(bots) = BOTS.get() else { continue };
                         if serve(&lock(bots), &id) {
@@ -220,7 +324,7 @@ mod tests {
 
     use super::*;
     use crate::bot::store::Store;
-    use crate::bot::{Bot, create};
+    use crate::bot::create;
 
     const ID: &str = "01234567-89ab-cdef-0123-456789abcdef";
     const SESSION: &str = "11111111-89ab-cdef-0123-456789abcdef";
@@ -234,6 +338,23 @@ mod tests {
 
     fn input(event: &str) -> String {
         serde_json::json!({ "session_id": SESSION, "hook_event_name": event, "prompt": "secret" }).to_string()
+    }
+
+    #[test]
+    fn a_conversation_hears_what_a_run_did_but_not_what_it_did_itself() {
+        let dir = tempfile::tempdir().unwrap();
+        let (bots, home) = setup(dir.path());
+        asked(&bots, &home, "prompt", "UserPromptSubmit").unwrap();
+        let add = |title: &str, run: bool| {
+            let bot = bots.store.bot(ID).unwrap().unwrap();
+            let args = ["item", "add", "--title", title].map(String::from).to_vec();
+            assert_eq!(answer(&bots, &bot, &home, &Question::Order { args, run }).unwrap().refused, None);
+        };
+        add("own", false);
+        assert_eq!(asked(&bots, &home, "prompt", "UserPromptSubmit"), None);
+        add("by a run", true);
+        let told = asked(&bots, &home, "prompt", "UserPromptSubmit").unwrap();
+        assert!(told.to_string().contains("by a run"));
     }
 
     /// Ask as the command does while the app looks.
@@ -279,7 +400,7 @@ mod tests {
         assert_eq!(fs::read_dir(home.join(INBOX.join("/"))).unwrap().count(), 0);
         // One that nobody waits for does not count as told
         let left = home.join(INBOX.join("/")).join("left.json");
-        fs::write(&left, format!(r#"{{"hook":"start","session":"{SESSION}"}}"#)).unwrap();
+        fs::write(&left, format!(r#"{{"hook":{{"hook":"start","session":"{SESSION}"}}}}"#)).unwrap();
         fs::File::open(&left).unwrap().set_modified(SystemTime::now() - Duration::from_secs(10)).unwrap();
         assert!(!serve(&bots, ID));
         assert!(!left.exists());
@@ -293,7 +414,7 @@ mod tests {
         let inbox = home.join(INBOX.join("/"));
         fs::write(inbox.join("broken.json"), "{").unwrap();
         fs::write(inbox.join("large.json"), vec![b' '; MAX_BYTES as usize + 1]).unwrap();
-        fs::write(inbox.join("session.json"), r#"{"hook":"start","session":"../x"}"#).unwrap();
+        fs::write(inbox.join("session.json"), r#"{"hook":{"hook":"start","session":"../x"}}"#).unwrap();
         fs::write(dir.path().join("elsewhere"), "kept").unwrap();
         std::os::unix::fs::symlink(dir.path().join("elsewhere"), inbox.join("link.json")).unwrap();
         assert!(!serve(&bots, ID));

@@ -24,10 +24,90 @@ export interface Bot extends BotSettings {
   chatSessionId: string;
   /** `silent` while the agent did not answer to this app, as it may wait to be trusted. */
   chat: 'closed' | 'open' | 'silent';
+  /** Questions that wait for the user. */
+  attention: number;
+  /** A schedule is being run. */
+  running: boolean;
+}
+
+export type ItemStatus = 'planned' | 'working' | 'waiting' | 'needs-you' | 'done' | 'canceled';
+
+/** All times are seconds since 1970. */
+export interface BotItem {
+  number: number;
+  title: string;
+  description: string;
+  status: ItemStatus;
+  /** What it waits for. */
+  note: string;
+  updatedAt: number;
+  question: { id: number; text: string; options: string[]; recommended: number | null } | null;
+  /** The bot did not hear yet what the user said. */
+  untold: boolean;
+  /** The newest first. */
+  events: { actor: 'owner' | 'bot'; body: string; at: number }[];
+}
+
+export interface BotSchedule {
+  id: number;
+  title: string;
+  prompt: string;
+  cron: string;
+  enabled: boolean;
+  /** Proposed by the bot. */
+  byBot: boolean;
+  nextAt: number | null;
+  failures: number;
+}
+
+export interface BotRun {
+  id: number;
+  scheduleId: number | null;
+  title: string;
+  dueAt: number;
+  status: 'waiting' | 'running' | 'done' | 'quiet' | 'failed' | 'missed' | 'stopped' | 'interrupted';
+  result: string;
+  startedAt: number | null;
+  endedAt: number | null;
+  /** What it was not allowed to use: the tool, with what, and whether that could be allowed. */
+  denied: [tool: string, detail: string, canAllow: boolean][];
+}
+
+export interface MemoryChange {
+  id: number;
+  cause: 'bot' | 'run' | 'owner' | 'forget' | 'undo';
+  added: string[];
+  removed: string[];
+  /** Had vanished, and was brought back. */
+  restored: string[];
+  /** Something in it looks like a password. */
+  secret: boolean;
+  at: number;
+}
+
+export interface BotPage {
+  items: BotItem[];
+  schedules: BotSchedule[];
+  runs: BotRun[];
+  history: MemoryChange[];
+  /** Tools the user allowed for runs. */
+  allowed: string[];
 }
 
 export const listBots = () => invoke<Bot[]>('bots_list');
 export const createBot = (id: string, bot: BotSettings, role: string) => invoke<void>('bot_create', { id, bot, role });
 export const updateBot = (id: string, bot: BotSettings) => invoke<void>('bot_update', { bot: { ...bot, id } });
 export const deleteBot = (id: string) => invoke<void>('bot_delete', { id });
+export const readBotPage = (id: string) => invoke<BotPage>('bot_page', { id });
+/** Tells whether the conversation has to be opened for the bot to hear it. */
+export const answerBot = (id: string, question: number, text: string) => invoke<boolean>('bot_answer', { id, question, text });
+export const setBotItem = (id: string, number: number, status: ItemStatus) => invoke<void>('bot_set_item', { id, number, status });
+export const undoMemory = (id: string, change: number) => invoke<void>('bot_undo_memory', { id, change });
+export const saveSchedule = (id: string, schedule: number | null, values: Pick<BotSchedule, 'title' | 'prompt' | 'cron' | 'enabled'>) =>
+  invoke<void>('bot_save_schedule', { id, schedule, ...values });
+export const enableSchedule = (id: string, schedule: number, enabled: boolean) => invoke<void>('bot_enable_schedule', { id, schedule, enabled });
+export const removeSchedule = (id: string, schedule: number) => invoke<void>('bot_remove_schedule', { id, schedule });
+export const runNow = (id: string, schedule: number) => invoke<void>('bot_run_now', { id, schedule });
+export const stopRun = (id: string, run: number) => invoke<void>('bot_stop_run', { id, run });
+export const allowTool = (id: string, tool: string, allow: boolean) => invoke<void>('bot_allow_tool', { id, tool, allow });
 export const onBotsChanged = (handler: () => void) => listen('bots-changed', handler);

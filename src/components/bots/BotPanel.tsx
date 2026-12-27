@@ -51,7 +51,7 @@ const BotPanel: React.FC = () => {
         {bots?.length === 0 && <Typography color="text.secondary" sx={{ px: 1.5, fontSize: '0.75rem' }}>{t('bots.none')}</Typography>}
         {bots?.map((bot) => {
           const tab = tabs.find((other) => other.agent?.bot === bot.id);
-          const busy = tab && activity[tab.key]?.busy;
+          const busy = bot.running || (tab && activity[tab.key]?.busy);
           return (
             <ButtonBase
               key={bot.id}
@@ -68,6 +68,11 @@ const BotPanel: React.FC = () => {
               <Box component="span" title={bot.name} sx={{ flex: 1, minWidth: 0, textAlign: 'left', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', opacity: tab ? 1 : 0.7 }}>
                 {bot.name}
               </Box>
+              {bot.attention > 0 && (
+                <Box component="span" aria-label={t('bots.attention', { count: bot.attention })} sx={{ bgcolor: 'warning.main', color: 'warning.contrastText', borderRadius: '3px', px: 0.5, minWidth: 16, fontSize: '0.6875rem', lineHeight: '16px' }}>
+                  {bot.attention}
+                </Box>
+              )}
             </ButtonBase>
           );
         })}

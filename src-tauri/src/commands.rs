@@ -262,8 +262,12 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
         bytes
     };
 
-    fs::write(&path, bytes)
-        .map_err(|e| format!("Failed to save file: {} ({:?})", e, e.kind()))
+    // The folders above may have been made only now
+    crate::bot::check_saved(Path::new(&path))?;
+    fs::write(&path, &bytes)
+        .map_err(|e| format!("Failed to save file: {} ({:?})", e, e.kind()))?;
+    crate::bot::saved(Path::new(&path), &existing, &bytes);
+    Ok(())
 }
 
 // Tauri command: Save raw image bytes into a document-relative asset folder.
