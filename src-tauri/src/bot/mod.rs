@@ -524,6 +524,10 @@ fn chat_state(bot: &Bot) -> ChatState {
 
 #[tauri::command]
 pub async fn bots_list(app: AppHandle) -> Result<Vec<BotView>, String> {
+    // The page asks at every start
+    if !any(&app) {
+        return Ok(Vec::new());
+    }
     let bots = bots(&app)?;
     let all = bots.store.bots().map_err(|e| e.to_string())?;
     let working = runs::working_bots();
@@ -590,9 +594,14 @@ pub async fn bot_delete(app: AppHandle, id: String) -> Result<(), String> {
 
 pub use runs::quit;
 
+/// Whether there ever was a bot.
+fn any(app: &AppHandle) -> bool {
+    app.path().app_data_dir().is_ok_and(|data| data.join("bots.sqlite").is_file())
+}
+
 /// Schedules run without anybody looking at the bots.
 pub fn start(app: &AppHandle) {
-    if cfg!(target_os = "macos") && app.path().app_data_dir().is_ok_and(|data| data.join("bots.sqlite").is_file()) {
+    if cfg!(target_os = "macos") && any(app) {
         // Opening them is all, which begins to watch the clock
         drop(bots(app));
     }

@@ -4,10 +4,8 @@ import type { AgentKind } from './agents';
 import { getPlatform } from './platform';
 import { terminalStore } from './terminalStore';
 
-/** State of the bots, for the button in the header, the list, and the page of a bot. */
+/** State of the bots, for the menu in the header and the page of a bot. */
 export interface BotState {
-  /** The list is shown. */
-  visible: boolean;
   /** Missing until they were read. */
   bots?: Bot[];
   error?: string;
@@ -18,12 +16,11 @@ export interface BotState {
 }
 
 const STARTS_WITH = ['agent', 'model', 'effort', 'permission', 'workDirs'] as const;
-const VISIBLE_KEY = 'mdviewer.botsVisible';
 
 /** So far only tried on the Mac. */
 export const hasBots = () => getPlatform() === 'mac';
 
-const initial = (): BotState => ({ visible: hasBots() && localStorage.getItem(VISIBLE_KEY) === 'true', selected: null, dialog: null });
+const initial = (): BotState => ({ selected: null, dialog: null });
 let state = initial();
 const listeners = new Set<() => void>();
 
@@ -49,10 +46,6 @@ export const botStore = {
     } catch (error) {
       set({ error: String(error) });
     }
-  },
-  toggle() {
-    localStorage.setItem(VISIBLE_KEY, String(!state.visible));
-    set({ visible: !state.visible, selected: state.visible ? null : state.selected });
   },
   /** Show the page of a bot, or with `null` the files again. */
   select(selected: string | null) {

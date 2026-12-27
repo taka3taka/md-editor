@@ -16,7 +16,7 @@ import { useOutlineHeadings } from '../hooks/useOutlineHeadings';
 import { getFileKind } from '../utils/fileTypes';
 import HtmlPreview from './HtmlPreview';
 import TerminalPanel from './TerminalPanel';
-import BotPanel, { useBots } from './bots/BotPanel';
+import { useBots } from './bots/BotMenu';
 import BotHome from './bots/BotHome';
 import BotDialog from './bots/BotDialog';
 import { botStore, useBotState } from '../utils/botStore';
@@ -501,7 +501,6 @@ const AppContent: React.FC<AppContentProps> = ({
 
   return (
     <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
-      {!rinActive && <BotPanel />}
       <BotDialog />
       {/* Merged left sidebar (fixed): vertical tabs + folder tree */}
       {showMergedLeftSidebar && (

@@ -925,9 +925,8 @@
   },
   "bots": {
     "title": "Bots",
-    "toggle": "Show or hide the bots",
     "new": "New bot",
-    "none": "No bots yet. Press + to make one.",
+    "none": "No bots yet.",
     "create": "Create",
     "settings": "Settings",
     "close": "Close the page of the bot",

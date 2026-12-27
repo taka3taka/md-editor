@@ -7,13 +7,13 @@ import { storeApi } from '../api/storeApi';
 import { Tab } from '../types/tab';
 import { FolderTreeDisplayMode } from '../types/folderTree';
 import { formatKeyboardShortcut } from '../utils/platform';
-import { SmartToyOutlined, TerminalOutlined } from '@mui/icons-material';
+import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
 import { requestSearch } from '../utils/editorSearch';
 import { getFileKind } from '../utils/fileTypes';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
-import { botStore, hasBots, useBotState } from '../utils/botStore';
+import BotMenuButton from './bots/BotMenu';
 import { reachesHeader, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
@@ -116,7 +116,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   // Pinned tabs stay open, so they do not count as closable
   const closable = tabs.filter((tab) => !tab.isPinned);
   const terminal = useTerminalState();
-  const { visible: botsVisible } = useBotState();
   const { visible: terminalVisible, position, viewerHidden } = terminal;
   const terminalOnTop = reachesHeader(terminal);
   const overlayTitleBar = useOverlayTitleBar();
@@ -163,13 +162,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           <Box sx={{ flex: 1, pr: overlayTitleBar ? 1 : 0, whiteSpace: 'nowrap', cursor: 'default', userSelect: 'none', typography: 'body2', fontSize: '0.8125rem', fontWeight: 600 }}>
             {overlayTitleBar && t('app.title')}
           </Box>
-          {hasBots() && (
-            <Tooltip title={t('bots.toggle')}>
-              <IconButton color="inherit" aria-label={t('bots.toggle')} onClick={() => botStore.toggle()} sx={{ mr: 0.5, opacity: botsVisible ? 1 : 0.5 }}>
-                <SmartToyOutlined />
-              </IconButton>
-            </Tooltip>
-          )}
           {folderTreeDisplayMode !== 'off' && (
             <Tooltip title={t('folderTree.toggleExplorer')}>
               <IconButton color="inherit" aria-label={t('folderTree.toggleExplorer')} onClick={onFolderTreeToggle} sx={{ mr: 0.5, opacity: folderTreePanelOpen ? 1 : 0.5 }}>
@@ -284,8 +276,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                 <TerminalOutlined />
               </IconButton>
             </Tooltip>
-            {/* The panel has this button too */}
-            {!terminalVisible && <AgentMenuButton />}
+            {/* The panel has these buttons too */}
+            {!terminalVisible && <><BotMenuButton /><AgentMenuButton /></>}
           </Box>
         )}
       </Toolbar>
