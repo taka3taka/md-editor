@@ -34,11 +34,14 @@ const CAN_BE_ALLOWED: [&str; 1] = ["WebFetch"];
 
 /// What the name of a tool has to begin with.
 const READING: [&str; 10] = ["get", "list", "search", "read", "find", "lookup", "view", "show", "describe", "count"];
-/// Reads as often as not, or asks a server that anybody could name, so the user decides.
-const UNCLEAR: [&str; 22] = [
-    "fetch", "download", "label", "type", "call", "order", "url", "urls", "uri", "link", "links", "http", "web", "webpage", "website", "page", "pages", "site", "sites",
-    "browser", "tab", "remote",
-];
+/// What it may read without the user having allowed it. Anything else could be
+/// something that anybody can answer, like a page on the internet.
+const THINGS: &str = "mail mails email emails message messages thread threads inbox draft drafts label labels calendar calendars event events \
+    schedule schedules availability free busy freebusy task tasks todo todos reminder reminders contact contacts note notes memo memos \
+    file files folder folders directory directories document documents doc docs sheet sheets spreadsheet spreadsheets channel channels \
+    user users member members profile issue issues comment comments goal goals project projects";
+/// These may come along, but do not tell what is read.
+const ALONG: &str = "all my recent unread today upcoming by id ids in of for from the a and or public private details info metadata content";
 const CHANGING: &str = "send create update delete remove add set write post put patch move copy reply forward archive trash mark modify edit \
     insert upload share invite accept decline respond execute exec run start stop cancel publish approve reject merge close draft save import \
     sync enable disable grant revoke rename replace clear reset submit subscribe unsubscribe book pay buy apply deploy install click navigate \
@@ -76,8 +79,11 @@ fn changes(words: &[String]) -> bool {
 /// By its name, as there is nothing else to go by.
 fn mcp_reads(tool: &str) -> bool {
     let words = mcp_words(tool);
-    let unclear = words.iter().any(|word| UNCLEAR.contains(&word.as_str()));
-    words.first().is_some_and(|word| READING.contains(&word.as_str())) && !unclear && !changes(&words)
+    let Some((verb, things)) = words.split_first() else { return false };
+    let one_of = |list: &str, word: &String| list.split_whitespace().any(|other| other == word);
+    READING.contains(&verb.as_str())
+        && things.iter().any(|word| one_of(THINGS, word))
+        && things.iter().all(|word| one_of(THINGS, word) || one_of(ALONG, word))
 }
 
 /// The words of a command, or none when a shell would do more than run one program.
@@ -362,12 +368,12 @@ mod tests {
 
     #[test]
     fn mcp_tools_by_their_names() {
-        for tool in ["mcp__gmail__search_threads", "mcp__cal__list-events", "mcp__x__getMessage", "mcp__claude_ai_Google_Calendar__list_calendars", "mcp__send_server__get_mail", "mcp__slack__slack_search_public"] {
+        for tool in ["mcp__gmail__search_threads", "mcp__cal__list-events", "mcp__x__getMessage", "mcp__claude_ai_Google_Calendar__list_calendars", "mcp__send_server__get_mail", "mcp__slack__slack_search_channels", "mcp__x__get_message_content"] {
             assert!(mcp_reads(tool), "{tool}");
         }
         for tool in [
             "mcp__gmail__send_message", "mcp__gmail__create_draft", "mcp__cal__respond_to_event", "mcp__db__execute_sql", "mcp__db__query", "mcp__x__getAndDelete", "mcp__x__search_and_replace",
-            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out", "mcp__x__read_url", "mcp__x__get_page", "mcp__x__search_web", "mcp__x__get_site",
+            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out", "mcp__x__getURLContent", "mcp__browser__browser_get_content", "mcp__web__web_read", "mcp__x__search", "mcp__x__read_url", "mcp__x__get_page", "mcp__x__search_web", "mcp__x__get_site",
         ] {
             assert!(!mcp_reads(tool), "{tool}");
         }
