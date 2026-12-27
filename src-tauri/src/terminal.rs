@@ -173,7 +173,7 @@ pub async fn terminal_open(
 
     remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
     if let Some(launch) = agent.as_ref().filter(|launch| !launch.bot.is_empty()) {
-        bot::opened(id, &launch.bot);
+        bot::opened(id, &launch.bot, launch.kind);
     }
     if let Some(file) = questions {
         remote::watch_questions(id, file);

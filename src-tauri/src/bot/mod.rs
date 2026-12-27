@@ -121,6 +121,7 @@ struct Bots {
 /// The conversation of a bot that is open in a terminal.
 struct Chat {
     bot: String,
+    kind: AgentKind,
     since: Instant,
     /// A hook was heard. Without that the agent may be waiting to be trusted.
     heard: bool,
@@ -140,29 +141,50 @@ enum Phase {
     Ready,
 }
 
-fn phase(bot: &str, phase: Phase) {
-    for chat in chats().values_mut().filter(|chat| chat.bot == bot) {
-        chat.phase = phase;
-        chat.typed = false;
+impl Chat {
+    fn set(&mut self, phase: Phase) {
+        self.phase = phase;
+        // What was typed is sent now. What is typed during an answer stays there after it
+        self.typed &= phase != Phase::Busy;
     }
+
+    fn write(&mut self, data: &str) {
+        // Terminals answer questions of a program, and tell where the mouse and the focus are
+        let report = data.starts_with("\x1b[") && (matches!(data, "\x1b[I" | "\x1b[O") || data[2..].starts_with(['?', '<', '>']) || data.ends_with(['R', 'c', 'n']));
+        if report || data.starts_with("\x1b]") || data.starts_with("\x1bP") {
+            return;
+        }
+        // Answers to what the agent asks while it works
+        let choice = matches!(data, "\r" | "\t" | "\x1b" | "\x1b[A" | "\x1b[B" | "\x1bOA" | "\x1bOB") || (data.len() == 1 && data.as_bytes()[0].is_ascii_digit());
+        self.typed |= !(self.phase == Phase::Busy && choice);
+    }
+
+    /// Whether something may be sent to it. Enter would accept what Codex may be asking.
+    fn waits(&self) -> bool {
+        self.phase == Phase::Ready && !self.typed && self.kind == AgentKind::Claude
+    }
+}
+
+fn phase(bot: &str, phase: Phase) {
+    chats().values_mut().filter(|chat| chat.bot == bot).for_each(|chat| chat.set(phase));
+}
+
+/// A conversation began. When that is told in the middle of an answer, the answer goes on.
+fn began(bot: &str) {
+    chats().values_mut().filter(|chat| chat.bot == bot && chat.phase == Phase::Starting).for_each(|chat| chat.set(Phase::Ready));
 }
 
 /// Something was written into a terminal, by a person or by the terminal itself.
 pub fn typed(terminal: u32, data: &str) {
-    // Terminals answer questions of a program, and tell where the mouse and the focus are
-    let report = data.starts_with("\x1b[") && (matches!(data, "\x1b[I" | "\x1b[O") || data[2..].starts_with(['?', '<', '>']) || data.ends_with(['R', 'c', 'n']));
-    if report || data.starts_with("\x1b]") || data.starts_with("\x1bP") {
-        return;
-    }
     if let Some(chat) = chats().get_mut(&terminal) {
-        chat.typed = true;
+        chat.write(data);
     }
 }
 
 /// Tell the conversation that there is something to hear. What it is comes with
 /// the hook, so that nothing is lost when this does not arrive.
 fn nudge(bot: &str) {
-    let ready = chats().iter_mut().find(|(_, chat)| chat.bot == bot && chat.phase == Phase::Ready && !chat.typed).map(|(id, chat)| {
+    let ready = chats().iter_mut().find(|(_, chat)| chat.bot == bot && chat.waits()).map(|(id, chat)| {
         // Not twice, and nothing on top of it
         chat.typed = true;
         *id
@@ -255,9 +277,10 @@ fn hooks(home: &BotHome, kind: AgentKind) -> Vec<(&'static str, String)> {
     hooks
 }
 
-/// Asked before every tool that a run wants to use.
+/// Asked before every tool that a run wants to use. When it is gone or fails,
+/// a run is refused everything, but a conversation goes on.
 fn guard_command(home: &BotHome) -> String {
-    format!("{} guard", quoted(&home.command))
+    format!("{} guard || [ -z \"${}\" ] || exit 2", quoted(&home.command), runs::RUN)
 }
 
 /// Add what a bot needs to the settings of Claude Code.
@@ -287,7 +310,9 @@ fn codex_hooks(home: &BotHome) -> Vec<String> {
     for (event, command) in hooks(home, AgentKind::Codex) {
         // A long memory would be put into a file, and only its beginning told
         let limit = if matches!(event, "SessionStart" | "UserPromptSubmit") { ",additionalContextLimit=0" } else { "" };
-        let hook = format!("{{hooks=[{{type=\"command\",command={},timeout=10{limit}}}]}}", serde_json::json!(command));
+        // An agent goes on without a hook that takes too long
+        let timeout = if event == "PreToolUse" { GUARD_TIMEOUT } else { 10 };
+        let hook = format!("{{hooks=[{{type=\"command\",command={},timeout={timeout}{limit}}}]}}", serde_json::json!(command));
         match events.iter_mut().find(|(name, _)| *name == event) {
             Some((_, entries)) => entries.push(hook),
             None => events.push((event, vec![hook])),
@@ -311,6 +336,8 @@ pub fn codex_args(home: &BotHome, launch: &AgentLaunch) -> Vec<String> {
     args
 }
 
+/// Seconds. It gives up by itself long before.
+const GUARD_TIMEOUT: u32 = 600;
 const CODEX_SANDBOX: &str = "workspace-write";
 
 /// Make the folder of a bot ready for its agent. Tells where it is, and the work folders.
@@ -370,7 +397,7 @@ fn prepare(bots: &Bots, launch: &mut AgentLaunch, command: PathBuf) -> Result<()
     // Codex tells the page its conversation even when the hooks may not run
     let known = !bot.chat_session_id.is_empty() || (bot.agent == AgentKind::Codex && !launch.session_id.is_empty());
     // An answer that came while the conversation was closed
-    let waits = known && !bots.store.untold(&bot.id, true).map_err(|e| e.to_string())?.is_empty();
+    let waits = !bot.first_run && !bots.store.untold(&bot.id, true).map_err(|e| e.to_string())?.is_empty();
     launch.prompt = match (bot.first_run && !known, waits) {
         (true, _) => context::KICKOFF.into(),
         (_, true) => context::NUDGE.into(),
@@ -447,8 +474,8 @@ pub fn environment(home: &BotHome, command: &mut CommandBuilder) {
 }
 
 /// A terminal with a bot was opened.
-pub fn opened(terminal: u32, bot: &str) {
-    chats().insert(terminal, Chat { bot: bot.into(), since: Instant::now(), heard: false, phase: Phase::Starting, typed: false });
+pub fn opened(terminal: u32, bot: &str, kind: AgentKind) {
+    chats().insert(terminal, Chat { bot: bot.into(), kind, since: Instant::now(), heard: false, phase: Phase::Starting, typed: false });
     mailbox::listen();
     changed();
 }
@@ -560,6 +587,8 @@ pub async fn bot_delete(app: AppHandle, id: String) -> Result<(), String> {
     changed();
     Ok(())
 }
+
+pub use runs::quit;
 
 /// Schedules run without anybody looking at the bots.
 pub fn start(app: &AppHandle) {
@@ -786,6 +815,34 @@ mod tests {
         for file in ["skills/**", ".claude/**", ".agents/**"] {
             assert!(settings["permissions"]["ask"].as_array().unwrap().contains(&format!("Edit(//b/{file})").into()));
         }
+    }
+
+    #[test]
+    fn is_not_spoken_to_while_it_works_or_its_user_types() {
+        let chat = |kind| Chat { bot: "a".into(), kind, since: Instant::now(), heard: true, phase: Phase::Starting, typed: false };
+        let mut claude = chat(AgentKind::Claude);
+        assert!(!claude.waits());
+        claude.set(Phase::Ready);
+        for report in ["\x1b[I", "\x1b[?1;2c", "\x1b[<0;1;1M", "\x1b]10;rgb:0/0/0\x1b\\"] {
+            claude.write(report);
+        }
+        assert!(claude.waits());
+        claude.write("a");
+        assert!(!claude.waits());
+        claude.set(Phase::Busy);
+        assert!(!claude.waits());
+        // Allowed something, which leaves nothing behind
+        ["\x1b[B", "1", "\r"].iter().for_each(|data| claude.write(data));
+        claude.set(Phase::Ready);
+        assert!(claude.waits());
+        // Began to write the next message during the answer
+        claude.set(Phase::Busy);
+        claude.write("次");
+        claude.set(Phase::Ready);
+        assert!(!claude.waits());
+        let mut codex = chat(AgentKind::Codex);
+        codex.set(Phase::Ready);
+        assert!(!codex.waits());
     }
 
     #[test]

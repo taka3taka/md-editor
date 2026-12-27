@@ -379,6 +379,7 @@ pub fn run() {
                 RunEvent::Opened { urls } => {
                     handle_run_event_opened(&app_handle, urls);
                 }
+                RunEvent::Exit => bot::quit(),
                 _ => {}
             }
         });

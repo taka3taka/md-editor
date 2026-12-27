@@ -83,7 +83,7 @@ const BotItems: React.FC<{ bot: Bot; items: BotItem[] }> = ({ bot, items }) => {
   const closed = items.filter(isClosed);
   return (
     <>
-      {asked.length > 0 && <Section title={t('bots.needsYou', { count: asked.length })}>{asked.map((item) => <Question key={item.question!.id} bot={bot} item={item} />)}</Section>}
+      {asked.length > 0 && <Section title={t('bots.needsYou', { count: asked.length })}>{asked.map((item) => <Question key={item.number} bot={bot} item={item} />)}</Section>}
       <Section title={t('bots.items')}>
         {open.map((item) => <ItemRow key={item.number} bot={bot} item={item} />)}
         {open.length === 0 && <Nothing>{t('bots.noItems')}</Nothing>}

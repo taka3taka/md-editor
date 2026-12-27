@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Tab } from '../../types/tab';
-import { contentAfterBot, isBotFile, knowBotFile, mergeMemory } from '../botFiles';
+import { contentAfterBot, isBotFile, knowBotFile, mergeMemory, withoutRemote } from '../botFiles';
 
 let file = '';
 vi.mock('../../api/desktopApi', () => ({
@@ -34,6 +34,19 @@ describe('files of a bot', () => {
     file = '# Memory\n\n- d\n- c\n- b\n- a\n';
     const second = await contentAfterBot(tab('# Memory\n\n- b\n- a\n- mine\n', true));
     expect(second?.content).toBe('# Memory\n\n- d\n- b\n- a\n- mine\n');
+  });
+
+  it('asks when an edit is older than what is known', async () => {
+    expect(await contentAfterBot({ ...tab('- old', true), id: 'restored' })).toBeUndefined();
+  });
+
+  it('loads nothing from the internet', () => {
+    const html = withoutRemote('<p style="background:url(https://a/1)">x<img src="https://a/2" alt="cat"><img src=" //a/3"><img srcset="https://a/4 1x"><svg><image href="http://a/5"></image></svg>'
+      + '<b style="background:\\75rl(//a/6)">y</b><table background="https://a/7"></table><i style="color: red">z</i><img src="cat.png"><a href="https://a/link">l</a></p>');
+    expect(html).not.toMatch(/a\/[1-7]/);
+    expect(html).toContain('cat.png');
+    expect(html).toContain('color: red');
+    expect(html).toContain('https://a/link');
   });
 
   it('takes over what was not edited, and asks about other edited files', async () => {

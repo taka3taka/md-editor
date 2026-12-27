@@ -9,6 +9,7 @@ import 'highlight.js/styles/github-dark.css';
 import { RenderingSettings, DEFAULT_RENDERING_SETTINGS, PreviewSettings, DEFAULT_PREVIEW_SETTINGS, PreviewDirection } from '../types/settings';
 import InlineCellEditor from './InlineCellEditor';
 import TableEditModal from './TableEditModal';
+import { isBotFile } from '../utils/botFiles';
 import { contentIsMarp } from '../utils/marpRenderer';
 import MarpPreview from './MarpPreview';
 import RenderingFeatureNotice from './RenderingFeatureNotice';
@@ -60,7 +61,7 @@ const MarkdownPreview: React.FC<PreviewProps> = ({ content, darkMode, theme, glo
   const muiTheme = useTheme();
   const { palette } = muiTheme;
   const { t } = useTranslation();
-  const isMarp = renderingSettings.enableMarp && contentIsMarp(content);
+  const isMarp = renderingSettings.enableMarp && !isBotFile(filePath) && contentIsMarp(content);
   const previewRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 

@@ -1,40 +1,46 @@
 //! What a run may use. Nobody is there to ask, so it only reads. The agent asks
 //! before each tool, and what is not known to read is refused.
 
-use std::path::Path;
+use std::path::{Component, Path, PathBuf};
 
 use rusqlite::{Result, params};
 use serde::{Deserialize, Serialize};
 
 use super::store::Store;
 use super::{Bot, check_saved_in};
+use crate::agent::{self, AgentKind};
 
+/// What an agent wants to use, as its hook tells.
 #[derive(Debug, Default, Serialize, Deserialize)]
 pub struct Use {
     pub tool: String,
-    #[serde(default)]
+    /// The command, the patch, or all that an MCP tool is given.
     pub command: String,
-    #[serde(default)]
-    pub file: String,
+    /// Files and folders it names in other ways.
+    pub paths: Vec<String>,
+    /// Where a command runs.
+    pub cwd: String,
 }
 
 /// Neither changes nor sends anything, or only what the agent keeps for itself.
-const TOOLS: [&str; 17] = [
-    "Read", "Glob", "Grep", "LS", "NotebookRead", "WebSearch", "ToolSearch", "Skill", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList",
-    "TaskGet", "ListMcpResourcesTool", "ReadMcpResourceTool", "list_mcp_resources", "read_mcp_resource",
+const TOOLS: [&str; 11] = [
+    "WebSearch", "ToolSearch", "TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet", "ListMcpResourcesTool", "ReadMcpResourceTool",
+    "list_mcp_resources", "read_mcp_resource",
 ];
+const READERS: [&str; 5] = ["Read", "Glob", "Grep", "LS", "NotebookRead"];
 const EDITS: [&str; 3] = ["Edit", "Write", "MultiEdit"];
 /// The user may allow these for all runs of a bot. Others could do anything.
 const CAN_BE_ALLOWED: [&str; 1] = ["WebFetch"];
 
-const READING: [&str; 13] = ["get", "list", "search", "read", "find", "lookup", "view", "show", "describe", "count", "check", "status", "browse"];
-const CHANGING: [&str; 70] = [
-    "send", "create", "update", "delete", "remove", "add", "set", "write", "post", "put", "patch", "move", "copy", "reply", "forward", "archive",
-    "trash", "mark", "modify", "edit", "insert", "upload", "share", "invite", "accept", "decline", "respond", "execute", "exec", "run", "call",
-    "start", "stop", "cancel", "publish", "approve", "merge", "close", "draft", "save", "import", "sync", "enable", "disable", "grant", "revoke",
-    "rename", "replace", "clear", "reset", "submit", "subscribe", "unsubscribe", "book", "pay", "buy", "order", "apply", "deploy", "install",
-    "click", "type", "navigate", "fetch", "download", "upsert", "append", "label", "assign", "transfer",
-];
+/// What the name of a tool has to begin with.
+const READING: [&str; 10] = ["get", "list", "search", "read", "find", "lookup", "view", "show", "describe", "count"];
+/// Reads as often as not, so the user decides.
+const UNCLEAR: [&str; 6] = ["fetch", "download", "label", "type", "call", "order"];
+const CHANGING: &str = "send create update delete remove add set write post put patch move copy reply forward archive trash mark modify edit \
+    insert upload share invite accept decline respond execute exec run start stop cancel publish approve reject merge close draft save import \
+    sync enable disable grant revoke rename replace clear reset submit subscribe unsubscribe book pay buy apply deploy install click navigate \
+    upsert append assign transfer change purge drop destroy wipe erase resolve complete star react trigger authorize push join leave dismiss \
+    snooze flag kill lock unlock restore undo";
 
 /// The words of a name like `gmail_searchMessages` or `list-events`.
 fn words(name: &str) -> Vec<String> {
@@ -53,9 +59,22 @@ fn words(name: &str) -> Vec<String> {
     words
 }
 
+/// The words of the tool itself, when the server is taken away: `mcp__slack__slack_search`.
+fn mcp_words(tool: &str) -> Vec<String> {
+    let (server, name) = tool.trim_start_matches("mcp__").split_once("__").unwrap_or_default();
+    let server = words(server);
+    words(name).into_iter().skip_while(|word| server.contains(word) && !READING.contains(&word.as_str())).collect()
+}
+
+fn changes(words: &[String]) -> bool {
+    CHANGING.split_whitespace().any(|verb| words.iter().any(|word| word == verb))
+}
+
+/// By its name, as there is nothing else to go by.
 fn mcp_reads(tool: &str) -> bool {
-    let words = words(tool.rsplit("__").next().unwrap_or_default());
-    words.iter().any(|word| READING.contains(&word.as_str())) && !words.iter().any(|word| CHANGING.contains(&word.as_str()))
+    let words = mcp_words(tool);
+    let unclear = words.iter().any(|word| UNCLEAR.contains(&word.as_str()));
+    words.first().is_some_and(|word| READING.contains(&word.as_str())) && !unclear && !changes(&words)
 }
 
 /// The words of a command, or none when a shell would do more than run one program.
@@ -87,29 +106,89 @@ fn split(command: &str) -> Option<Vec<String>> {
 
 const PROGRAMS: [&str; 15] = ["ls", "cat", "head", "tail", "wc", "grep", "egrep", "fgrep", "pwd", "date", "stat", "du", "df", "which", "basename"];
 const GIT: [&str; 8] = ["log", "show", "diff", "status", "ls-files", "rev-parse", "blame", "shortlog"];
+/// All else that `find` knows could change or run something.
+const FIND: [&str; 17] = [
+    "-name", "-iname", "-path", "-ipath", "-type", "-maxdepth", "-mindepth", "-mtime", "-mmin", "-newer", "-size", "-empty", "-print", "-not", "-o", "-a", "-prune",
+];
 
 fn command_reads(words: &[String], own: &Path) -> bool {
     let words: Vec<&str> = words.iter().map(String::as_str).collect();
     let [program, args @ ..] = words.as_slice() else { return false };
     let none = |starts: &[&str]| !args.iter().any(|arg| starts.iter().any(|start| arg.starts_with(start)));
     match *program {
-        "mde-bot" | "~/.md-e/bin/mde-bot" => true,
-        program if Path::new(program) == own => true,
+        program if is_own(program, own) => true,
         "date" => none(&["-s", "--set", "-f"]) && args.iter().all(|arg| arg.starts_with(['+', '-'])),
         program if PROGRAMS.contains(&program) => true,
         // It can run a program on each file
         "rg" => none(&["--pre", "--hostname-bin", "--search-zip", "-z"]),
-        "find" => none(&["-exec", "-ok", "-delete", "-fprint", "-fls"]),
-        "git" => args.first().is_some_and(|sub| GIT.contains(sub)) && none(&["--output", "--ext-diff", "--textconv", "-O"]),
+        "find" => args.iter().all(|arg| !arg.starts_with('-') || FIND.contains(arg)),
+        "git" => {
+            let args = if let ["-C", _, rest @ ..] = args { rest } else { args };
+            args.first().is_some_and(|sub| GIT.contains(sub)) && none(&["--output", "--ext-diff", "--textconv", "-O", "--no-index", "--contents"])
+        }
         "gog" => none(&["-o", "--o", "--download", "--dest", "--force", "-y"]) && gog_reads(args),
         _ => false,
     }
+}
+
+/// The command of the bots, which decides for itself.
+fn is_own(program: &str, own: &Path) -> bool {
+    matches!(program, "mde-bot" | "~/.md-e/bin/mde-bot") || Path::new(program) == own
+}
+
+/// Where a run may read: its folder, the work folders, and what its agent put aside for it.
+fn readable(bot: &Bot, home: &Path) -> Vec<PathBuf> {
+    let mut places: Vec<PathBuf> = bot.work_dirs().map(PathBuf::from).collect();
+    places.push(home.into());
+    if let Some(user) = agent::home_dir() {
+        places.extend([".claude/skills", ".claude/plugins", ".codex/skills"].map(|dir| user.join(dir)));
+    }
+    // Long answers of tools are kept next to the conversation
+    places.extend(crate::claude::sessions_dir(home));
+    places.into_iter().filter_map(|place| place.canonicalize().ok()).collect()
+}
+
+/// Whether a word of a command, or a path, stays within `places`. Words that name no file do.
+fn stays_within(places: &[PathBuf], cwd: &Path, word: &str) -> bool {
+    // As in --file=/etc/hosts and -f/etc/hosts
+    let path = if word.starts_with('-') { word.find(['/', '~']).map_or("", |at| &word[at..]) } else { word };
+    if path.is_empty() {
+        return true;
+    }
+    let path = match path.strip_prefix('~') {
+        Some(rest) if rest.is_empty() || rest.starts_with('/') => agent::home_dir().unwrap_or_default().join(rest.trim_start_matches('/')),
+        // The home of somebody else
+        Some(_) => return false,
+        None => cwd.join(path),
+    };
+    match path.canonicalize() {
+        Ok(real) => places.iter().any(|place| real.starts_with(place)),
+        // It may be a pattern that the shell or the tool fills in, so what is above it counts
+        Err(_) => {
+            let above = path.ancestors().find_map(|dir| dir.canonicalize().ok()).unwrap_or_default();
+            !path.components().any(|step| step == Component::ParentDir) && places.iter().any(|place| above.starts_with(place))
+        }
+    }
+}
+
+fn command_stays(places: &[PathBuf], cwd: &Path, words: &[String], own: &Path) -> bool {
+    let Some((program, args)) = words.split_first() else { return false };
+    // These name no files
+    if is_own(program, own) || matches!(program.as_str(), "gog" | "date" | "which" | "basename") {
+        return true;
+    }
+    stays_within(places, cwd, ".") && args.iter().all(|arg| stays_within(places, cwd, arg))
 }
 
 /// The Google command line: `gog gmail search …`, `gog gmail thread get …`.
 fn gog_reads(args: &[&str]) -> bool {
     const LISTS: [&str; 9] = ["search", "find", "query", "ls", "list", "get", "info", "show", "events"];
     let (service, rest) = match args {
+        // Settings that come before everything else
+        ["-j" | "--json" | "-p" | "--plain" | "--results-only" | "--no-input", rest @ ..] | ["-a" | "--account" | "--client" | "--select", _, rest @ ..] => {
+            return gog_reads(rest);
+        }
+        [setting, rest @ ..] if setting.starts_with("--account=") => return gog_reads(rest),
         [service, rest @ ..] => (*service, rest),
         [] => return false,
     };
@@ -124,41 +203,74 @@ fn gog_reads(args: &[&str]) -> bool {
     }
 }
 
-/// Whether the agent may write the file: its character, its memory and its notes.
+/// Whether a run may write the file: only the memory and its notes. The user
+/// is not there to see it change its character, which later conversations obey.
 fn own_file(root: &Path, home: &Path, file: &str) -> bool {
-    let path = Path::new(file);
+    let path = home.join(file);
     let below = path.strip_prefix(home).ok().or_else(|| path.strip_prefix(home.canonicalize().ok()?).ok()).map(|below| below.to_string_lossy().into_owned());
     let Some(below) = below else { return false };
-    let known = below == "SOUL.md" || below == "MEMORY.md" || (below.starts_with("memory/") && below.ends_with(".md"));
+    let known = below == "MEMORY.md" || (below.starts_with("memory/") && below.ends_with(".md"));
     known && !below.contains("..") && check_saved_in(root, &home.join(below)).is_ok()
 }
 
-/// Whether a run may do this, or why not.
-pub fn decide(store: &Store, root: &Path, bot: &Bot, own: &Path, wanted: &Use) -> std::result::Result<(), String> {
+/// The files that a patch of Codex writes, or none when it does anything else.
+fn patched(patch: &str) -> Option<Vec<&str>> {
+    let mut files = Vec::new();
+    for line in patch.lines().map(str::trim) {
+        if let Some(file) = line.strip_prefix("*** Add File:").or_else(|| line.strip_prefix("*** Update File:")) {
+            files.push(file.trim());
+        } else if line.starts_with("***") && !["*** Begin Patch", "*** End Patch", "*** End of File"].contains(&line) {
+            return None;
+        }
+    }
+    (!files.is_empty()).then_some(files)
+}
+
+#[derive(Debug, PartialEq)]
+pub enum Decision {
+    Allow,
+    /// The agent decides by its own rules, which refuse what they would ask about.
+    Leave,
+    Refuse(String),
+}
+
+/// Whether a run may do this.
+pub fn decide(store: &Store, root: &Path, bot: &Bot, own: &Path, wanted: &Use) -> Decision {
     let tool = wanted.tool.as_str();
     let home = root.join(&bot.folder);
+    let cwd = home.join(&wanted.cwd);
+    let places = readable(bot, &home);
+    let allowed = || allowed(store, &bot.id, tool).unwrap_or_default();
     let fine = match tool {
-        "Bash" => split(&wanted.command).is_some_and(|words| command_reads(&words, own)),
-        // The sandbox of Codex keeps this in the folder of the bot
-        "apply_patch" => bot.agent == crate::agent::AgentKind::Codex,
+        // A skill can bring commands and hooks of its own, which only the agent can judge
+        "Skill" => return Decision::Leave,
+        "Bash" => split(&wanted.command).is_some_and(|words| command_reads(&words, own) && command_stays(&places, &cwd, &words, own)),
+        "apply_patch" => bot.agent == AgentKind::Codex
+            && wanted.cwd.is_empty() | (cwd.canonicalize().ok() == home.canonicalize().ok())
+            && patched(&wanted.command).is_some_and(|files| files.into_iter().all(|file| own_file(root, &home, file))),
         _ if TOOLS.contains(&tool) => true,
-        _ if EDITS.contains(&tool) => own_file(root, &home, &wanted.file),
-        _ if tool.starts_with("mcp__") => mcp_reads(tool) || allowed(store, &bot.id, tool).unwrap_or_default(),
-        _ if CAN_BE_ALLOWED.contains(&tool) => allowed(store, &bot.id, tool).unwrap_or_default(),
+        _ if READERS.contains(&tool) => wanted.paths.iter().map(String::as_str).chain(["."]).all(|path| stays_within(&places, &cwd, path)),
+        _ if EDITS.contains(&tool) => !wanted.paths.is_empty() && wanted.paths.iter().all(|file| own_file(root, &home, file)),
+        // With an address in it, it could tell another server something
+        _ if tool.starts_with("mcp__") => (mcp_reads(tool) && !wanted.command.contains("://")) || (can_be_allowed(tool) && allowed()),
+        _ if CAN_BE_ALLOWED.contains(&tool) => allowed(),
         _ => false,
     };
     if fine {
-        return Ok(());
+        return Decision::Allow;
     }
-    Err("予定の実行では、読む操作だけができます。やり直さず、必要なら結果に「何をしたかったか」を書いてください。".into())
+    Decision::Refuse(
+        "予定の実行では、読む操作だけができます。読めるのは、自分のフォルダと作業フォルダの中です。やり直さず、必要なら結果に「何をしたかったか」を書いてください。".into(),
+    )
 }
 
 fn allowed(store: &Store, bot: &str, tool: &str) -> Result<bool> {
     store.db().query_row("SELECT EXISTS (SELECT 1 FROM allowed WHERE bot_id = ?1 AND tool = ?2)", [bot, tool], |row| row.get(0))
 }
 
+/// Not what changes or sends something by its name.
 pub fn can_be_allowed(tool: &str) -> bool {
-    tool.starts_with("mcp__") || CAN_BE_ALLOWED.contains(&tool)
+    (tool.starts_with("mcp__") && !changes(&mcp_words(tool))) || CAN_BE_ALLOWED.contains(&tool)
 }
 
 /// The user lets the runs of a bot use a tool, or not any more.
@@ -182,7 +294,7 @@ pub fn note_denied(store: &Store, bot: &str, wanted: &Use) -> Result<()> {
     if wanted.tool == TEST {
         return Ok(());
     }
-    let detail = crate::agent::shorten(if wanted.command.is_empty() { &wanted.file } else { &wanted.command });
+    let detail = agent::shorten(if wanted.command.is_empty() { wanted.paths.first().map_or("", String::as_str) } else { &wanted.command });
     store.db().execute(
         "INSERT OR IGNORE INTO denied (run_id, tool, detail) SELECT id, ?2, ?3 FROM runs WHERE bot_id = ?1 AND status = 'running'
          AND (SELECT count(*) FROM denied WHERE run_id = runs.id) < 50",
@@ -203,7 +315,7 @@ mod tests {
     fn commands_that_read() {
         for command in [
             "ls -la /tmp", "cat 'a b.md'", "rg -n foo src", "git log --oneline -5", "git diff HEAD~1", "find . -name '*.md'", "date +%F",
-            "gog gmail search 'is:unread newer_than:1d' --json", "gog gmail thread get 123", "gog calendar events --from today", "gog cal list",
+            "gog gmail search 'is:unread newer_than:1d' --json", "gog gmail thread get 123", "gog calendar events --from today", "gog cal list", "gog --account me --json gmail search x", "git -C /work log --oneline",
             "mde-bot item add --title 'A & B (1)'", "/h/.md-e/bin/mde-bot item list", "~/.md-e/bin/mde-bot item list", "grep -c 'a|b' x",
         ] {
             assert!(bash(command), "{command}");
@@ -216,7 +328,7 @@ mod tests {
             "", "rm a", "ls; rm a", "ls && rm a", "ls | sh", "cat a > b", "echo $(rm a)", "cat `rm a`", "ls\nrm a", "cat \"$(rm a)\"", "X=1 ls", "./ls", "/tmp/ls",
             "cat <(rm a)", "ls 'a", "git push", "git -c core.pager=x log", "git diff --output=x", "git log --ext-diff", "find . -delete", "find . -exec rm {} +",
             "rg --pre sh x", "date -s 1", "date 0101", "gog gmail send --to a", "gog send --to a", "gog gmail thread modify 1", "gog gmail drafts create", "gog calendar create x",
-            "gog gmail attachment 1 2", "gog drive delete x", "gog gmail thread get 1 --download", "gog --force gmail search x", "curl x", "env ls", "xargs ls", "sh -c ls", "mde-botx a",
+            "gog gmail attachment 1 2", "find . -rm", "find . -name x -exec-batch rm", "git diff --no-index a b", "gog --json send --to a", "gog -a send gmail send", "gog drive delete x", "gog gmail thread get 1 --download", "gog --force gmail search x", "curl x", "env ls", "xargs ls", "sh -c ls", "mde-botx a",
         ] {
             assert!(!bash(command), "{command}");
         }
@@ -224,12 +336,12 @@ mod tests {
 
     #[test]
     fn mcp_tools_by_their_names() {
-        for tool in ["mcp__gmail__search_threads", "mcp__cal__list-events", "mcp__x__getMessage", "mcp__claude_ai_Google_Calendar__list_calendars", "mcp__send_server__get_mail"] {
+        for tool in ["mcp__gmail__search_threads", "mcp__cal__list-events", "mcp__x__getMessage", "mcp__claude_ai_Google_Calendar__list_calendars", "mcp__send_server__get_mail", "mcp__slack__slack_search_public"] {
             assert!(mcp_reads(tool), "{tool}");
         }
         for tool in [
             "mcp__gmail__send_message", "mcp__gmail__create_draft", "mcp__cal__respond_to_event", "mcp__db__execute_sql", "mcp__db__query", "mcp__x__getAndDelete", "mcp__x__search_and_replace",
-            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do",
+            "mcp__x__mark_read", "mcp__get__x", "mcp__web__fetch", "mcp__x__", "mcp__x__do", "mcp__x__change_status", "mcp__x__purge_list", "mcp__x__mail__delete__list", "mcp__x__and_get", "mcp__x__check_out",
         ] {
             assert!(!mcp_reads(tool), "{tool}");
         }
@@ -237,31 +349,69 @@ mod tests {
 
     #[cfg(unix)]
     #[test]
-    fn writes_only_what_is_its_own() {
+    fn reads_and_writes_only_where_it_may() {
         let dir = tempfile::tempdir().unwrap();
-        let root = dir.path().join("bots");
-        let bot = Bot { id: "a".into(), folder: "a".into(), ..Default::default() };
+        let top = dir.path().canonicalize().unwrap();
+        let (root, work) = (top.join("bots"), top.join("work"));
         let home = root.join("a");
         std::fs::create_dir_all(home.join("memory")).unwrap();
-        std::os::unix::fs::symlink(dir.path(), home.join("memory/out")).unwrap();
+        std::fs::create_dir(&work).unwrap();
+        for file in [work.join("in.md"), top.join("secret"), home.join("MEMORY.md")] {
+            std::fs::write(file, "x").unwrap();
+        }
+        std::os::unix::fs::symlink(&top, home.join("memory/out")).unwrap();
+        let bot = Bot { id: "a".into(), folder: "a".into(), work_dirs: work.to_string_lossy().into(), ..Default::default() };
         let store = Store::open(Path::new(":memory:")).unwrap();
         store.add(&bot).unwrap();
-        let may = |tool: &str, file: &str| decide(&store, &root, &bot, Path::new("/x"), &Use { tool: tool.into(), file: file.into(), ..Default::default() }).is_ok();
+        let codex = Bot { agent: AgentKind::Codex, ..bot.clone() };
+        let decided = |bot: &Bot, wanted: &Use| decide(&store, &root, bot, Path::new("/x"), wanted);
+        let file = |tool: &str, path: &str| decided(&bot, &Use { tool: tool.into(), paths: vec![path.into()], ..Default::default() }) == Decision::Allow;
+        let run = |cwd: &Path, command: String| decided(&codex, &Use { tool: "Bash".into(), command, cwd: cwd.to_string_lossy().into(), ..Default::default() }) == Decision::Allow;
         let at = |file: &str| home.join(file).to_string_lossy().into_owned();
-        assert!(may("Edit", &at("MEMORY.md")) && may("Write", &at("memory/a.md")) && may("Read", "/etc/hosts"));
-        for file in ["skills/a/SKILL.md", ".claude/settings.json", "memory/../../b/SOUL.md", "memory/out/x.md", "memory/a.sh", "AGENTS.md"] {
-            assert!(!may("Write", &at(file)), "{file}");
+        let (top, work) = (top.to_str().unwrap(), work.to_str().unwrap());
+
+        assert!(file("Edit", &at("MEMORY.md")) && file("Write", &at("memory/a.md")));
+        for path in ["SOUL.md", "skills/a/SKILL.md", ".claude/settings.json", "memory/../../b/MEMORY.md", "memory/out/x.md", "memory/a.sh", "AGENTS.md"] {
+            assert!(!file("Write", &at(path)), "{path}");
         }
-        assert!(!may("Write", "/etc/hosts") && !may("Write", "MEMORY.md") && !may("apply_patch", "") && !may("Agent", "") && !may("NotebookEdit", &at("MEMORY.md")));
+        assert!(!file("Write", "/etc/hosts") && !file("Agent", "") && !file("NotebookEdit", &at("MEMORY.md")));
+
+        assert!(file("Read", &at("SOUL.md")) && file("Read", &format!("{work}/in.md")) && file("Glob", "**/*.md") && file("Grep", work));
+        for path in ["/etc/hosts", &format!("{top}/secret"), "../b/MEMORY.md", &at("memory/out/secret"), "~/.ssh/id_rsa", "~root/x", "/etc/*", &format!("{top}/sec*")] {
+            assert!(!file("Read", path), "{path}");
+        }
+        assert!(run(&home, format!("cat {work}/in.md")) && run(Path::new(work), "cat in.md".into()) && run(&home, "rg -n foo/bar".into()) && run(&home, format!("git -C {work} log")));
+        for (cwd, command) in [
+            (home.as_path(), format!("cat {top}/secret")), (Path::new(top), "cat secret".into()), (Path::new(top), "ls".into()), (&home, "cat ../../secret".into()),
+            (&home, format!("grep -e x -f{top}/secret MEMORY.md")), (&home, format!("grep --file={top}/secret MEMORY.md")), (&home, format!("cat {top}/s*")), (&home, "ls ~/.ssh".into()),
+            (&home, format!("git -C {top} log")),
+        ] {
+            assert!(!run(cwd, command.clone()), "{command}");
+        }
+
+        let patch = |text: &str| decided(&codex, &Use { tool: "apply_patch".into(), command: format!("*** Begin Patch\n{text}\n*** End Patch"), ..Default::default() }) == Decision::Allow;
+        assert!(patch("*** Update File: MEMORY.md\n@@\n-x\n+y") && patch(&format!("*** Add File: {}\n+y", at("memory/b.md"))));
+        for text in [
+            "", "*** Add File: SOUL.md\n+y", "*** Add File: AGENTS.override.md\n+y", "*** Update File: MEMORY.md\n*** Move to: SOUL.md", "*** Delete File: MEMORY.md",
+            "*** Add File: memory/a.md\n+y\n*** Add File: .mde/inbox/x.json\n+y", " *** Add File: SOUL.md\n+y",
+        ] {
+            assert!(!patch(text), "{text}");
+        }
+
+        let mcp = |tool: &str, input: &str| decided(&bot, &Use { tool: tool.into(), command: input.into(), ..Default::default() }) == Decision::Allow;
+        assert!(mcp("mcp__x__get_mail", "{}") && !mcp("mcp__x__read_url", "{\"url\":\"https://a\"}"));
+        assert_eq!(decided(&bot, &Use { tool: "Skill".into(), ..Default::default() }), Decision::Leave);
 
         // The user can allow some of the others
-        assert!(!may("WebFetch", "") && !may("mcp__x__fetch", ""));
+        assert!(!mcp("WebFetch", "") && !mcp("mcp__x__fetch", ""));
         for tool in ["WebFetch", "mcp__x__fetch"] {
             allow(&store, "a", tool, true).unwrap();
-            assert!(may(tool, ""));
+            assert!(mcp(tool, ""));
         }
-        assert!(allow(&store, "a", "Bash", true).is_err() && allow(&store, "a", "Write", true).is_err());
+        for tool in ["Bash", "Write", "mcp__x__send_mail", "mcp__x__delete"] {
+            assert!(allow(&store, "a", tool, true).is_err());
+        }
         allow(&store, "a", "WebFetch", false).unwrap();
-        assert!(!may("WebFetch", ""));
+        assert!(!mcp("WebFetch", ""));
     }
 }

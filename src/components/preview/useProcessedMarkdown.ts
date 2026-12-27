@@ -12,6 +12,7 @@ import {
   reinitializeMermaid,
 } from '../../utils/markdownRenderers';
 import { contentHasPlantUml, processPlantUmlBlocks } from '../../utils/plantumlRenderer';
+import { isBotFile, withoutRemote } from '../../utils/botFiles';
 import { processEasterEggBlocks, transformCheckboxes, injectCodeCopyButtons, resolveImagePaths } from './previewHtmlProcessing';
 import { sanitizeUserHtml } from '../../utils/sanitizeHtml';
 import { parseMarkdownToHtml } from '../../utils/parseMarkdown';
@@ -128,12 +129,15 @@ export function useProcessedMarkdown({
         // rendered KaTeX/Mermaid/blob HTML injected below is never sanitized
         // (DOMPurify would otherwise strip MathML, <foreignObject> and blob:).
         processedHtml = sanitizeUserHtml(processedHtml);
+        const ofBot = isBotFile(filePath);
+        if (ofBot) processedHtml = withoutRemote(processedHtml);
 
         // Swap rendered KaTeX HTML back in for its placeholders.
         processedHtml = restoreKatex(processedHtml);
 
         // Process Mermaid diagrams (lazy-loaded, after marked parsing)
-        if (renderingSettings.enableMermaid && contentHasMermaid(processedMarkdown)) {
+        // A diagram can load pictures, too
+        if (!ofBot && renderingSettings.enableMermaid && contentHasMermaid(processedMarkdown)) {
           try {
             reinitializeMermaid(darkMode);
             processedHtml = await processMermaidBlocks(processedHtml, darkMode);

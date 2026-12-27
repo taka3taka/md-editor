@@ -14,7 +14,7 @@ use std::time::{Duration, Instant, SystemTime};
 use serde::{Deserialize, Serialize};
 
 use super::folder::Folder;
-use super::guard::{self, Use};
+use super::guard::{self, Decision, Use};
 use super::memory::{self, Cause};
 use super::runs::working_bots;
 use super::{BOTS, Bot, Bots, Phase, changed, chats, context, lock, orders};
@@ -111,10 +111,16 @@ fn hook(home: &Path, name: &str, input: &str) -> Option<String> {
 fn guard(home: &Path, agent: &str, input: &str) -> Option<String> {
     let input: serde_json::Value = serde_json::from_str(input).unwrap_or_default();
     let text = |value: &serde_json::Value| value.as_str().unwrap_or_default().to_string();
-    let wanted = Use { tool: text(&input["tool_name"]), command: text(&input["tool_input"]["command"]), file: text(&input["tool_input"]["file_path"]) };
-    let answer = ask(home, &Question::Use(wanted));
-    let refused = answer.map_or_else(|| Some("MD-E が応答しないため、使えません。".to_string()), |answer| answer.refused);
-    let decision = match refused {
+    let given = &input["tool_input"];
+    let tool = text(&input["tool_name"]);
+    let command = if tool.starts_with("mcp__") { given.to_string() } else { text(&given["command"]) };
+    // The pattern of Glob is a path as well, that of Grep is not
+    let named = ["file_path", "path", "notebook_path", if tool == "Glob" { "pattern" } else { "" }];
+    let paths = named.iter().filter_map(|name| given[name].as_str()).map(str::to_string).collect();
+    let answer = ask(home, &Question::Use(Use { tool, command, paths, cwd: text(&input["cwd"]) }));
+    let answer = answer.unwrap_or(Answer { text: None, refused: Some("MD-E が応答しないため、使えません。".into()) });
+    let decision = match answer.refused {
+        None if answer.text.is_none() => return None,
         Some(reason) => serde_json::json!({ "hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": reason }),
         // Codex decides by itself about what is not refused
         None if agent == "codex" => return None,
@@ -176,11 +182,14 @@ fn answer(bots: &Bots, bot: &Bot, home: &Path, question: &Question) -> rusqlite:
             done
         }
         Question::Use(wanted) => {
-            let allowed = guard::decide(&bots.store, &bots.root, bot, &super::home::command_path(), wanted);
-            if allowed.is_err() {
-                guard::note_denied(&bots.store, &bot.id, wanted)?;
+            match guard::decide(&bots.store, &bots.root, bot, &super::home::command_path(), wanted) {
+                Decision::Allow => Ok(String::new()),
+                Decision::Leave => return Ok(Answer::default()),
+                Decision::Refuse(reason) => {
+                    guard::note_denied(&bots.store, &bot.id, wanted)?;
+                    Err(reason)
+                }
             }
-            allowed.map(|()| String::new())
         }
     };
     Ok(match result {
@@ -197,7 +206,8 @@ fn hooked(bots: &Bots, bot: &Bot, home: &Path, hook: Hook, session: &str) -> rus
     let text = match hook {
         Hook::Start => {
             bots.store.set_chat(id, session)?;
-            super::phase(id, Phase::Ready);
+            // Also when it was cut short in the middle of an answer
+            super::began(id);
             Some(context::start(&bots.store, bot, home, session)?)
         }
         Hook::Memory => Some(context::start_memory(&bots.store, bot, home, session)?),

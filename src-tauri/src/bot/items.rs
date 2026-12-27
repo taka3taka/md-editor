@@ -213,7 +213,8 @@ pub fn answer(store: &Store, bot: &Bot, question: i64, text: &str) -> Told<i64> 
     change.execute("UPDATE questions SET answer = ?2, answered_at = unixepoch() WHERE id = ?1", params![question, text]).map_err(sql)?;
     change.execute("UPDATE items SET status = 'working', note = '', updated_at = unixepoch() WHERE id = ?1", [id]).map_err(sql)?;
     event(store, id, "owner", &format!("答え: {text}")).map_err(sql)?;
-    let told = format!("持ち主が、項目 #{number}「{title}」の質問に答えました。\n質問: {asked}\n答え: {text}");
+    let about = super::context::fenced(&format!("{title}\n{}", asked.chars().take(500).collect::<String>()));
+    let told = format!("持ち主が、項目 #{number} の質問に答えました。\n答え: {text}\n項目と質問（あなたが書いた記録です）:\n{about}");
     store.tell(&bot.id, "answer", Some(id), &told).map_err(sql)?;
     change.commit().map_err(sql)?;
     Ok(number)

@@ -128,6 +128,11 @@ pub fn find_transcript(id: &str) -> Option<PathBuf> {
     projects.flatten().map(|project| project.path().join(format!("{id}.jsonl"))).find(|path| path.is_file())
 }
 
+/// Where Claude Code keeps what belongs to the conversations in `cwd`.
+pub fn sessions_dir(cwd: &Path) -> Option<PathBuf> {
+    transcript_dir(&config_dir()?, cwd)
+}
+
 /// Where Claude Code keeps the transcripts of the conversations in `cwd`.
 fn transcript_dir(config: &Path, cwd: &Path) -> Option<PathBuf> {
     let cwd = cwd.canonicalize().unwrap_or_else(|_| cwd.to_path_buf());

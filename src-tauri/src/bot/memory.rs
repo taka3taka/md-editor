@@ -157,6 +157,13 @@ pub fn finish(store: &Store, bot: &Bot, home: &Path, work: &str, cause: Cause) -
     record(store, bot, cause, added, facts(missing(&now, &base)), lost)
 }
 
+/// The same for runs that were cut off together with the app.
+pub fn finish_runs(store: &Store, bot: &Bot, home: &Path) -> Result<()> {
+    let mut query = store.db().prepare("SELECT work FROM memory_bases WHERE bot_id = ?1 AND work LIKE 'run-%'")?;
+    let works: Vec<String> = query.query_map([&bot.id], |row| row.get(0))?.collect::<Result<_>>()?;
+    works.into_iter().try_for_each(|work| finish(store, bot, home, &work, Cause::Run))
+}
+
 fn for_bases(store: &Store, bot: &Bot, change: impl Fn(&str) -> String) -> Result<()> {
     let mut query = store.db().prepare("SELECT work, content FROM memory_bases WHERE bot_id = ?1")?;
     let bases: Vec<(String, String)> = query.query_map([&bot.id], |row| Ok((row.get(0)?, row.get(1)?)))?.collect::<Result<_>>()?;
@@ -340,6 +347,15 @@ mod tests {
         finish(&store, &bot, dir.path(), "chat", Cause::Bot).unwrap();
         let text = std::fs::read_to_string(&file).unwrap();
         assert!(text.contains("- run\n") && text.contains("- chat\n"), "{text}");
+    }
+
+    #[test]
+    fn a_run_that_was_cut_off_loses_nothing() {
+        let (dir, store, bot) = setup(START);
+        begin(&store, &bot, dir.path(), "run-1").unwrap();
+        std::fs::write(dir.path().join(FILE), "# 記憶\n").unwrap();
+        finish_runs(&store, &bot, dir.path()).unwrap();
+        assert_eq!(history(&store, "a", 9).unwrap()[0].restored.len(), 2);
     }
 
     #[test]

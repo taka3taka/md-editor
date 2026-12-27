@@ -95,9 +95,7 @@ const RunRow: React.FC<{ bot: Bot; run: BotRun; allowed: string[] }> = ({ bot, r
           {run.denied.map(([tool, detail, canAllow]) => (
             <Box key={`${tool} ${detail}`} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.75rem' }}>
               <Box component="code" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{tool} {detail}</Box>
-              {canAllow && (allowed.includes(tool)
-                ? <Button size="small" disabled={waiting} onClick={() => void act(() => allowTool(bot.id, tool, false))}>{t('bots.disallow')}</Button>
-                : <Button size="small" disabled={waiting} onClick={() => void act(() => allowTool(bot.id, tool, true))}>{t('bots.allow')}</Button>)}
+              {canAllow && !allowed.includes(tool) && <Button size="small" disabled={waiting} onClick={() => void act(() => allowTool(bot.id, tool, true))}>{t('bots.allow')}</Button>}
             </Box>
           ))}
           {active && <Button size="small" color="error" disabled={waiting} onClick={() => void act(() => stopRun(bot.id, run.id))}>{t('bots.stop')}</Button>}
@@ -137,6 +135,12 @@ const BotSchedules: React.FC<{ bot: Bot; schedules: BotSchedule[]; runs: BotRun[
           </Box>
         ))}
         {schedules.length === 0 && <Nothing>{t('bots.noSchedules')}</Nothing>}
+        {allowed.map((tool) => (
+          <Box key={tool} sx={{ display: 'flex', alignItems: 'center', gap: 1, fontSize: '0.75rem', color: 'text.secondary' }}>
+            <Box component="span" sx={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>{t('bots.allowed', { tool })}</Box>
+            <Button size="small" disabled={waiting} onClick={() => void act(() => allowTool(bot.id, tool, false))}>{t('bots.disallow')}</Button>
+          </Box>
+        ))}
         {problem}
       </Section>
       {runs.length > 0 && (

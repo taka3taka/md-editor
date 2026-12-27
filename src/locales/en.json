@@ -1006,7 +1006,7 @@
     "when_weekly": "Every {{weekday}} at {{time}}",
     "when_cron": "cron: {{cron}}",
     "cronHelp": "minute hour day month weekday",
-    "scheduleNote": "A schedule can only read. It can read mail and calendars, but not send or change anything. It runs while MD-E is open, and counts against the plan of the AI.",
+    "scheduleNote": "A schedule can only read. It can read mail, calendars and the work folders, but not send or change anything. It runs while MD-E is open, and counts against the plan of the AI.",
     "next": "next {{time}}",
     "proposed": "Proposed by the bot. Turn it on to use it",
     "stoppedFailing": "Turned off after failing repeatedly",
@@ -1055,6 +1055,8 @@
     "tooLarge": "MEMORY.md is too large.",
     "noGuard": "It did not run, because the guard that only lets it read could not be checked.",
     "hookTrust": "It did not run, because Codex does not trust the hooks. Open the conversation of the bot, and choose \"Trust all and continue\" when it says \"Hooks need review\".",
-    "timeout": "It was stopped after 30 minutes."
+    "timeout": "It was stopped after 30 minutes.",
+    "allowed": "Allowed: {{tool}}",
+    "switching": "It did not run, because the conversation with the AI it had before was still open."
   }
 }

@@ -6,6 +6,22 @@ const IN_BOT = /\/\.md-e\/bots\/[^/]+\//;
 export const isBotFile = (path?: string): boolean => Boolean(path && IN_BOT.test(path));
 const isMemory = (path?: string) => isBotFile(path) && path!.endsWith('/MEMORY.md');
 
+/**
+ * Takes away what would load something from the internet when it is shown. Words from a mail could
+ * make a bot write an address that tells its server what the bot has read.
+ */
+export const withoutRemote = (html: string): string => {
+  const { body } = new DOMParser().parseFromString(html, 'text/html');
+  for (const element of body.querySelectorAll('*')) {
+    for (const { name, value } of [...element.attributes]) {
+      const link = name === 'href' && element.tagName === 'A';
+      const loads = name === 'style' ? /url|image|\\/i.test(value) : /^[^a-z/\\]*(https?:|[/\\]{2})/i.test(value) || (name === 'srcset' && value);
+      if (!link && loads) element.removeAttribute(name);
+    }
+  }
+  return body.innerHTML;
+};
+
 /** The memory as the file had it when a tab last took it over, by tab. */
 const known = new Map<string, string>();
 export const knowBotFile = (tab: Tab) => {
@@ -53,6 +69,9 @@ export const contentAfterBot = async (tab: Tab): Promise<AfterBot | undefined> =
   const hash = await desktopApi.getFileHash(tab.filePath!);
   const { content: file, error } = await desktopApi.readFileByPath(tab.filePath!);
   if (error) return undefined;
-  const content = tab.isModified ? mergeMemory(known.get(tab.id) ?? file, tab.content, file) : file;
+  const base = known.get(tab.id);
+  // Edited before the app was closed, so nobody knows what the bot added since
+  if (tab.isModified && base === undefined) return undefined;
+  const content = tab.isModified ? mergeMemory(base!, tab.content, file) : file;
   return { content, hash, take: () => { if (isMemory(tab.filePath)) known.set(tab.id, file); } };
 };

@@ -6,6 +6,7 @@ import { createCodeRenderer, contentHasMermaid, processMermaidBlocks } from '../
 import { contentHasPlantUml, processPlantUmlBlocks } from '../../utils/plantumlRenderer';
 import { buildExportHTML } from '../../utils/exportStyles';
 import { sanitizeUserHtml } from '../../utils/sanitizeHtml';
+import { isBotFile, withoutRemote } from '../../utils/botFiles';
 import { parseMarkdownToHtml } from '../../utils/parseMarkdown';
 import { contentHasEmojiShortcode, loadEmojiShortcodeMap, type EmojiShortcodeMap } from '../../utils/emojiShortcodes';
 import { deriveExportFileName } from '../../utils/pathUtils';
@@ -82,13 +83,15 @@ export function useHtmlExport({
     // Sanitize the user HTML before splicing in trusted KaTeX/Mermaid output
     // (see sanitizeUserHtml / the preview path for why ordering matters).
     html = sanitizeUserHtml(html);
+    const ofBot = isBotFile(filePath);
+    if (ofBot) html = withoutRemote(html);
 
     // processedContent holds KaTeX placeholders; restore the rendered HTML
     // after marked (same as the preview path).
     html = katexRestoreRef.current(html);
 
     // Process Mermaid diagrams for export (renders as inline SVG)
-    if (renderingSettings.enableMermaid && contentHasMermaid(processedContent)) {
+    if (!ofBot && renderingSettings.enableMermaid && contentHasMermaid(processedContent)) {
       html = await processMermaidBlocks(html, mermaidDark);
     }
 
