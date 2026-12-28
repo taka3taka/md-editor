@@ -16,7 +16,7 @@ use crate::code::{Code, Secret};
 use crate::input::{Input, Outcome, Typist};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
-use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
+use crate::proto::{FromMac, FromPhone, MAX_PICTURE, MacMessage, Terminal, read_picture_part};
 use crate::relay::{self, Alert, FromRelay, ID_BYTES, Refusal, ToRelay};
 use crate::tap::{Next, Terminals, Watch};
 
@@ -133,6 +133,8 @@ pub trait Editor: Send + Sync {
     fn foreground(&self, id: u32) -> &'static str;
     /// Must not wait for the program in the terminal; fails when it does not read.
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
+    /// Keeps a picture from a phone for a while, and returns where. Fails when it is none.
+    fn keep_picture(&self, picture: &[u8]) -> Result<String, Error>;
     /// An agent has asked something since the last time.
     fn asked(&self, id: u32) -> bool;
     /// Gives a terminal the size of a phone, or its own again.
@@ -548,6 +550,8 @@ struct Peer {
     list: Option<(Vec<Terminal>, bool)>,
     /// The input it waits for.
     typing: Option<u64>,
+    /// What has arrived of the picture for the input with this number.
+    picture: (u64, Vec<u8>),
     /// Content of terminals, in bytes.
     sent: u64,
     received: u64,
@@ -561,6 +565,7 @@ struct Request {
     terminal: u32,
     until: u64,
     input: Input,
+    picture: Vec<u8>,
 }
 
 struct Session<'a> {
@@ -622,7 +627,7 @@ impl Session<'_> {
                 };
                 let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
                 let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
-                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), tokens: 0, relay: key, turn, watch: None, fit: None, list: None, typing: None, sent: 0, received: 0 });
+                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), tokens: 0, relay: key, turn, watch: None, fit: None, list: None, typing: None, picture: Default::default(), sent: 0, received: 0 });
             }
             FromRelay::Close { id } => self.forget(id),
             _ => return Err("Unexpected message of the relay".into()),
@@ -718,7 +723,22 @@ impl Session<'_> {
             Stage::Asking(..) => return Err("Unexpected message".into()),
             Stage::Live(mut sealed) => {
                 peer.heard = Instant::now();
-                match serde_json::from_slice(&sealed.open(message)?)? {
+                let message = sealed.open(message)?;
+                if let Some((n, data)) = read_picture_part(&message) {
+                    if !self.host.may_type(peer.relay.as_ref()) {
+                        // Answered when the input itself arrives
+                        return Ok(Peer { stage: Stage::Live(sealed), ..peer });
+                    }
+                    if peer.picture.0 != n {
+                        peer.picture = (n, Vec::new());
+                    }
+                    if peer.picture.1.len() + data.len() > MAX_PICTURE {
+                        return Err("The picture is too large".into());
+                    }
+                    peer.picture.1.extend(data);
+                    return Ok(Peer { stage: Stage::Live(sealed), ..peer });
+                }
+                match serde_json::from_slice(&message)? {
                     FromPhone::Watch { id: terminal } => {
                         peer.fit = None;
                         peer.watch = self.host.terminals.watch(terminal);
@@ -748,7 +768,9 @@ impl Session<'_> {
                     }
                     FromPhone::Notify { token } => self.host.set_push(peer.relay.as_ref(), token, &mut peer.tokens)?,
                     FromPhone::Type { run, sender, n, id: terminal, until, input } => {
-                        let request = Request { run, sender, n, terminal, until, input };
+                        let (of, picture) = std::mem::take(&mut peer.picture);
+                        let picture = if of == n { picture } else { Vec::new() };
+                        let request = Request { run, sender, n, terminal, until, input, picture };
                         self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
                         peer.typing = Some(n);
                     }
@@ -770,7 +792,7 @@ impl Session<'_> {
     /// Begins with the input, unless it was already begun over an earlier connection.
     fn start_typing(&self, relay: Option<&String>, watch: Option<&Watch>, sent: u64, request: Request) -> Result<(), Error> {
         let relay = relay.ok_or("Not added")?.clone();
-        let Request { run, sender, n, terminal, until, mut input } = request;
+        let Request { run, sender, n, terminal, until, mut input, picture } = request;
         let until = SystemTime::UNIX_EPOCH + Duration::from_millis(until);
         let mut typed = lock(&self.host.typed);
         if let Some(last) = typed.get(&relay).filter(|last| last.sender == sender) {
@@ -810,7 +832,12 @@ impl Session<'_> {
             let outcome = {
                 let _typing = lock(&typing);
                 editor.typed(terminal);
-                Typist { terminals: &terminals, write: &|id, bytes| editor.write(id, bytes), may: &may, answers }.perform(terminal, &input, until)
+                let typist = Typist { terminals: &terminals, write: &|id, bytes| editor.write(id, bytes), may: &may, answers };
+                match input {
+                    Input::Picture { size, .. } if size != picture.len() => Outcome::Unsuitable,
+                    Input::Picture { .. } => editor.keep_picture(&picture).map_or(Outcome::Unsuitable, |path| typist.place(terminal, &path, until)),
+                    _ => typist.perform(terminal, &input, until),
+                }
             };
             if let Some(typed) = lock(&results).get_mut(&relay).filter(|typed| typed.sender == sender && typed.n == n) {
                 typed.outcome = Some(outcome);
@@ -832,7 +859,7 @@ impl Session<'_> {
             && peer.list != list
         {
             let terminals = list.as_ref().map(|list| list.0.clone()).unwrap_or_default();
-            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true })?;
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true, pictures: true })?;
             peer.list = list;
         }
         self.peers.insert(id, peer);

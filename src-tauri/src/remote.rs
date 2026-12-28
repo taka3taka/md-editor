@@ -206,6 +206,31 @@ fn computer_name() -> String {
     if name.is_empty() { "Mac".into() } else { name }
 }
 
+/// How long a picture of a phone stays, so that a conversation can come back to it.
+const PICTURE_AGE: Duration = Duration::from_secs(7 * 24 * 60 * 60);
+
+/// Not where the name could have a space: an agent has to recognize it as one file.
+fn keep_picture(folder: &Path, picture: &[u8]) -> Result<String, remote_link::Error> {
+    use std::os::unix::fs::DirBuilderExt;
+    let ending = match picture {
+        [0xff, 0xd8, 0xff, ..] => ".jpg",
+        [0x89, b'P', b'N', b'G', ..] => ".png",
+        _ => return Err("Not a picture".into()),
+    };
+    std::fs::DirBuilder::new().recursive(true).mode(0o700).create(folder)?;
+    for old in std::fs::read_dir(folder)?.flatten() {
+        let is_old = old.metadata().is_ok_and(|file| file.is_file() && file.modified().is_ok_and(|at| at.elapsed().is_ok_and(|age| age > PICTURE_AGE)));
+        if is_old {
+            let _ = std::fs::remove_file(old.path());
+        }
+    }
+    // For this user only
+    let mut file = tempfile::Builder::new().prefix("picture-").suffix(ending).tempfile_in(folder)?;
+    std::io::Write::write_all(&mut file, picture)?;
+    let (_, file) = file.keep()?;
+    Ok(file.to_str().ok_or("The name is not text")?.into())
+}
+
 struct ThisEditor(AppHandle);
 
 impl Editor for ThisEditor {
@@ -215,6 +240,10 @@ impl Editor for ThisEditor {
 
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), remote_link::Error> {
         Ok(terminal::write_if_read(id, bytes)?)
+    }
+
+    fn keep_picture(&self, picture: &[u8]) -> Result<String, remote_link::Error> {
+        keep_picture(&self.0.path().app_cache_dir()?.join("phone-pictures"), picture)
     }
 
     fn asked(&self, id: u32) -> bool {
@@ -399,7 +428,23 @@ pub async fn remote_allow_typing(key: String, allow: bool) -> Result<(), String>
 
 #[cfg(test)]
 mod tests {
-    use super::{Device, Forbidden, Settings};
+    use super::{Device, Forbidden, PICTURE_AGE, Settings, keep_picture};
+
+    #[test]
+    fn keeps_a_picture_for_a_while() {
+        let folder = tempfile::tempdir().unwrap();
+        let folder = folder.path().join("phone-pictures");
+        assert!(keep_picture(&folder, b"#!/bin/sh").is_err());
+        let first = keep_picture(&folder, b"\xff\xd8\xff\xe0").unwrap();
+        assert!(first.ends_with(".jpg"));
+        assert_eq!(std::fs::read(&first).unwrap(), b"\xff\xd8\xff\xe0");
+        let second = keep_picture(&folder, b"\x89PNG\r\n").unwrap();
+        assert!(second.ends_with(".png") && std::fs::exists(&first).unwrap());
+        let old = std::time::SystemTime::now() - PICTURE_AGE * 2;
+        std::fs::File::open(&first).unwrap().set_modified(old).unwrap();
+        keep_picture(&folder, b"\xff\xd8\xff").unwrap();
+        assert!(!std::fs::exists(&first).unwrap() && std::fs::exists(&second).unwrap());
+    }
 
     fn phone(key: &str, may_type: bool) -> Device {
         Device { name: String::new(), noise: key.into(), relay: String::new(), added: 0, may_type, push: None }

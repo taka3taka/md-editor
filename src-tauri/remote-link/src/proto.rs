@@ -100,6 +100,9 @@ pub enum FromMac {
         /// It understands `Key::Backspace`.
         #[serde(default)]
         erases: bool,
+        /// It takes `Input::Picture`.
+        #[serde(default)]
+        pictures: bool,
     },
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
@@ -110,6 +113,23 @@ pub enum FromMac {
         #[serde(default)]
         now: u64,
     },
+}
+
+/// No picture is larger.
+pub const MAX_PICTURE: usize = 4 * 1024 * 1024;
+/// So much of a picture is sent at once.
+pub const PICTURE_PART: usize = 32 * 1024;
+/// Begins a part of a picture. Everything else a phone says is JSON, which cannot begin with it.
+const PICTURE: u8 = 1;
+
+/// A part of the picture for the input with the number `n`.
+pub fn picture_part(n: u64, data: &[u8]) -> Vec<u8> {
+    [&[PICTURE][..], &n.to_be_bytes(), data].concat()
+}
+
+pub fn read_picture_part(message: &[u8]) -> Option<(u64, &[u8])> {
+    let (n, data) = message.strip_prefix(&[PICTURE])?.split_first_chunk()?;
+    Some((u64::from_be_bytes(*n), data))
 }
 
 const JSON: u8 = 0;
@@ -165,7 +185,14 @@ mod tests {
     #[test]
     fn does_not_expect_an_editor_of_before_to_scroll_or_erase() {
         let old = br#"{"type":"list","run":"a","terminals":[],"may_type":true}"#;
-        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, may_type: true, .. }));
+        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, pictures: false, may_type: true, .. }));
+    }
+
+    #[test]
+    fn tells_parts_of_a_picture_from_other_messages() {
+        assert_eq!(read_picture_part(&picture_part(7, b"{}")), Some((7, &b"{}"[..])));
+        assert_eq!(read_picture_part(&serde_json::to_vec(&FromPhone::Hello).unwrap()), None);
+        assert_eq!(read_picture_part(&[1, 0]), None);
     }
 
     #[test]
@@ -177,7 +204,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {

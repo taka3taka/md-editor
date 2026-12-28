@@ -11,6 +11,8 @@ pub const MAX_TEXT: usize = 8 * 1024;
 const MAX_LINE: usize = 1000;
 /// How long a program may take to show the text.
 const SHOWN: Duration = Duration::from_secs(2);
+/// The same for a picture, which it reads first.
+const PICTURE_SHOWN: Duration = Duration::from_secs(5);
 const LOOK: Duration = Duration::from_millis(40);
 /// Between the text and Enter, so that a program does not take them for one paste.
 const SETTLE: Duration = Duration::from_millis(120);
@@ -115,6 +117,30 @@ impl Typist<'_> {
         self.try_perform(id, input, until).err().unwrap_or(Outcome::Done)
     }
 
+    /// Puts the file of a picture into the input field, as if it was dropped there. No Enter.
+    pub fn place(&self, id: u32, path: &str, until: SystemTime) -> Outcome {
+        self.try_place(id, path, until).err().unwrap_or(Outcome::Done)
+    }
+
+    fn try_place(&self, id: u32, path: &str, until: SystemTime) -> Result<(), Outcome> {
+        let before = self.look(id)?;
+        // Each character could be a key for a program without a paste mode
+        if !before.bracketed_paste || path.chars().any(char::is_control) {
+            return Err(Outcome::Unsuitable);
+        }
+        // An agent shows `[Image #1]`, a shell the path
+        let times = |look: &Look| squeeze(&look.text).matches("[Image#").count() + times_shown(&look.text, path, true);
+        self.write(id, format!("\x1b[200~{path}\x1b[201~").as_bytes(), until)?;
+        let shown_until = SystemTime::now() + PICTURE_SHOWN;
+        while times(&self.look(id)?) <= times(&before) {
+            if SystemTime::now() > shown_until {
+                return Err(Outcome::NotShown);
+            }
+            std::thread::sleep(LOOK);
+        }
+        Ok(())
+    }
+
     fn try_perform(&self, id: u32, input: &Input, until: SystemTime) -> Result<(), Outcome> {
         if SystemTime::now() > until {
             return Err(Outcome::Late);
@@ -133,6 +159,8 @@ impl Typist<'_> {
                 return self.write(id, &bytes, until);
             }
             Input::Text { text, .. } => clean(text),
+            // Has to be kept in a file first, see `place`
+            Input::Picture { .. } => return Err(Outcome::Unsuitable),
         };
         if text.trim().is_empty() || text.len() > if before.bracketed_paste { MAX_TEXT } else { MAX_LINE } || (text.contains('\n') && !before.bracketed_paste) {
             return Err(Outcome::Unsuitable);

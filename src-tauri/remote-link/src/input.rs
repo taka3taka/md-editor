@@ -37,6 +37,9 @@ pub enum Input {
         seen: Option<u64>,
     },
     Key { key: Key, seen: Option<u64> },
+    /// The picture of `size` bytes that was sent before this, put into the input field
+    /// without Enter. Only for a Mac that takes `pictures`.
+    Picture { size: usize, seen: Option<u64> },
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
@@ -76,7 +79,7 @@ impl Key {
 impl Input {
     pub fn seen_mut(&mut self) -> &mut Option<u64> {
         match self {
-            Self::Text { seen, .. } | Self::Key { seen, .. } => seen,
+            Self::Text { seen, .. } | Self::Key { seen, .. } | Self::Picture { seen, .. } => seen,
         }
     }
 }

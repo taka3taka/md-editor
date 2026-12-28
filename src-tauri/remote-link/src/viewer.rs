@@ -12,7 +12,7 @@ use crate::code::Code;
 use crate::input::{Input, Key, Outcome};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, Role, Sealed};
-use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
+use crate::proto::{FromMac, FromPhone, MAX_PICTURE, MacMessage, PICTURE_PART, Terminal, picture_part};
 use crate::relay::{self, Enter, FromRelay, Refusal, Socket};
 use crate::Error;
 
@@ -28,6 +28,11 @@ const WAIT: Duration = Duration::from_millis(300);
 const MAX_WAIT: Duration = Duration::from_secs(5);
 /// Input is not done later than this: the user has moved on.
 const STALE: Duration = Duration::from_secs(15);
+/// The same for a picture, which takes a while to send.
+const PICTURE_STALE: Duration = Duration::from_secs(60);
+/// Parts of a picture that may be on their way. With more, a slow network would hold up
+/// the answers for so long that the connection is taken for lost.
+const PARTS: usize = 2;
 
 /// The Mac this phone was added to.
 #[derive(Clone, PartialEq, Debug, Serialize, Deserialize)]
@@ -51,6 +56,8 @@ pub enum Command {
     Notify(Option<String>),
     /// Type into the terminal that is being watched.
     Type(u32, Input, oneshot::Sender<Outcome>),
+    /// Put a picture into the input field of the terminal that is being watched.
+    Picture(u32, Vec<u8>, oneshot::Sender<Outcome>),
     /// The app was put away. What was typed is not done later.
     Away,
     /// The app is on screen again.
@@ -61,7 +68,7 @@ impl Job {
     /// The time in which it may still be done.
     fn left(&self) -> Option<Duration> {
         match self.since.elapsed() {
-            Ok(age) => STALE.checked_sub(age).filter(|left| !left.is_zero()),
+            Ok(age) => (if self.picture.is_empty() { STALE } else { PICTURE_STALE }).checked_sub(age).filter(|left| !left.is_zero()),
             // The clock was set back
             Err(_) => None,
         }
@@ -86,6 +93,8 @@ struct Job {
     n: u64,
     id: u32,
     input: Input,
+    /// Sent before `input`.
+    picture: Vec<u8>,
     done: oneshot::Sender<Outcome>,
     /// By a clock that goes on while the phone sleeps.
     since: SystemTime,
@@ -100,17 +109,31 @@ struct Typing {
     jobs: VecDeque<Job>,
     /// The first one was sent over this connection.
     on_its_way: bool,
+    /// So much of the picture with this number was sent over this connection.
+    uploaded: (u64, usize),
 }
 
 impl Typing {
     fn new() -> Self {
         // Without random numbers there is no connection either
-        Self { sender: keys::random::<8>().map(hex::encode).unwrap_or_default(), n: 0, jobs: VecDeque::new(), on_its_way: false }
+        Self { sender: keys::random::<8>().map(hex::encode).unwrap_or_default(), n: 0, jobs: VecDeque::new(), on_its_way: false, uploaded: (0, 0) }
     }
 
     fn add(&mut self, id: u32, input: Input, done: oneshot::Sender<Outcome>) {
+        self.push(id, input, Vec::new(), done);
+    }
+
+    fn add_picture(&mut self, id: u32, picture: Vec<u8>, done: oneshot::Sender<Outcome>) {
+        if picture.is_empty() || picture.len() > MAX_PICTURE {
+            let _ = done.send(Outcome::Unsuitable);
+            return;
+        }
+        self.push(id, Input::Picture { size: picture.len(), seen: None }, picture, done);
+    }
+
+    fn push(&mut self, id: u32, input: Input, picture: Vec<u8>, done: oneshot::Sender<Outcome>) {
         self.n += 1;
-        self.jobs.push_back(Job { n: self.n, id, input, done, since: SystemTime::now(), sent: false });
+        self.jobs.push_back(Job { n: self.n, id, input, picture, done, since: SystemTime::now(), sent: false });
     }
 
     fn lost(job: Job) {
@@ -137,11 +160,29 @@ impl Typing {
     }
 
     /// An editor of before would end the connection.
-    fn refuse_erasing(&mut self) {
-        while let Some(job) = self.jobs.pop_front_if(|job| matches!(job.input, Input::Key { key: Key::Backspace, .. })) {
+    fn refuse_unknown(&mut self, erases: bool, pictures: bool) {
+        let is_unknown = |job: &mut Job| match job.input {
+            Input::Key { key: Key::Backspace, .. } => !erases,
+            Input::Picture { .. } => !pictures,
+            _ => false,
+        };
+        while let Some(job) = self.jobs.pop_front_if(is_unknown) {
             let _ = job.done.send(Outcome::TooOld);
             self.on_its_way = false;
         }
+    }
+
+    /// The next part of the picture that is to be sent before its input.
+    fn next_part(&mut self) -> Option<Vec<u8>> {
+        self.give_up_old();
+        let job = self.jobs.front()?;
+        if self.uploaded.0 != job.n {
+            self.uploaded = (job.n, 0);
+        }
+        let rest = &job.picture[self.uploaded.1..];
+        let part = &rest[..rest.len().min(PICTURE_PART)];
+        self.uploaded.1 += part.len();
+        (!part.is_empty()).then(|| picture_part(job.n, part))
     }
 
     /// The next one to be sent.
@@ -151,6 +192,9 @@ impl Typing {
             return None;
         }
         let job = self.jobs.front_mut()?;
+        if !job.picture.is_empty() && self.uploaded != (job.n, job.picture.len()) {
+            return None;
+        }
         let until = clock.after(job.left()?)?;
         if job.sent {
             // Counted over another connection
@@ -257,7 +301,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
             Some(Refusal::Denied) => State::Denied,
             None => State::Lost,
         }));
-        typing.on_its_way = false;
+        (typing.on_its_way, typing.uploaded) = (false, (0, 0));
         wait = if was_live { WAIT } else { (wait * 2).min(MAX_WAIT) };
         let until = Instant::now() + wait;
         loop {
@@ -271,6 +315,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
                 Ok(Some(Command::Scroll(..))) => {}
                 Ok(Some(Command::Notify(token))) => notify = Some(token),
                 Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
+                Ok(Some(Command::Picture(id, picture, done))) => typing.add_picture(id, picture, done),
                 Ok(Some(Command::Away)) => typing.give_up_all(),
                 Ok(Some(Command::Wake)) => break,
             }
@@ -306,12 +351,22 @@ async fn session(
     let mut deadline = Instant::now() + HANDSHAKE;
     let mut received = 0;
     let mut live = false;
-    let (mut scrolls, mut erases) = (false, false);
+    let (mut scrolls, mut erases, mut pictures) = (false, false, false);
+    // When the parts of a picture were sent that the Mac has not answered yet
+    let mut parts = VecDeque::new();
     let mut clock = None;
     let mut screen = Vec::new();
     loop {
         typing.give_up_old();
-        if live && !erases { typing.refuse_erasing() }
+        if live {
+            typing.refuse_unknown(erases, pictures);
+            while parts.len() < PARTS && let Some(part) = typing.next_part() {
+                socket.send(Message::binary(sealed.seal(&part)?)).await?;
+                let at = start.elapsed().as_micros() as u64;
+                say(&mut socket, &mut sealed, &FromPhone::Ping { at, received }).await?;
+                parts.push_back(at);
+            }
+        }
         if live && let Some(message) = clock.and_then(|clock| typing.next(editor, clock)) {
             say(&mut socket, &mut sealed, &message).await?;
         }
@@ -345,6 +400,7 @@ async fn session(
                     if live { say(&mut socket, &mut sealed, &FromPhone::Notify { token }).await? }
                 }
                 Some(Command::Type(id, input, done)) => typing.add(id, input, done),
+                Some(Command::Picture(id, picture, done)) => typing.add_picture(id, picture, done),
                 Some(Command::Away) => {
                     typing.give_up_all();
                     if live && fit.is_some() { say(&mut socket, &mut sealed, &FromPhone::Unfit).await? }
@@ -359,8 +415,8 @@ async fn session(
                 let message = sealed.open(&message?)?;
                 deadline = Instant::now() + DEAD;
                 match MacMessage::decode(&message)? {
-                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase }) => {
-                        (scrolls, erases) = (can_scroll, can_erase);
+                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase, pictures: can_see }) => {
+                        (scrolls, erases, pictures) = (can_scroll, can_erase, can_see);
                         // The numbers of an editor that was started again mean other terminals
                         if *editor != run {
                             if !editor.is_empty() && let Some(id) = watching.take() { on(Event::Gone(id)) }
@@ -386,6 +442,7 @@ async fn session(
                         on(Event::Gone(id));
                     }
                     MacMessage::Control(FromMac::Pong { at, now }) => {
+                        parts.pop_front_if(|part| *part == at);
                         clock = Some(Clock { mac: now, here: SystemTime::now() });
                         on(Event::Round(start.elapsed().saturating_sub(Duration::from_micros(at))));
                     }
@@ -421,9 +478,29 @@ mod tests {
             answer
         };
         let (mut erase, _up) = (add(Key::Backspace), add(Key::Up));
-        typing.refuse_erasing();
+        typing.refuse_unknown(false, false);
         assert_eq!(erase.try_recv(), Ok(Outcome::TooOld));
         let next = typing.next("", Clock { mac: 0, here: SystemTime::now() });
         assert!(matches!(next, Some(FromPhone::Type { input: Input::Key { key: Key::Up, .. }, .. })));
+    }
+
+    #[test]
+    fn sends_a_picture_in_parts_before_its_input_and_again_over_another_connection() {
+        let mut typing = Typing::new();
+        let (done, _answer) = oneshot::channel();
+        let picture: Vec<u8> = (0..PICTURE_PART + 10).map(|n| n as u8).collect();
+        typing.add_picture(1, picture.clone(), done);
+        let clock = Clock { mac: 0, here: SystemTime::now() };
+        for _ in 0..2 {
+            assert_eq!(typing.next_part(), Some(picture_part(1, &picture[..PICTURE_PART])));
+            assert!(typing.next("", clock).is_none());
+            assert_eq!(typing.next_part(), Some(picture_part(1, &picture[PICTURE_PART..])));
+            assert_eq!(typing.next_part(), None);
+            assert!(matches!(typing.next("", clock), Some(FromPhone::Type { n: 1, input: Input::Picture { size, .. }, .. }) if size == picture.len()));
+            (typing.on_its_way, typing.uploaded) = (false, (0, 0));
+        }
+        let (done, mut answer) = oneshot::channel();
+        typing.add_picture(1, vec![0; MAX_PICTURE + 1], done);
+        assert_eq!(answer.try_recv(), Ok(Outcome::Unsuitable));
     }
 }
