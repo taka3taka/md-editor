@@ -16,6 +16,36 @@ pub struct Terminal {
     pub folder: String,
     pub project: String,
     pub busy: bool,
+    /// What the list can be grouped by besides the project. Missing from an editor of before.
+    #[serde(default)]
+    pub place: Option<Place>,
+}
+
+/// Where a terminal works, with whole paths: folders of the same name are not the same.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Place {
+    /// Empty when no folder was chosen.
+    pub cwd: String,
+    pub add_dirs: Vec<String>,
+    pub model: String,
+    /// It is the conversation of a bot.
+    pub bot: bool,
+}
+
+/// A list too long for one message would end the connection.
+const LONGEST_PLACE: usize = 1000;
+
+impl Place {
+    /// Without the folders that do not fit.
+    pub fn shortened(mut self) -> Self {
+        let mut left = LONGEST_PLACE;
+        let mut fits = |text: &str| left.checked_sub(text.len()).inspect(|rest| left = *rest).is_some();
+        if !fits(&self.cwd) { self.cwd.clear() }
+        if !fits(&self.model) { self.model.clear() }
+        self.add_dirs.retain(|dir| fits(dir));
+        self
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -116,6 +146,18 @@ impl MacMessage<'_> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_list_of_an_editor_of_before() {
+        let old = br#"{"id":1,"kind":"shell","title":"","folder":"work","project":"","busy":false}"#;
+        assert_eq!(serde_json::from_slice::<Terminal>(old).unwrap().place, None);
+    }
+
+    #[test]
+    fn leaves_out_folders_that_do_not_fit() {
+        let place = Place { cwd: "/a".into(), add_dirs: vec!["/b".into(), "/".repeat(LONGEST_PLACE), "/c".into()], ..Default::default() };
+        assert_eq!(place.shortened().add_dirs, ["/b", "/c"]);
+    }
 
     #[test]
     fn reads_what_it_wrote() {

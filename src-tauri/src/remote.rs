@@ -12,6 +12,7 @@ use std::time::Duration;
 
 use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
+pub use remote_link::proto::Place;
 use remote_link::tap::{Label, Terminals};
 use security_framework::passwords::{get_generic_password, set_generic_password};
 use serde::{Deserialize, Serialize};
@@ -84,6 +85,7 @@ pub fn opened(id: u32, cols: u16, rows: u16, agent: Option<&AgentLaunch>, dir: O
         name: agent.map(|launch| launch.name.clone()).unwrap_or_default(),
         project: String::new(),
         folder: dir.and_then(Path::file_name).map(|name| name.to_string_lossy().into_owned()).unwrap_or_default(),
+        place: Place::default(),
     };
     terminals().open(id, cols, rows, label);
 }
@@ -100,8 +102,8 @@ pub fn resized(id: u32, cols: u16, rows: u16) {
     terminals().resize(id, cols, rows);
 }
 
-pub fn renamed(id: u32, name: String, project: String) {
-    terminals().rename(id, name, project);
+pub fn renamed(id: u32, name: String, project: String, place: Place) {
+    terminals().rename(id, name, project, place);
 }
 
 pub fn closed(id: u32) {

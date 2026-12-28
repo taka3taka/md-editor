@@ -262,10 +262,10 @@ fn change_size(id: u32, change: impl FnOnce(&mut Session)) -> Result<(), String>
     Ok(())
 }
 
-/// The name and project given to a terminal, which can change while it is open.
+/// What the list of a phone tells of a terminal. The name and project can change while it is open.
 #[tauri::command]
-pub async fn terminal_label(id: u32, name: String, project: String) {
-    remote::renamed(id, name, project);
+pub async fn terminal_label(id: u32, name: String, project: String, place: remote::Place) {
+    remote::renamed(id, name, project, place);
 }
 
 /// What has the keyboard: the shell itself (`shell`), a command that runs

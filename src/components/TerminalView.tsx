@@ -312,9 +312,13 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
   // For the list on a phone
   const name = agent?.name ?? '';
   const project = agent?.project ?? '';
+  const addDirs = agent?.addDirs ?? '';
+  const model = agent?.model ?? '';
+  const bot = Boolean(agent?.bot);
   useEffect(() => {
-    if (openId !== null) void invoke('terminal_label', { id: openId, name, project }).catch(() => {});
-  }, [openId, name, project]);
+    const place = { cwd: cwd ?? '', addDirs: addDirs.split('\n').map((dir) => dir.trim()).filter(Boolean), model, bot };
+    if (openId !== null) void invoke('terminal_label', { id: openId, name, project, place }).catch(() => {});
+  }, [openId, name, project, cwd, addDirs, model, bot]);
 
   useEffect(() => {
     if (focused) termRef.current?.term.focus();

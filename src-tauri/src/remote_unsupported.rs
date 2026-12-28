@@ -15,7 +15,9 @@ pub fn opened(_id: u32, _cols: u16, _rows: u16, _agent: Option<&AgentLaunch>, _d
 pub fn output(_id: u32, _data: &[u8]) {}
 pub fn input(_id: u32) {}
 pub fn resized(_id: u32, _cols: u16, _rows: u16) {}
-pub fn renamed(_id: u32, _name: String, _project: String) {}
+/// Taken as it comes, and left.
+pub type Place = serde_json::Value;
+pub fn renamed(_id: u32, _name: String, _project: String, _place: Place) {}
 pub fn closed(_id: u32) {}
 
 #[tauri::command]

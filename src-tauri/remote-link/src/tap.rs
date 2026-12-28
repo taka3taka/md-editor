@@ -9,7 +9,7 @@ use std::time::{Duration, Instant};
 
 use crate::activity::{Meter, busy_from_title, name_from_title};
 use crate::boundary::Boundary;
-use crate::proto::Terminal;
+use crate::proto::{Place, Terminal};
 use crate::relay::Alert;
 
 /// What a phone has not been sent yet. More than this is given up for a new picture of the screen.
@@ -34,6 +34,7 @@ pub struct Label {
     pub name: String,
     pub project: String,
     pub folder: String,
+    pub place: Place,
 }
 
 #[derive(Default)]
@@ -198,10 +199,10 @@ impl Terminals {
     }
 
     /// The name and project can be changed while the terminal is open.
-    pub fn rename(&self, id: u32, name: String, project: String) {
+    pub fn rename(&self, id: u32, name: String, project: String, place: Place) {
         if let Some(tap) = self.get(id) {
             let label = &mut lock(&tap).label;
-            (label.name, label.project) = (name, project);
+            (label.name, label.project, label.place) = (name, project, place.shortened());
         }
     }
 
@@ -229,10 +230,10 @@ impl Terminals {
         taps.into_iter()
             .map(|(id, tap)| {
                 let tap = lock(&tap);
-                let Label { kind, name, project, folder } = tap.label.clone();
+                let Label { kind, name, project, folder, place } = tap.label.clone();
                 let title = tap.parser.as_ref().map_or("", |parser| name_from_title(&parser.callbacks().0));
                 let title = if !name.is_empty() || kind == "shell" { name } else { title.to_string() };
-                Terminal { id, kind, title, folder, project, busy: tap.busy }
+                Terminal { id, kind, title, folder, project, busy: tap.busy, place: Some(place) }
             })
             .collect()
     }
@@ -434,7 +435,7 @@ mod tests {
         terminals.tick(Instant::now(), |_| "command", |_| false);
         let titles = |list: Vec<Terminal>| list.into_iter().map(|t| (t.title, t.busy)).collect::<Vec<_>>();
         assert_eq!(titles(terminals.list()), [("題名".into(), true), (String::new(), true)]);
-        terminals.rename(1, "名前".into(), "案件".into());
+        terminals.rename(1, "名前".into(), "案件".into(), Place { cwd: "/a/work".into(), ..Default::default() });
         terminals.output(1, "\x1b]2;✳ 題名\x07".as_bytes());
         terminals.tick(Instant::now(), |_| "shell", |_| false);
         assert_eq!(titles(terminals.list()), [("名前".into(), false), (String::new(), false)]);
