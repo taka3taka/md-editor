@@ -1,4 +1,4 @@
-import { joinPath, movablePaths, movedPath, topmostPaths } from '../folderTreeUtils';
+import { joinPath, movablePaths, movedPath, topmostPaths, treeOfPaths } from '../folderTreeUtils';
 import { describe, it, expect } from 'vitest';
 import { findNodeInTree, updateTreeNode, toggleNodeExpand } from '../folderTreeUtils';
 import type { FolderTreeNode } from '../../types/folderTree';
@@ -129,5 +129,15 @@ describe('moving and removing paths', () => {
     expect(movedPath('/p/a/x.md', '/p/a', '/p/b/a')).toBe('/p/b/a/x.md');
     expect(movedPath('/p/ab/x.md', '/p/a', '/p/b/a')).toBe('/p/ab/x.md');
     expect(joinPath('C:\\w', 'n.md')).toBe('C:\\w\\n.md');
+  });
+});
+
+describe('treeOfPaths', () => {
+  const shape = (nodes: FolderTreeNode[]): unknown[] => nodes.map((node) => (node.isDirectory ? [node.path, node.isExpanded, shape(node.children ?? [])] : node.name));
+
+  it('puts the files into their folders', () => {
+    expect(shape(treeOfPaths('/a', ['/a/x/y/1.md', '/a/x/2.md', '/a/3.md'], new Set(['/a/x/y'])))).toEqual([['/a/x', true, [['/a/x/y', false, ['1.md']], '2.md']], '3.md']);
+    expect(shape(treeOfPaths('/', ['/x/1.md'], new Set()))).toEqual([['/x', true, ['1.md']]]);
+    expect(shape(treeOfPaths('C:\\a', ['C:\\a\\x\\1.md'], new Set()))).toEqual([['C:\\a\\x', true, ['1.md']]]);
   });
 });

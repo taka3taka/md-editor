@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -24,6 +24,7 @@ import {
   InsertDriveFile,
   ExpandMore,
   ChevronRight,
+  Search,
   CreateNewFolder,
   CreateNewFolderOutlined,
   NoteAddOutlined,
@@ -51,7 +52,8 @@ import { terminalStore } from '../utils/terminalStore';
 import { AGENTS, AGENT_KINDS } from '../utils/agents';
 import { AgentIcon } from './AgentMenu';
 import { dirnameOf } from '../utils/imagePathResolver';
-import { baseName, movablePaths, topmostPaths } from '../utils/folderTreeUtils';
+import { baseName, movablePaths, topmostPaths, treeOfPaths } from '../utils/folderTreeUtils';
+import type { FoundFiles } from '../api/desktopApi';
 
 interface FolderTreePanelProps {
   rootFolderName: string | null;
@@ -66,6 +68,8 @@ interface FolderTreePanelProps {
   rootPath?: string | null;
   /** Close all folders, or open them again. */
   onToggleAll?: () => void;
+  /** Finds files by their name or text. */
+  onSearch?: (query: string) => Promise<FoundFiles>;
   /** Creates an empty file or folder and returns its path. */
   onCreate?: (parentPath: string, name: string, isDirectory: boolean) => Promise<string>;
   onClose?: () => void;
@@ -90,7 +94,11 @@ interface TreeNodeProps {
   renderDraft: (depth: number) => React.ReactNode;
   /** Folder that would receive what is being dragged. */
   dropDir: string | null;
+  /** The lines that were found, by the path of their file. */
+  excerpts: ReadonlyMap<string, string>;
 }
+
+const SEARCH_DELAY_MS = 250;
 
 const ROOT_DROP_ID = ':root';
 
@@ -211,6 +219,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   draft,
   renderDraft,
   dropDir,
+  excerpts,
 }) => {
   const { setNodeRef: setDragRef, listeners } = useDraggable({ id: node.path });
   // Dropping on a file means the folder it is in
@@ -259,6 +268,8 @@ const TreeNode: React.FC<TreeNodeProps> = ({
         </ListItemIcon>
         <ListItemText
           primary={node.name}
+          secondary={excerpts.get(node.path)}
+          secondaryTypographyProps={{ noWrap: true, title: excerpts.get(node.path), sx: { fontSize: '0.7rem' } }}
           primaryTypographyProps={{
             variant: 'body2',
             noWrap: true,
@@ -285,6 +296,7 @@ const TreeNode: React.FC<TreeNodeProps> = ({
                 draft={draft}
                 renderDraft={renderDraft}
                 dropDir={dropDir}
+                excerpts={excerpts}
               />
             ))}
           </List>
@@ -306,6 +318,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   onRefresh,
   rootPath,
   onToggleAll,
+  onSearch,
   onCreate,
   onClose,
   onHeaderClick,
@@ -322,10 +335,42 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   const anchorRef = useRef<string | null>(null);
   const [menu, setMenu] = useState<{ x: number; y: number; node: FolderTreeNode } | null>(null);
 
+  // The field is shown while this is not null
+  const [words, setWords] = useState<string | null>(null);
+  const query = words?.trim() ?? '';
+  const [found, setFound] = useState<(FoundFiles & { query: string; root?: string | null; failed?: boolean }) | null>(null);
+  const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
+  // Looks again when the tree was loaded again, as after a file was moved
+  useEffect(() => {
+    if (!query || !rootPath || !onSearch) {
+      setFound(null);
+      return undefined;
+    }
+    let current = true;
+    const show = (result: FoundFiles, failed = false) => { if (current) setFound({ ...result, query, root: rootPath, failed }); };
+    const timer = setTimeout(() => {
+      onSearch(query).then((result) => show(result), () => show({ files: [], incomplete: false }, true));
+    }, SEARCH_DELAY_MS);
+    return () => { current = false; clearTimeout(timer); };
+  }, [query, rootPath, onSearch, tree]);
+  useEffect(() => setFolded(new Set()), [query]);
+  const results = query && found?.root === rootPath ? found : null;
+  const excerpts = useMemo(() => new Map(results?.files.flatMap(({ path, excerpt }) => (excerpt ? [[path, excerpt] as const] : []))), [results]);
+  const shownTree = useMemo(
+    () => (query ? treeOfPaths(rootPath ?? '', results?.files.map((file) => file.path) ?? [], folded) : tree),
+    [query, rootPath, results, folded, tree],
+  );
+  const toggleFolder = (path: string) => {
+    if (!query) return onToggleExpand(path);
+    const next = new Set(folded);
+    if (!next.delete(path)) next.add(path);
+    return setFolded(next);
+  };
+
   // Click opens, Ctrl/Cmd+click adds or removes, Shift+click selects a range
   const handleNodeClick = (node: FolderTreeNode, event: React.MouseEvent) => {
     if (event.shiftKey && anchorRef.current) {
-      const paths = visibleNodes(tree).map((n) => n.path);
+      const paths = visibleNodes(shownTree).map((n) => n.path);
       const [from, to] = [paths.indexOf(anchorRef.current), paths.indexOf(node.path)].sort((a, b) => a - b);
       if (from >= 0) {
         setSelected(new Set(paths.slice(from, to + 1)));
@@ -341,7 +386,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
     }
     setSelected(new Set([node.path]));
     if (node.isDirectory) {
-      onToggleExpand(node.path);
+      toggleFolder(node.path);
     } else {
       onFileClick(node.path);
     }
@@ -353,6 +398,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   // New entries go into the selected folder, next to the selected file, or to the top
   const startDraft = (isDirectory: boolean) => {
     if (!rootPath) return;
+    setWords(null);
     const target = visibleNodes(tree).find((node) => node.path === anchorRef.current && selected.has(node.path));
     if (target?.isDirectory && !target.isExpanded) onToggleExpand(target.path);
     const parentPath = !target ? rootPath : target.isDirectory ? target.path : dirnameOf(target.path);
@@ -400,7 +446,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   };
 
   // Items hidden inside a collapsed folder are not copied
-  const selectedPaths = visibleNodes(tree).map((n) => n.path).filter((path) => selected.has(path));
+  const selectedPaths = visibleNodes(shownTree).map((n) => n.path).filter((path) => selected.has(path));
   const singleFile = menu && selectedPaths.length <= 1 && !menu.node.isDirectory ? menu.node : null;
   // A few pixels of movement start a drag, so clicks keep working
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
@@ -477,10 +523,15 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
                   </IconButton>
                 </>
               )}
+              {onSearch && (
+                <IconButton size="small" onClick={() => setWords(words === null ? '' : null)} title={t('folderTree.search')} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
+                  <Search />
+                </IconButton>
+              )}
               <IconButton size="small" onClick={onRefresh} title={t('folderTree.refresh')}>
                 <Refresh fontSize="small" />
               </IconButton>
-              {onToggleAll && (
+              {onToggleAll && !query && (
                 <IconButton size="small" onClick={onToggleAll} title={t(anyExpanded ? 'folderTree.collapseAll' : 'folderTree.expandAll')}>
                   <ToggleAllIcon open={anyExpanded} />
                 </IconButton>
@@ -497,6 +548,26 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
           )}
         </Box>
       </Box>
+
+      {rootFolderName && !collapsed && words !== null && (
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
+          <InputBase
+            autoFocus
+            fullWidth
+            value={words}
+            placeholder={t('folderTree.search')}
+            inputProps={{ 'aria-label': t('folderTree.search'), spellCheck: false }}
+            onChange={(e) => setWords(e.target.value)}
+            onKeyDown={(e) => {
+              e.stopPropagation();
+              // 229: the Escape that only gives up Japanese input
+              if (e.key === 'Escape' && !e.nativeEvent.isComposing && e.keyCode !== 229) setWords(null);
+            }}
+            sx={{ fontSize: '0.8rem', border: 1, borderColor: 'divider', borderRadius: '3px', '&.Mui-focused': { borderColor: 'primary.main' }, '& input': { px: 0.75, py: 0.375 } }}
+          />
+          <Box sx={{ width: 14, height: 14, flexShrink: 0 }}>{query && results?.query !== query && <CircularProgress size={14} />}</Box>
+        </Box>
+      )}
 
       {/* Body */}
       {!collapsed && <DndContext
@@ -534,7 +605,13 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
           <Box sx={{ display: 'flex', justifyContent: 'center', p: 2 }}>
             <CircularProgress size={24} />
           </Box>
-        ) : tree.length === 0 ? (
+        ) : query && shownTree.length === 0 ? (
+          results && (
+            <Typography role="status" variant="body2" color="text.secondary" sx={{ p: 2 }}>
+              {t(results.failed ? 'folderTree.searchFailed' : results.incomplete ? 'folderTree.searchIncomplete' : 'folderTree.searchEmpty')}
+            </Typography>
+          )
+        ) : shownTree.length === 0 ? (
           <Box sx={{ p: 2 }}>
             <Typography variant="body2" color="text.secondary">
               {t('folderTree.emptyFolder')}
@@ -542,7 +619,10 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
           </Box>
         ) : (
           <List dense disablePadding>
-            {tree.map((node) => (
+            {query && results?.incomplete && (
+              <Typography role="status" variant="caption" color="text.secondary" sx={{ display: 'block', px: 1.5, py: 0.5 }}>{t('folderTree.searchIncomplete')}</Typography>
+            )}
+            {shownTree.map((node) => (
               <TreeNode
                 key={node.path}
                 node={node}
@@ -554,6 +634,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
                 draft={draft}
                 renderDraft={renderDraft}
                 dropDir={dropDir}
+                excerpts={excerpts}
               />
             ))}
           </List>

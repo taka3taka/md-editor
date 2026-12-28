@@ -3,6 +3,12 @@ import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { TEXT_EXTENSIONS } from '../utils/fileTypes';
 import { invoke } from '@tauri-apps/api/core';
 
+export interface FoundFiles {
+  /** In the order of the tree. `excerpt` is the line that was found, when the name alone does not have the words. */
+  files: { path: string; excerpt: string | null }[];
+  incomplete: boolean;
+}
+
 export interface DirEntry {
   name: string;
   path: string;
@@ -491,6 +497,11 @@ export const desktopApi = {
   // Move a file or folder to the Trash / Recycle Bin
   async trashPath(path: string): Promise<void> {
     await invoke('trash_path', { path });
+  },
+
+  /** Files below `path` with every word of `query` in their name or their text. */
+  searchFiles(path: string, query: string, showAllFiles: boolean): Promise<FoundFiles> {
+    return invoke<FoundFiles>('search_files', { path, query, showAllFiles });
   },
 
   // Read directory entries (via Rust command)

@@ -8,6 +8,7 @@ import OutlinePanel from './OutlinePanel';
 import FolderTreePanel from './FolderTreePanel';
 import EmptyState from './EmptyState';
 import { Tab } from '../types/tab';
+import type { FoundFiles } from '../api/desktopApi';
 import { OutlineDisplayMode } from '../types/outline';
 import { FolderTreeDisplayMode, FolderTreeNode } from '../types/folderTree';
 import { RenderingSettings, PreviewSettings, PreviewDirection, ScrollSyncMode } from '../types/settings';
@@ -99,6 +100,7 @@ interface AppContentProps {
   onFolderTreeCloseFolder: () => void;
   onFolderTreeRefresh: () => void;
   onFolderTreeToggleAll?: () => void;
+  onFolderTreeSearch?: (query: string) => Promise<FoundFiles>;
   onFolderTreeCreate?: (parentPath: string, name: string, isDirectory: boolean) => Promise<string>;
   onFolderTreePanelClose: () => void;
   onRenameRequest?: (filePath: string) => void;
@@ -176,6 +178,7 @@ const AppContent: React.FC<AppContentProps> = ({
   onFolderTreeCloseFolder,
   onFolderTreeRefresh,
   onFolderTreeToggleAll,
+  onFolderTreeSearch,
   onFolderTreeCreate,
   onFolderTreePanelClose,
   onRenameRequest,
@@ -483,6 +486,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onRefresh={onFolderTreeRefresh}
             rootPath={folderTreeRootPath}
             onToggleAll={onFolderTreeToggleAll}
+            onSearch={onFolderTreeSearch}
             onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             onHeaderClick={handleExplorerHeaderClick}
@@ -621,6 +625,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onRefresh={onFolderTreeRefresh}
             rootPath={folderTreeRootPath}
             onToggleAll={onFolderTreeToggleAll}
+            onSearch={onFolderTreeSearch}
             onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             width={tabSidebarWidth}
@@ -875,6 +880,7 @@ const AppContent: React.FC<AppContentProps> = ({
               onRefresh={onFolderTreeRefresh}
               rootPath={folderTreeRootPath}
               onToggleAll={onFolderTreeToggleAll}
+              onSearch={onFolderTreeSearch}
               onCreate={onFolderTreeCreate}
               onClose={onFolderTreePanelClose}
               width={DRAWER_WIDTH_PX}

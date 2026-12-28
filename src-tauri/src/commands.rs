@@ -165,12 +165,6 @@ fn decode_shift_jis(bytes: &[u8]) -> Option<String> {
 // Tauri command: Read file
 #[tauri::command]
 pub async fn read_file(path: String) -> Result<String, String> {
-    // File size check (10MB limit)
-    let metadata = fs::metadata(&path).map_err(|_| "File not found".to_string())?;
-    if metadata.len() > 10 * 1024 * 1024 {
-        return Err("File too large (max 10MB)".to_string());
-    }
-
     // File extension check
     if let Some(ext) = Path::new(&path).extension() {
         if !is_text_extension(ext) {
@@ -178,9 +172,18 @@ pub async fn read_file(path: String) -> Result<String, String> {
         }
     }
 
-    // Read file. UTF-8 first, then Shift_JIS. Anything else is refused rather
-    // than decoded lossily, because saving it back would destroy the original.
-    let bytes = fs::read(&path).map_err(|_| "Failed to read file".to_string())?;
+    read_text(Path::new(&path))
+}
+
+/// UTF-8 first, then Shift_JIS. Anything else is refused rather than decoded
+/// lossily, because saving it back would destroy the original.
+pub(crate) fn read_text(path: &Path) -> Result<String, String> {
+    // File size check (10MB limit)
+    let metadata = fs::metadata(path).map_err(|_| "File not found".to_string())?;
+    if metadata.len() > 10 * 1024 * 1024 {
+        return Err("File too large (max 10MB)".to_string());
+    }
+    let bytes = fs::read(path).map_err(|_| "Failed to read file".to_string())?;
     match String::from_utf8(bytes) {
         Ok(content) => Ok(content
             .strip_prefix('\u{feff}')
@@ -422,7 +425,11 @@ pub fn set_frontend_ready_command(app_handle: tauri::AppHandle) {
 // Tauri command: Read directory entries (for folder tree)
 #[tauri::command]
 pub async fn read_directory(path: String, show_all_files: bool) -> Result<Vec<crate::types::DirEntry>, String> {
-    let dir_path = Path::new(&path);
+    directory_entries(Path::new(&path), show_all_files)
+}
+
+/// What the tree lists: folders first, without hidden entries.
+pub(crate) fn directory_entries(dir_path: &Path, show_all_files: bool) -> Result<Vec<crate::types::DirEntry>, String> {
     if !dir_path.is_dir() {
         return Err("Path is not a directory".to_string());
     }

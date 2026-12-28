@@ -75,3 +75,27 @@ export const joinPath = (dir: string, name: string): string => {
   const separator = dir.includes('\\') ? '\\' : '/';
   return dir.endsWith(separator) ? dir + name : dir + separator + name;
 };
+
+/** The tree with only `paths` and the folders they are in, open unless in `folded`. Keeps the order of `paths`. */
+export const treeOfPaths = (root: string, paths: string[], folded: ReadonlySet<string>): FolderTreeNode[] => {
+  const top: FolderTreeNode[] = [];
+  const folders = new Map<string, FolderTreeNode[]>();
+  const add = (list: FolderTreeNode[], path: string, children: FolderTreeNode[] | null) =>
+    list.push({ name: baseName(path), path, isDirectory: children !== null, children: children ?? [], isExpanded: children !== null && !folded.has(path), isLoading: false });
+  for (const path of paths) {
+    let list = top;
+    for (let at = root.replace(/[\\/]+$/, '').length + 1; at < path.length; at += 1) {
+      if (!/[\\/]/.test(path[at])) continue;
+      const folder = path.slice(0, at);
+      let children = folders.get(folder);
+      if (!children) {
+        children = [];
+        folders.set(folder, children);
+        add(list, folder, children);
+      }
+      list = children;
+    }
+    add(list, path, null);
+  }
+  return top;
+};

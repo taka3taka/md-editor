@@ -33,6 +33,7 @@ mod variable_processor;
 mod file_operations;
 mod file_association;
 mod commands;
+mod file_search;
 pub mod pdf_compress;
 mod pdf_export;
 mod agent;
@@ -142,6 +143,7 @@ pub fn run() {
             log_from_frontend,
             set_frontend_ready_command,
             read_directory,
+            file_search::search_files,
             rename_file,
             create_path,
             trash_path,
