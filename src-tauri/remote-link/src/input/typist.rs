@@ -31,6 +31,7 @@ impl Key {
             Self::Escape => b"\x1b".to_vec(),
             Self::Tab => b"\t".to_vec(),
             Self::BackTab => b"\x1b[Z".to_vec(),
+            Self::Backspace => b"\x7f".to_vec(),
             Self::Up => arrow(b'A'),
             Self::Down => arrow(b'B'),
             Self::Right => arrow(b'C'),

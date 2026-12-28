@@ -17,6 +17,8 @@ pub enum Key {
     Down,
     Right,
     Left,
+    /// Erases one character. Only for a Mac that `erases`: one of before ends the connection.
+    Backspace,
     /// Ctrl+C
     Interrupt,
     Digit(u8),
@@ -56,6 +58,8 @@ pub enum Outcome {
     Stuck,
     /// It arrived too late.
     Late,
+    /// The editor on the Mac is too old for it. Told by the phone itself.
+    TooOld,
     /// It never left the phone.
     NotSent,
     /// It may have arrived or not.

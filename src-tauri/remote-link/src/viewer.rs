@@ -9,7 +9,7 @@ use tokio::sync::{mpsc::UnboundedReceiver, oneshot};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::code::Code;
-use crate::input::{Input, Outcome};
+use crate::input::{Input, Key, Outcome};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, Role, Sealed};
 use crate::proto::{FromMac, FromPhone, MacMessage, Terminal};
@@ -132,6 +132,14 @@ impl Typing {
     fn answered(&mut self, n: u64, outcome: Outcome) {
         if let Some(job) = self.jobs.pop_front_if(|job| job.n == n) {
             let _ = job.done.send(outcome);
+            self.on_its_way = false;
+        }
+    }
+
+    /// An editor of before would end the connection.
+    fn refuse_erasing(&mut self) {
+        while let Some(job) = self.jobs.pop_front_if(|job| matches!(job.input, Input::Key { key: Key::Backspace, .. })) {
+            let _ = job.done.send(Outcome::TooOld);
             self.on_its_way = false;
         }
     }
@@ -298,11 +306,12 @@ async fn session(
     let mut deadline = Instant::now() + HANDSHAKE;
     let mut received = 0;
     let mut live = false;
-    let mut scrolls = false;
+    let (mut scrolls, mut erases) = (false, false);
     let mut clock = None;
     let mut screen = Vec::new();
     loop {
         typing.give_up_old();
+        if live && !erases { typing.refuse_erasing() }
         if live && let Some(message) = clock.and_then(|clock| typing.next(editor, clock)) {
             say(&mut socket, &mut sealed, &message).await?;
         }
@@ -350,8 +359,8 @@ async fn session(
                 let message = sealed.open(&message?)?;
                 deadline = Instant::now() + DEAD;
                 match MacMessage::decode(&message)? {
-                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can }) => {
-                        scrolls = can;
+                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase }) => {
+                        (scrolls, erases) = (can_scroll, can_erase);
                         // The numbers of an editor that was started again mean other terminals
                         if *editor != run {
                             if !editor.is_empty() && let Some(id) = watching.take() { on(Event::Gone(id)) }
@@ -396,5 +405,25 @@ async fn session(
                 }
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn does_not_send_an_editor_of_before_what_it_does_not_know() {
+        let mut typing = Typing::new();
+        let mut add = |key| {
+            let (done, answer) = oneshot::channel();
+            typing.add(1, Input::Key { key, seen: None }, done);
+            answer
+        };
+        let (mut erase, _up) = (add(Key::Backspace), add(Key::Up));
+        typing.refuse_erasing();
+        assert_eq!(erase.try_recv(), Ok(Outcome::TooOld));
+        let next = typing.next("", Clock { mac: 0, here: SystemTime::now() });
+        assert!(matches!(next, Some(FromPhone::Type { input: Input::Key { key: Key::Up, .. }, .. })));
     }
 }

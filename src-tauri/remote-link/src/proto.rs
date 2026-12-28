@@ -97,6 +97,9 @@ pub enum FromMac {
         /// It understands `Scroll`.
         #[serde(default)]
         scrolls: bool,
+        /// It understands `Key::Backspace`.
+        #[serde(default)]
+        erases: bool,
     },
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
@@ -160,9 +163,9 @@ mod tests {
     }
 
     #[test]
-    fn does_not_expect_an_editor_of_before_to_scroll() {
+    fn does_not_expect_an_editor_of_before_to_scroll_or_erase() {
         let old = br#"{"type":"list","run":"a","terminals":[],"may_type":true}"#;
-        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, may_type: true, .. }));
+        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, may_type: true, .. }));
     }
 
     #[test]
@@ -174,7 +177,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {

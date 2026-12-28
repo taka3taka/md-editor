@@ -832,7 +832,7 @@ impl Session<'_> {
             && peer.list != list
         {
             let terminals = list.as_ref().map(|list| list.0.clone()).unwrap_or_default();
-            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true })?;
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true })?;
             peer.list = list;
         }
         self.peers.insert(id, peer);
