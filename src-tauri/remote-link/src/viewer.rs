@@ -219,6 +219,8 @@ pub enum State {
 
 pub enum Event {
     State(State),
+    /// Which start of the editor the numbers of the terminals belong to. Before its first list.
+    Editor(String),
     /// The terminals, and whether this phone may type.
     List(Vec<Terminal>, bool),
     /// `seen` counts the content so far, for `Input::Key`.
@@ -422,6 +424,7 @@ async fn session(
                             if !editor.is_empty() && let Some(id) = watching.take() { on(Event::Gone(id)) }
                             typing.give_up_all();
                             *editor = run;
+                            on(Event::Editor(editor.clone()));
                         }
                         if !live {
                             live = true;
