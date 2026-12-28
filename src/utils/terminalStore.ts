@@ -131,6 +131,9 @@ const GROUP_KEY = 'mdviewer.terminalGroupBy';
 /** Every terminal has a start folder, unlike a project. */
 const DEFAULT_GROUPING: TerminalGrouping = 'cwd';
 const FOLDED_KEY = 'mdviewer.terminalFoldedGroups';
+/** The `uid` of the agent terminal shown last. Shells do not come back. */
+const ACTIVE_KEY = 'mdviewer.activeTerminal';
+const SPLIT_KEY = 'mdviewer.terminalSplit';
 let nextKey = 1;
 
 /** A terminal as saved. Before there were other agents, `claude` held what is now in `agent`. */
@@ -144,13 +147,16 @@ const restore = ({ cwd, agent, claude }: SavedTab): TerminalTab[] => {
 /** The state at startup: the agent terminals left open last time come back. */
 export const initialState = (): TerminalState => {
   const tabs: TerminalTab[] = readJson<SavedTab[]>(SESSIONS_KEY, []).flatMap(restore);
+  const uid = localStorage.getItem(ACTIVE_KEY);
+  const active = tabs.find((tab) => tab.agent?.uid === uid) ?? tabs[0];
+  const split = Number(localStorage.getItem(SPLIT_KEY));
   return {
     position: localStorage.getItem(POSITION_KEY) === 'right' ? 'right' : 'bottom',
-    split: 1,
+    split: SPLITS.find((count) => count === split) ?? 1,
     visible: tabs.length > 0,
     viewerHidden: tabs.length > 0 && localStorage.getItem(VIEWER_KEY) === 'true',
     tabs,
-    activeKey: tabs[0]?.key ?? null,
+    activeKey: active?.key ?? null,
     groupBy: GROUPINGS.find((by) => by === localStorage.getItem(GROUP_KEY)) ?? DEFAULT_GROUPING,
     folded: readJson<string[]>(FOLDED_KEY, []),
     activity: {},
@@ -168,6 +174,11 @@ const set = (next: TerminalState) => {
     const sessions = next.tabs.filter((tab) => tab.agent).map(({ cwd, agent }) => ({ cwd, agent }));
     localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
   }
+  if (next.activeKey !== state.activeKey) {
+    const uid = next.tabs.find((tab) => tab.key === next.activeKey)?.agent?.uid;
+    if (uid) localStorage.setItem(ACTIVE_KEY, uid);
+  }
+  if (next.split !== state.split) localStorage.setItem(SPLIT_KEY, String(next.split));
   if (next.folded !== state.folded) localStorage.setItem(FOLDED_KEY, JSON.stringify(next.folded));
   // Without the terminal there would be nothing left to look at
   const viewerHidden = next.visible && next.viewerHidden;

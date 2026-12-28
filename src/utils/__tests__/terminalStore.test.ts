@@ -60,6 +60,27 @@ describe('terminalStore', () => {
     expect(initialState().tabs.map((tab) => tab.cwd)).toEqual(['b']);
   });
 
+  it('shows the same agent terminal and split after a restart', () => {
+    const shown = () => {
+      const { tabs, activeKey, split } = initialState();
+      return [tabs.find((tab) => tab.key === activeKey)?.cwd, split];
+    };
+    for (const cwd of ['a', 'b', 'c']) terminalStore.openAgent('claude', cwd, loadAgentOptions());
+    const [first, second] = terminalStore.get().tabs;
+    expect(shown()).toEqual(['c', 1]);
+    terminalStore.select(second.key);
+    terminalStore.setSplit(2);
+    expect(shown()).toEqual(['b', 2]);
+    // A shell does not come back, so the agent shown before it does
+    terminalStore.open('shell');
+    expect(shown()).toEqual(['b', 2]);
+    terminalStore.close(second.key);
+    expect(shown()).toEqual(['a', 2]);
+    terminalStore.select(first.key);
+    localStorage.setItem('mdviewer.terminalSplit', '3');
+    expect(shown()).toEqual(['a', 1]);
+  });
+
   it('selects a neighbour when the active terminal closes and hides after the last', () => {
     terminalStore.open('a');
     terminalStore.open('b');
