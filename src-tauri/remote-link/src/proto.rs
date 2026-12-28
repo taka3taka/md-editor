@@ -60,6 +60,9 @@ pub enum FromPhone {
     /// Give the terminal that is being watched the size of the phone, until it leaves.
     Fit { id: u32, cols: u16, rows: u16 },
     Unfit,
+    /// Turn the wheel over the terminal that is being watched, `notches` up or, below zero, down.
+    /// Only for a Mac that `scrolls`: one of before ends the connection.
+    Scroll { id: u32, notches: i8 },
     /// Type into the terminal that is being watched. `sender` and `n` tell whether
     /// it was already done, when it is sent again after the connection was lost.
     Type {
@@ -91,6 +94,9 @@ pub enum FromMac {
         /// This phone may type.
         #[serde(default)]
         may_type: bool,
+        /// It understands `Scroll`.
+        #[serde(default)]
+        scrolls: bool,
     },
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
@@ -154,6 +160,12 @@ mod tests {
     }
 
     #[test]
+    fn does_not_expect_an_editor_of_before_to_scroll() {
+        let old = br#"{"type":"list","run":"a","terminals":[],"may_type":true}"#;
+        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, may_type: true, .. }));
+    }
+
+    #[test]
     fn leaves_out_folders_that_do_not_fit() {
         let place = Place { cwd: "/a".into(), add_dirs: vec!["/b".into(), "/".repeat(LONGEST_PLACE), "/c".into()], ..Default::default() };
         assert_eq!(place.shortened().add_dirs, ["/b", "/c"]);
@@ -162,7 +174,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {

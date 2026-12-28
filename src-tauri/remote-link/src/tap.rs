@@ -7,6 +7,8 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 use std::time::{Duration, Instant};
 
+use vt100::{MouseProtocolEncoding, MouseProtocolMode};
+
 use crate::activity::{Meter, busy_from_title, name_from_title};
 use crate::boundary::Boundary;
 use crate::proto::{Place, Terminal};
@@ -17,6 +19,9 @@ const MAX_PENDING: usize = 1_000_000;
 /// For how long the same screen is not answered again. A slow program would
 /// take the second answer for the question it asks next.
 const ANSWERED: Duration = Duration::from_secs(3);
+
+/// A phone cannot ask for more at once.
+const MAX_NOTCHES: u8 = 60;
 
 /// Work shorter than this is not worth a notification.
 const LONG_WORK: Duration = Duration::from_secs(60);
@@ -250,6 +255,24 @@ impl Terminals {
         })
     }
 
+    /// What a terminal writes when the wheel is turned over the middle of it. Nothing
+    /// for a program that does not follow the mouse.
+    pub fn wheel(&self, id: u32, notches: i8) -> Option<Vec<u8>> {
+        let tap = self.get(id)?;
+        let mut tap = lock(&tap);
+        tap.with_parser(|parser| {
+            let screen = parser.screen();
+            // `Press` is the oldest one, which does not know the wheel
+            if matches!(screen.mouse_protocol_mode(), MouseProtocolMode::None | MouseProtocolMode::Press) || screen.mouse_protocol_encoding() != MouseProtocolEncoding::Sgr {
+                return None;
+            }
+            let (rows, cols) = screen.size();
+            let button = if notches > 0 { 64 } else { 65 };
+            let notch = format!("\x1b[<{button};{};{}M", cols.get().div_ceil(2), rows.get().div_ceil(2));
+            Some(notch.repeat(notches.unsigned_abs().min(MAX_NOTCHES).into()).into_bytes())
+        })?
+    }
+
     /// Notes that this version of the screen gets an answer. False when it had one just before.
     pub fn answer(&self, id: u32, version: u64) -> bool {
         let Some(tap) = self.get(id) else { return false };
@@ -325,6 +348,20 @@ impl Watch {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn turns_the_wheel_only_for_programs_that_follow_the_mouse() {
+        let terminals = Terminals::default();
+        terminals.open(1, 41, 10, Label::default());
+        assert_eq!(terminals.wheel(1, 1), None);
+        terminals.output(1, b"\x1b[?1000h");
+        assert_eq!(terminals.wheel(1, 1), None);
+        terminals.output(1, b"\x1b[?1006h");
+        assert_eq!(terminals.wheel(1, 2).unwrap(), b"\x1b[<64;21;5M\x1b[<64;21;5M");
+        assert_eq!(terminals.wheel(1, -1).unwrap(), b"\x1b[<65;21;5M");
+        assert_eq!(terminals.wheel(1, i8::MIN).unwrap().len(), 60 * 11);
+        assert_eq!(terminals.wheel(2, 1), None);
+    }
 
     fn terminals() -> Terminals {
         let terminals = Terminals::default();

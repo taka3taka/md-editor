@@ -735,6 +735,17 @@ impl Session<'_> {
                         }
                     }
                     FromPhone::Unfit => peer.fit = None,
+                    FromPhone::Scroll { id: terminal, notches } => {
+                        // The program gets it as input. Not while text is being typed, which it could disturb
+                        if self.host.may_type(peer.relay.as_ref())
+                            && peer.watch.as_ref().is_some_and(|watch| watch.id == terminal)
+                            && let Ok(_typing) = self.host.typing.try_lock()
+                            && let Some(wheel) = self.host.terminals.wheel(terminal, notches)
+                        {
+                            // A program that does not read does not scroll either
+                            let _ = self.host.editor.write(terminal, &wheel);
+                        }
+                    }
                     FromPhone::Notify { token } => self.host.set_push(peer.relay.as_ref(), token, &mut peer.tokens)?,
                     FromPhone::Type { run, sender, n, id: terminal, until, input } => {
                         let request = Request { run, sender, n, terminal, until, input };
@@ -821,7 +832,7 @@ impl Session<'_> {
             && peer.list != list
         {
             let terminals = list.as_ref().map(|list| list.0.clone()).unwrap_or_default();
-            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type })?;
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true })?;
             peer.list = list;
         }
         self.peers.insert(id, peer);

@@ -45,6 +45,8 @@ pub enum Command {
     Unwatch,
     /// Give the terminal that is being watched this size, or its own again.
     Fit(Option<(u32, u16, u16)>),
+    /// Turn the wheel over the terminal that is being watched, up or, below zero, down.
+    Scroll(u32, i8),
     /// Where notifications go, or that none are wanted.
     Notify(Option<String>),
     /// Type into the terminal that is being watched.
@@ -258,6 +260,7 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
                 Ok(Some(Command::Watch(id))) => watching = Some(id),
                 Ok(Some(Command::Unwatch)) => watching = None,
                 Ok(Some(Command::Fit(size))) => fit = size,
+                Ok(Some(Command::Scroll(..))) => {}
                 Ok(Some(Command::Notify(token))) => notify = Some(token),
                 Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
                 Ok(Some(Command::Away)) => typing.give_up_all(),
@@ -295,6 +298,7 @@ async fn session(
     let mut deadline = Instant::now() + HANDSHAKE;
     let mut received = 0;
     let mut live = false;
+    let mut scrolls = false;
     let mut clock = None;
     let mut screen = Vec::new();
     loop {
@@ -324,6 +328,9 @@ async fn session(
                         say(&mut socket, &mut sealed, &size.map_or(FromPhone::Unfit, |(id, cols, rows)| FromPhone::Fit { id, cols, rows })).await?;
                     }
                 }
+                Some(Command::Scroll(id, notches)) => {
+                    if live && scrolls && *watching == Some(id) { say(&mut socket, &mut sealed, &FromPhone::Scroll { id, notches }).await? }
+                }
                 Some(Command::Notify(token)) => {
                     *notify = Some(token.clone());
                     if live { say(&mut socket, &mut sealed, &FromPhone::Notify { token }).await? }
@@ -343,7 +350,8 @@ async fn session(
                 let message = sealed.open(&message?)?;
                 deadline = Instant::now() + DEAD;
                 match MacMessage::decode(&message)? {
-                    MacMessage::Control(FromMac::List { run, terminals, may_type }) => {
+                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can }) => {
+                        scrolls = can;
                         // The numbers of an editor that was started again mean other terminals
                         if *editor != run {
                             if !editor.is_empty() && let Some(id) = watching.take() { on(Event::Gone(id)) }
