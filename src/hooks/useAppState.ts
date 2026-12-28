@@ -177,7 +177,6 @@ export const useAppState = () => {
     toggleAll: folderTreeToggleAll,
     createEntry: folderTreeCreateEntry,
     reloadQuietly: folderTreeReload,
-    searchFiles: folderTreeSearch,
   } = useFolderTree(appSettings.interface.folderTreeFileFilter === 'all');
 
   // File change detection
@@ -762,7 +761,6 @@ export const useAppState = () => {
     folderTreeToggleExpand,
     folderTreeRefreshTree,
     folderTreeToggleAll,
-    folderTreeSearch,
     folderTreeCreateEntry,
     deleteRequest,
     deleteClosesUnsaved: tabsInside(deleteRequest).some(tab => tab.isModified),

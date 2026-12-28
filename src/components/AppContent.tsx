@@ -6,9 +6,10 @@ import Preview from './Preview';
 import TabBar from './TabBar';
 import OutlinePanel from './OutlinePanel';
 import FolderTreePanel from './FolderTreePanel';
+import FileTextSearchDialog from './search/FileTextSearchDialog';
 import EmptyState from './EmptyState';
 import { Tab } from '../types/tab';
-import type { FoundFiles } from '../api/desktopApi';
+import { desktopApi } from '../api/desktopApi';
 import { OutlineDisplayMode } from '../types/outline';
 import { FolderTreeDisplayMode, FolderTreeNode } from '../types/folderTree';
 import { RenderingSettings, PreviewSettings, PreviewDirection, ScrollSyncMode } from '../types/settings';
@@ -100,7 +101,6 @@ interface AppContentProps {
   onFolderTreeCloseFolder: () => void;
   onFolderTreeRefresh: () => void;
   onFolderTreeToggleAll?: () => void;
-  onFolderTreeSearch?: (query: string) => Promise<FoundFiles>;
   onFolderTreeCreate?: (parentPath: string, name: string, isDirectory: boolean) => Promise<string>;
   onFolderTreePanelClose: () => void;
   onRenameRequest?: (filePath: string) => void;
@@ -178,7 +178,6 @@ const AppContent: React.FC<AppContentProps> = ({
   onFolderTreeCloseFolder,
   onFolderTreeRefresh,
   onFolderTreeToggleAll,
-  onFolderTreeSearch,
   onFolderTreeCreate,
   onFolderTreePanelClose,
   onRenameRequest,
@@ -221,6 +220,12 @@ const AppContent: React.FC<AppContentProps> = ({
   // lineNumber, the preview (which has no editor to drive) scrolls to the
   // matching heading element by index (#376).
   const [revealLineRequest, setRevealLineRequest] = useState<{ lineNumber: number; headingIndex: number; requestId: number }>({ lineNumber: 0, headingIndex: 0, requestId: 0 });
+  // The last request that was carried out, or came when there was only the preview.
+  // An editor that is opened later must not jump to it.
+  const [revealedId, setRevealedId] = useState(0);
+  const [textSearchOpen, setTextSearchOpen] = useState(false);
+  /** A line to go to as soon as its file is the one that is shown. */
+  const [lineToShow, setLineToShow] = useState<{ path: string; line: number } | null>(null);
   // Whether the auto-hide vertical sidebar overlay is currently slid in (hover).
   const [sidebarOverlayOpen, setSidebarOverlayOpen] = useState(false);
 
@@ -281,6 +286,19 @@ const AppContent: React.FC<AppContentProps> = ({
   const handleHeadingClick = useCallback((lineNumber: number, headingIndex: number) => {
     setRevealLineRequest(prev => ({ lineNumber, headingIndex, requestId: prev.requestId + 1 }));
   }, []);
+
+  useEffect(() => {
+    if (effectiveViewMode === 'preview') setRevealedId(revealLineRequest.requestId);
+  }, [effectiveViewMode, revealLineRequest.requestId]);
+  useEffect(() => {
+    if (!lineToShow || activeTab?.filePath !== lineToShow.path) return undefined;
+    // The file view may have been hidden until now
+    const timer = setTimeout(() => {
+      handleHeadingClick(lineToShow.line, -1);
+      setLineToShow(null);
+    }, LAYOUT_SETTLE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [lineToShow, activeTab?.filePath, handleHeadingClick]);
 
   // 臨 (Rin) focus mode hides all chrome (tabs, outline, folder tree, etc.).
   // `outlineEnabled` is the persisted master switch; when off the outline never shows.
@@ -486,7 +504,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onRefresh={onFolderTreeRefresh}
             rootPath={folderTreeRootPath}
             onToggleAll={onFolderTreeToggleAll}
-            onSearch={onFolderTreeSearch}
+            onSearchText={() => setTextSearchOpen(true)}
             onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             onHeaderClick={handleExplorerHeaderClick}
@@ -506,6 +524,19 @@ const AppContent: React.FC<AppContentProps> = ({
   return (
     <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
       <BotDialog />
+      <FileTextSearchDialog
+        open={textSearchOpen}
+        onClose={() => setTextSearchOpen(false)}
+        rootPath={folderTreeRootPath}
+        onSearch={desktopApi.searchFileTexts}
+        onStop={() => void desktopApi.stopSearchFileTexts()}
+        onPickFolder={desktopApi.openFolder}
+        onOpenFile={(path, line) => {
+          setTextSearchOpen(false);
+          openFromTree(path);
+          setLineToShow(line === undefined ? null : { path, line });
+        }}
+      />
       {/* Merged left sidebar (fixed): vertical tabs + folder tree */}
       {showMergedLeftSidebar && (
         <Box
@@ -625,7 +656,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onRefresh={onFolderTreeRefresh}
             rootPath={folderTreeRootPath}
             onToggleAll={onFolderTreeToggleAll}
-            onSearch={onFolderTreeSearch}
+            onSearchText={() => setTextSearchOpen(true)}
             onCreate={onFolderTreeCreate}
             onClose={onFolderTreePanelClose}
             width={tabSidebarWidth}
@@ -697,7 +728,8 @@ const AppContent: React.FC<AppContentProps> = ({
                       onStatusChange={onStatusChange}
                       zoomLevel={currentZoom}
                       focusRequestId={focusRequestId}
-                      revealLineRequest={revealLineRequest.requestId > 0 ? revealLineRequest : undefined}
+                      revealLineRequest={revealLineRequest.requestId > revealedId ? revealLineRequest : undefined}
+                      onLineRevealed={setRevealedId}
                       fontSize={editorSettings?.fontSize}
                       fontFamily={editorSettings?.fontFamily}
                       showLineNumbers={editorSettings?.showLineNumbers}
@@ -768,7 +800,8 @@ const AppContent: React.FC<AppContentProps> = ({
                     onStatusChange={onStatusChange}
                     zoomLevel={currentZoom}
                     focusRequestId={focusRequestId}
-                    revealLineRequest={revealLineRequest.requestId > 0 ? revealLineRequest : undefined}
+                    revealLineRequest={revealLineRequest.requestId > revealedId ? revealLineRequest : undefined}
+                      onLineRevealed={setRevealedId}
                     fontSize={editorSettings?.fontSize}
                     fontFamily={editorSettings?.fontFamily}
                     showLineNumbers={editorSettings?.showLineNumbers}
@@ -880,7 +913,7 @@ const AppContent: React.FC<AppContentProps> = ({
               onRefresh={onFolderTreeRefresh}
               rootPath={folderTreeRootPath}
               onToggleAll={onFolderTreeToggleAll}
-              onSearch={onFolderTreeSearch}
+              onSearchText={() => setTextSearchOpen(true)}
               onCreate={onFolderTreeCreate}
               onClose={onFolderTreePanelClose}
               width={DRAWER_WIDTH_PX}

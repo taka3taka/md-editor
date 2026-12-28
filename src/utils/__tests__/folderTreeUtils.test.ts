@@ -1,4 +1,4 @@
-import { joinPath, movablePaths, movedPath, topmostPaths, treeOfPaths } from '../folderTreeUtils';
+import { joinPath, movablePaths, movedPath, topmostPaths, filterTree } from '../folderTreeUtils';
 import { describe, it, expect } from 'vitest';
 import { findNodeInTree, updateTreeNode, toggleNodeExpand } from '../folderTreeUtils';
 import type { FolderTreeNode } from '../../types/folderTree';
@@ -132,12 +132,20 @@ describe('moving and removing paths', () => {
   });
 });
 
-describe('treeOfPaths', () => {
-  const shape = (nodes: FolderTreeNode[]): unknown[] => nodes.map((node) => (node.isDirectory ? [node.path, node.isExpanded, shape(node.children ?? [])] : node.name));
+describe('filterTree', () => {
+  const file = (path: string) => createNode(path.split('/').pop()!, path, false);
+  const tree = [
+    createNode('akf-code', '/akf-code', true),
+    createNode('docs', '/docs', true, [file('/docs/akf.md'), file('/docs/other.md')], true),
+    createNode('closed', '/closed', true, [file('/closed/akf.md')]),
+    file('/か\u3099ぞう.md'),
+  ];
+  const shape = (nodes: FolderTreeNode[]): unknown[] => nodes.map((node) => (node.children?.length ? [node.path, node.isExpanded, shape(node.children)] : node.path));
 
-  it('puts the files into their folders', () => {
-    expect(shape(treeOfPaths('/a', ['/a/x/y/1.md', '/a/x/2.md', '/a/3.md'], new Set(['/a/x/y'])))).toEqual([['/a/x', true, [['/a/x/y', false, ['1.md']], '2.md']], '3.md']);
-    expect(shape(treeOfPaths('/', ['/x/1.md'], new Set()))).toEqual([['/x', true, ['1.md']]]);
-    expect(shape(treeOfPaths('C:\\a', ['C:\\a\\x\\1.md'], new Set()))).toEqual([['C:\\a\\x', true, ['1.md']]]);
+  it('keeps matching folders and files of what is shown', () => {
+    expect(shape(filterTree(tree, 'AKF-code', new Set()))).toEqual(['/akf-code']);
+    expect(shape(filterTree(tree, 'akf', new Set()))).toEqual(['/akf-code', ['/docs', true, ['/docs/akf.md']]]);
+    expect(shape(filterTree(tree, 'md akf', new Set(['/docs'])))).toEqual([['/docs', false, ['/docs/akf.md']]]);
+    expect(filterTree(tree, 'がぞう', new Set())).toHaveLength(1);
   });
 });

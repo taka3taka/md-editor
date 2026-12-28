@@ -179,11 +179,21 @@ pub async fn read_file(path: String) -> Result<String, String> {
 /// lossily, because saving it back would destroy the original.
 pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     // File size check (10MB limit)
+    const MAX: u64 = 10 * 1024 * 1024;
     let metadata = fs::metadata(path).map_err(|_| "File not found".to_string())?;
-    if metadata.len() > 10 * 1024 * 1024 {
+    // Reading a pipe or a device, also through a link, might never end
+    if !metadata.is_file() {
+        return Err("Failed to read file".to_string());
+    }
+    // It can have grown since its size was read
+    let mut bytes = Vec::new();
+    let read = |bytes: &mut Vec<u8>| std::io::Read::read_to_end(&mut std::io::Read::take(fs::File::open(path)?, MAX + 1), bytes);
+    if metadata.len() <= MAX {
+        read(&mut bytes).map_err(|_| "Failed to read file".to_string())?;
+    }
+    if metadata.len() > MAX || bytes.len() as u64 > MAX {
         return Err("File too large (max 10MB)".to_string());
     }
-    let bytes = fs::read(path).map_err(|_| "Failed to read file".to_string())?;
     match String::from_utf8(bytes) {
         Ok(content) => Ok(content
             .strip_prefix('\u{feff}')
@@ -425,11 +435,11 @@ pub fn set_frontend_ready_command(app_handle: tauri::AppHandle) {
 // Tauri command: Read directory entries (for folder tree)
 #[tauri::command]
 pub async fn read_directory(path: String, show_all_files: bool) -> Result<Vec<crate::types::DirEntry>, String> {
-    directory_entries(Path::new(&path), show_all_files)
+    directory_entries(Path::new(&path), show_all_files, false)
 }
 
-/// What the tree lists: folders first, without hidden entries.
-pub(crate) fn directory_entries(dir_path: &Path, show_all_files: bool) -> Result<Vec<crate::types::DirEntry>, String> {
+/// What the tree lists: folders first, and hidden entries only when asked for.
+pub(crate) fn directory_entries(dir_path: &Path, show_all_files: bool, hidden: bool) -> Result<Vec<crate::types::DirEntry>, String> {
     if !dir_path.is_dir() {
         return Err("Path is not a directory".to_string());
     }
@@ -448,7 +458,7 @@ pub(crate) fn directory_entries(dir_path: &Path, show_all_files: bool) -> Result
         let file_name = entry.file_name().to_string_lossy().to_string();
 
         // Skip hidden files (starting with '.')
-        if file_name.starts_with('.') {
+        if !hidden && file_name.starts_with('.') {
             continue;
         }
 

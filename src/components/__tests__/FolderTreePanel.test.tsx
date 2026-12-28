@@ -308,37 +308,34 @@ describe('FolderTreePanel', () => {
     expect(onDeleteRequest).toHaveBeenCalledWith(['/project/src', '/project/README.md']);
   });
 
-  describe('search', () => {
-    const files = [{ path: '/project/docs/deep/plan.md', excerpt: 'the word here' }, { path: '/project/word.md', excerpt: null }];
-    const search = (onSearch: ReturnType<typeof vi.fn>, words = 'word') => {
-      renderPanel({ rootPath: '/project', onSearch, onToggleAll: vi.fn(), onCreate: vi.fn() });
-      fireEvent.click(screen.getByTitle('folderTree.search'));
+  describe('filter', () => {
+    const filter = (words: string, props = {}) => {
+      renderPanel({ rootPath: '/project', onCreate: vi.fn(), ...props });
+      fireEvent.click(screen.getByTitle('folderTree.filter'));
       fireEvent.change(screen.getByRole('textbox'), { target: { value: words } });
     };
 
-    it('shows only the files that were found, in their folders and with the line', async () => {
-      const onSearch = vi.fn().mockResolvedValue({ files, incomplete: false });
-      search(onSearch, ' word ');
-      expect(await screen.findByText('plan.md')).toBeInTheDocument();
-      expect(onSearch).toHaveBeenCalledExactlyOnceWith('word');
-      expect(screen.getByText('the word here')).toBeInTheDocument();
+    it('keeps the files with the word, in their folder', () => {
+      filter(' INDEX ');
+      expect(screen.getByText('src')).toBeInTheDocument();
+      expect(screen.getByText('index.ts')).toBeInTheDocument();
       expect(screen.queryByText('README.md')).not.toBeInTheDocument();
-      expect(screen.queryByTitle('folderTree.collapseAll')).not.toBeInTheDocument();
-      fireEvent.click(screen.getByText('plan.md'));
-      expect(onFileClick).toHaveBeenCalledWith('/project/docs/deep/plan.md');
-    });
-
-    it('folds a folder of the results without touching the tree', async () => {
-      search(vi.fn().mockResolvedValue({ files, incomplete: true }));
-      fireEvent.click(await screen.findByText('docs'));
-      expect(screen.queryByText('deep')).not.toBeInTheDocument();
-      expect(screen.getByText('folderTree.searchIncomplete')).toBeInTheDocument();
+      fireEvent.click(screen.getByText('src'));
+      expect(screen.queryByText('index.ts')).not.toBeInTheDocument();
       expect(onToggleExpand).not.toHaveBeenCalled();
     });
 
-    it('brings the whole tree back with Escape, but not the one of Japanese input', async () => {
-      search(vi.fn().mockResolvedValue({ files: [], incomplete: false }));
-      expect(await screen.findByText('folderTree.searchEmpty')).toBeInTheDocument();
+    it('keeps the folders with the word, which open and close as always', () => {
+      filter('src');
+      expect(screen.getByText('index.ts')).toBeInTheDocument();
+      expect(screen.queryByText('README.md')).not.toBeInTheDocument();
+      fireEvent.click(screen.getByText('src'));
+      expect(onToggleExpand).toHaveBeenCalledWith('/project/src');
+    });
+
+    it('brings the whole tree back with Escape, but not the one of Japanese input', () => {
+      filter('nothing');
+      expect(screen.getByText('folderTree.filterEmpty')).toBeInTheDocument();
       fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape', keyCode: 229 });
       expect(screen.queryByText('README.md')).not.toBeInTheDocument();
       fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
@@ -346,15 +343,8 @@ describe('FolderTreePanel', () => {
       expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     });
 
-    it('does not say that there is nothing when it took too long', async () => {
-      search(vi.fn().mockResolvedValue({ files: [], incomplete: true }));
-      expect(await screen.findByText('folderTree.searchIncomplete')).toBeInTheDocument();
-      expect(screen.queryByText('folderTree.searchEmpty')).not.toBeInTheDocument();
-    });
-
-    it('tells when it failed, and leaves the search to create a file', async () => {
-      search(vi.fn().mockRejectedValue(new Error('no')));
-      expect(await screen.findByText('folderTree.searchFailed')).toBeInTheDocument();
+    it('ends when a file is created', () => {
+      filter('index');
       fireEvent.click(screen.getByTitle('folderTree.newFile'));
       expect(screen.getByText('README.md')).toBeInTheDocument();
       expect(screen.getByRole('textbox')).toHaveAccessibleName('folderTree.newFile');

@@ -138,11 +138,6 @@ export const useFolderTree = (showAllFiles: boolean) => {
     return path;
   }, [reloadQuietly]);
 
-  const searchFiles = useCallback(
-    (query: string) => desktopApi.searchFiles(rootPath ?? '', query, showAllFiles),
-    [rootPath, showAllFiles],
-  );
-
   useEffect(() => {
     if (!restoredRef.current || isLoading) return;
     expandedRef.current = expandedPaths(tree);
@@ -185,6 +180,5 @@ export const useFolderTree = (showAllFiles: boolean) => {
     toggleAll,
     createEntry,
     reloadQuietly,
-    searchFiles,
   };
 };

@@ -4,9 +4,37 @@ import { TEXT_EXTENSIONS } from '../utils/fileTypes';
 import { invoke } from '@tauri-apps/api/core';
 
 export interface FoundFiles {
-  /** In the order of the tree. `excerpt` is the line that was found, when the name alone does not have the words. */
-  files: { path: string; excerpt: string | null }[];
+  /** In the order of the tree. */
+  files: FoundText[];
+  /** There are more, or it took too long. */
   incomplete: boolean;
+}
+
+export interface FoundText {
+  path: string;
+  /** The first of `count` lines, numbered from 1. Every second part is something that was found. */
+  lines: { number: number; parts: string[] }[];
+  count: number;
+}
+
+export interface TextQuery {
+  folder: string;
+  words: string;
+  /** Every word, one of them, the words as they are, or a regular expression. */
+  mode: 'all' | 'any' | 'phrase' | 'pattern';
+  /** Files with one of these words are left out. */
+  exclude: string;
+  matchCase: boolean;
+  /** Words in the name of the file. */
+  name: string;
+  /** Such as `md, txt`. */
+  extensions: string;
+  /** Changed in the last days. */
+  days: number | null;
+  /** Without the folders below. */
+  flat: boolean;
+  /** Also hidden files and `node_modules`. */
+  hidden: boolean;
 }
 
 export interface DirEntry {
@@ -499,9 +527,13 @@ export const desktopApi = {
     await invoke('trash_path', { path });
   },
 
-  /** Files below `path` with every word of `query` in their name or their text. */
-  searchFiles(path: string, query: string, showAllFiles: boolean): Promise<FoundFiles> {
-    return invoke<FoundFiles>('search_files', { path, query, showAllFiles });
+  searchFileTexts(query: TextQuery): Promise<FoundFiles> {
+    return invoke('search_file_texts', { query });
+  },
+
+  /** Makes `searchFileTexts` return what it has found so far. */
+  stopSearchFileTexts(): Promise<void> {
+    return invoke('stop_search_file_texts');
   },
 
   // Read directory entries (via Rust command)

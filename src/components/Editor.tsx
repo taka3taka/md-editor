@@ -48,6 +48,7 @@ interface EditorProps {
   zoomLevel?: number;
   focusRequestId?: number;
   revealLineRequest?: { lineNumber: number; requestId: number };
+  onLineRevealed?: (requestId: number) => void;
   // New editor settings
   fontSize?: number;
   /** User-chosen font family name; '' or undefined = Monaco's platform default. */
@@ -95,6 +96,7 @@ const MarkdownEditor: React.FC<EditorProps> = ({
   zoomLevel = 1.0,
   focusRequestId = 0,
   revealLineRequest,
+  onLineRevealed,
   fontSize = 14,
   fontFamily = '',
   showLineNumbers = true,
@@ -568,15 +570,19 @@ const MarkdownEditor: React.FC<EditorProps> = ({
   }, [scrollFraction]);
 
   // Reveal line when revealLineRequest changes (outline panel heading click)
-  useEffect(() => {
-    if (!revealLineRequest || revealLineRequest.requestId === 0) return;
+  // or a line of another file was picked. Without an editor yet, it is done on mount.
+  const revealLine = () => {
     const editor = editorRef.current;
-    if (!editor) return;
+    if (!editor || !revealLineRequest || revealLineRequest.requestId === 0) return;
 
     editor.revealLineInCenter(revealLineRequest.lineNumber);
     editor.setPosition({ lineNumber: revealLineRequest.lineNumber, column: 1 });
     editor.focus();
-  }, [revealLineRequest?.requestId]);
+    onLineRevealed?.(revealLineRequest.requestId);
+  };
+  const revealLineRef = useRef(revealLine);
+  revealLineRef.current = revealLine;
+  useEffect(() => revealLineRef.current(), [revealLineRequest?.requestId]);
 
   // The model is created once per tab, so follow "Save As" / rename by hand.
   useEffect(() => {
@@ -600,6 +606,7 @@ const MarkdownEditor: React.FC<EditorProps> = ({
 
   const handleEditorDidMount: OnMount = (editor, monacoNs) => {
     editorRef.current = editor;
+    revealLineRef.current();
 
     // Focus using the editor instance directly (avoids race condition with editorRef)
     focusEditor(editor);

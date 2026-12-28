@@ -158,7 +158,6 @@ function AppDesktop() {
     folderTreeToggleExpand,
     folderTreeRefreshTree,
     folderTreeToggleAll,
-    folderTreeSearch,
     folderTreeCreateEntry,
     deleteRequest,
     deleteClosesUnsaved,
@@ -357,7 +356,6 @@ function AppDesktop() {
           onFolderTreeCloseFolder={folderTreeCloseFolder}
           onFolderTreeRefresh={folderTreeRefreshTree}
           onFolderTreeToggleAll={folderTreeToggleAll}
-          onFolderTreeSearch={folderTreeSearch}
           onFolderTreeCreate={folderTreeCreateEntry}
           onFolderTreePanelClose={() => setFolderTreePanelOpen(false)}
           onRenameRequest={handleRenameRequest}

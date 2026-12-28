@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -24,6 +24,7 @@ import {
   InsertDriveFile,
   ExpandMore,
   ChevronRight,
+  FilterList,
   Search,
   CreateNewFolder,
   CreateNewFolderOutlined,
@@ -52,8 +53,7 @@ import { terminalStore } from '../utils/terminalStore';
 import { AGENTS, AGENT_KINDS } from '../utils/agents';
 import { AgentIcon } from './AgentMenu';
 import { dirnameOf } from '../utils/imagePathResolver';
-import { baseName, movablePaths, topmostPaths, treeOfPaths } from '../utils/folderTreeUtils';
-import type { FoundFiles } from '../api/desktopApi';
+import { baseName, movablePaths, topmostPaths, filterTree, nameHasWords } from '../utils/folderTreeUtils';
 
 interface FolderTreePanelProps {
   rootFolderName: string | null;
@@ -68,8 +68,8 @@ interface FolderTreePanelProps {
   rootPath?: string | null;
   /** Close all folders, or open them again. */
   onToggleAll?: () => void;
-  /** Finds files by their name or text. */
-  onSearch?: (query: string) => Promise<FoundFiles>;
+  /** Opens the search in the text of the files. */
+  onSearchText?: () => void;
   /** Creates an empty file or folder and returns its path. */
   onCreate?: (parentPath: string, name: string, isDirectory: boolean) => Promise<string>;
   onClose?: () => void;
@@ -94,11 +94,7 @@ interface TreeNodeProps {
   renderDraft: (depth: number) => React.ReactNode;
   /** Folder that would receive what is being dragged. */
   dropDir: string | null;
-  /** The lines that were found, by the path of their file. */
-  excerpts: ReadonlyMap<string, string>;
 }
-
-const SEARCH_DELAY_MS = 250;
 
 const ROOT_DROP_ID = ':root';
 
@@ -219,7 +215,6 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   draft,
   renderDraft,
   dropDir,
-  excerpts,
 }) => {
   const { setNodeRef: setDragRef, listeners } = useDraggable({ id: node.path });
   // Dropping on a file means the folder it is in
@@ -268,8 +263,6 @@ const TreeNode: React.FC<TreeNodeProps> = ({
         </ListItemIcon>
         <ListItemText
           primary={node.name}
-          secondary={excerpts.get(node.path)}
-          secondaryTypographyProps={{ noWrap: true, title: excerpts.get(node.path), sx: { fontSize: '0.7rem' } }}
           primaryTypographyProps={{
             variant: 'body2',
             noWrap: true,
@@ -296,7 +289,6 @@ const TreeNode: React.FC<TreeNodeProps> = ({
                 draft={draft}
                 renderDraft={renderDraft}
                 dropDir={dropDir}
-                excerpts={excerpts}
               />
             ))}
           </List>
@@ -318,7 +310,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   onRefresh,
   rootPath,
   onToggleAll,
-  onSearch,
+  onSearchText,
   onCreate,
   onClose,
   onHeaderClick,
@@ -338,30 +330,10 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   // The field is shown while this is not null
   const [words, setWords] = useState<string | null>(null);
   const query = words?.trim() ?? '';
-  const [found, setFound] = useState<(FoundFiles & { query: string; root?: string | null; failed?: boolean }) | null>(null);
   const [folded, setFolded] = useState<ReadonlySet<string>>(new Set());
-  // Looks again when the tree was loaded again, as after a file was moved
-  useEffect(() => {
-    if (!query || !rootPath || !onSearch) {
-      setFound(null);
-      return undefined;
-    }
-    let current = true;
-    const show = (result: FoundFiles, failed = false) => { if (current) setFound({ ...result, query, root: rootPath, failed }); };
-    const timer = setTimeout(() => {
-      onSearch(query).then((result) => show(result), () => show({ files: [], incomplete: false }, true));
-    }, SEARCH_DELAY_MS);
-    return () => { current = false; clearTimeout(timer); };
-  }, [query, rootPath, onSearch, tree]);
-  useEffect(() => setFolded(new Set()), [query]);
-  const results = query && found?.root === rootPath ? found : null;
-  const excerpts = useMemo(() => new Map(results?.files.flatMap(({ path, excerpt }) => (excerpt ? [[path, excerpt] as const] : []))), [results]);
-  const shownTree = useMemo(
-    () => (query ? treeOfPaths(rootPath ?? '', results?.files.map((file) => file.path) ?? [], folded) : tree),
-    [query, rootPath, results, folded, tree],
-  );
+  const shownTree = useMemo(() => (query ? filterTree(tree, query, folded) : tree), [query, folded, tree]);
   const toggleFolder = (path: string) => {
-    if (!query) return onToggleExpand(path);
+    if (!query || nameHasWords(baseName(path), query)) return onToggleExpand(path);
     const next = new Set(folded);
     if (!next.delete(path)) next.add(path);
     return setFolded(next);
@@ -523,8 +495,11 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
                   </IconButton>
                 </>
               )}
-              {onSearch && (
-                <IconButton size="small" onClick={() => setWords(words === null ? '' : null)} title={t('folderTree.search')} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
+              <IconButton size="small" onClick={() => setWords(words === null ? '' : null)} title={t('folderTree.filter')} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
+                <FilterList />
+              </IconButton>
+              {onSearchText && (
+                <IconButton size="small" onClick={onSearchText} title={t('textSearch.title')}>
                   <Search />
                 </IconButton>
               )}
@@ -555,9 +530,9 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
             autoFocus
             fullWidth
             value={words}
-            placeholder={t('folderTree.search')}
-            inputProps={{ 'aria-label': t('folderTree.search'), spellCheck: false }}
-            onChange={(e) => setWords(e.target.value)}
+            placeholder={t('folderTree.filter')}
+            inputProps={{ 'aria-label': t('folderTree.filter'), spellCheck: false }}
+            onChange={(e) => { setWords(e.target.value); setFolded(new Set()); }}
             onKeyDown={(e) => {
               e.stopPropagation();
               // 229: the Escape that only gives up Japanese input
@@ -565,7 +540,6 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
             }}
             sx={{ fontSize: '0.8rem', border: 1, borderColor: 'divider', borderRadius: '3px', '&.Mui-focused': { borderColor: 'primary.main' }, '& input': { px: 0.75, py: 0.375 } }}
           />
-          <Box sx={{ width: 14, height: 14, flexShrink: 0 }}>{query && results?.query !== query && <CircularProgress size={14} />}</Box>
         </Box>
       )}
 
@@ -606,11 +580,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
             <CircularProgress size={24} />
           </Box>
         ) : query && shownTree.length === 0 ? (
-          results && (
-            <Typography role="status" variant="body2" color="text.secondary" sx={{ p: 2 }}>
-              {t(results.failed ? 'folderTree.searchFailed' : results.incomplete ? 'folderTree.searchIncomplete' : 'folderTree.searchEmpty')}
-            </Typography>
-          )
+          <Typography role="status" variant="body2" color="text.secondary" sx={{ p: 2 }}>{t('folderTree.filterEmpty')}</Typography>
         ) : shownTree.length === 0 ? (
           <Box sx={{ p: 2 }}>
             <Typography variant="body2" color="text.secondary">
@@ -619,9 +589,6 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
           </Box>
         ) : (
           <List dense disablePadding>
-            {query && results?.incomplete && (
-              <Typography role="status" variant="caption" color="text.secondary" sx={{ display: 'block', px: 1.5, py: 0.5 }}>{t('folderTree.searchIncomplete')}</Typography>
-            )}
             {shownTree.map((node) => (
               <TreeNode
                 key={node.path}
@@ -634,7 +601,6 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
                 draft={draft}
                 renderDraft={renderDraft}
                 dropDir={dropDir}
-                excerpts={excerpts}
               />
             ))}
           </List>
