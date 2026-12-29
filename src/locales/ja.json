@@ -858,6 +858,8 @@
     "split": "分割表示",
     "splitNone": "分割なし",
     "groupBy": "グループ化",
+    "openGroups": "すべて開く",
+    "foldGroups": "すべて閉じる",
     "groupByNone": "グループ化しない",
     "groupByCwd": "開始フォルダごと",
     "groupByAddDirs": "追加フォルダごと",

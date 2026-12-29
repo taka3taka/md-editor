@@ -857,6 +857,8 @@
     "split": "Split View",
     "splitNone": "No Split",
     "groupBy": "Group By",
+    "openGroups": "Expand All",
+    "foldGroups": "Collapse All",
     "groupByNone": "No Grouping",
     "groupByCwd": "Start Folder",
     "groupByAddDirs": "Additional Folders",

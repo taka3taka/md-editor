@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, UnfoldLess, UnfoldMore } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -79,6 +79,22 @@ const GroupingButton: React.FC<{ groupBy: TerminalGrouping }> = ({ groupBy }) =>
       </Menu>
     </>
   );
+};
+
+/** Opens or folds all groups of the terminal list. */
+const FoldButtons: React.FC<{ ids: string[]; folded: string[] }> = ({ ids, folded }) => {
+  const { t } = useTranslation();
+  const count = ids.filter((id) => folded.includes(id)).length;
+  return ([['terminal.openGroups', UnfoldMore, false, count === 0], ['terminal.foldGroups', UnfoldLess, true, count === ids.length]] as const).map(([label, Icon, fold, disabled]) => (
+    <Tooltip key={label} title={t(label)}>
+      {/* A disabled button tells nothing about the mouse */}
+      <span>
+        <IconButton size="small" color="inherit" aria-label={t(label)} disabled={disabled} onClick={() => terminalStore.foldGroups(ids, fold)}>
+          <Icon sx={{ fontSize: 18 }} />
+        </IconButton>
+      </span>
+    </Tooltip>
+  ));
 };
 
 /** A folder in the heading of the panel. Short of room it loses its beginning, as the end tells it apart. */
@@ -194,6 +210,7 @@ const TerminalPanel: React.FC<{
   const layout = splitLayout(viewerHidden ? { ...state, position: 'bottom' } : state);
   const [splitMenu, setSplitMenu] = useState<HTMLElement | null>(null);
   const right = position === 'right';
+  const groups = groupBy === 'none' ? [] : groupTabs(tabs, groupBy);
   const [sizes, setSizes] = useState(() => ({ bottom: storedSize('bottom'), right: storedSize('right') }));
   const size = sizes[position];
   const active = tabs.find((tab) => tab.key === activeKey);
@@ -346,6 +363,7 @@ const TerminalPanel: React.FC<{
         ))}
       </Menu>
       <GroupingButton groupBy={groupBy} />
+      {groups.length > 0 && <FoldButtons ids={groups.map((group) => group.id)} folded={folded} />}
       <Tooltip title={t('terminal.new')}>
         <IconButton size="small" color="inherit" onClick={() => terminalStore.open()}>
           <Add fontSize="small" />
@@ -465,7 +483,7 @@ const TerminalPanel: React.FC<{
           })}
         </Box>
         <TerminalList>
-          {groupBy === 'none' ? tabs.map(listRow) : groupTabs(tabs, groupBy).map((group) => (
+          {groupBy === 'none' ? tabs.map(listRow) : groups.map((group) => (
             <GroupSection
               key={group.id}
               group={group}

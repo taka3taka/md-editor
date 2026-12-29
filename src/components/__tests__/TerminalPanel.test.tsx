@@ -33,6 +33,29 @@ it('folds a group from its heading without ending the terminals', async () => {
   act(() => terminalStore.reset());
 });
 
+it('folds and opens all groups, and leaves those of another grouping alone', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  terminalStore.open('/dev/b');
+  terminalStore.setGroupBy('cwd');
+  await act(async () => { render(<TerminalPanel />); });
+  const button = (name: string) => screen.getByRole('button', { name });
+  expect(button('terminal.openGroups')).toBeDisabled();
+  fireEvent.click(button('terminal.foldGroups'));
+  expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  expect(button('terminal.foldGroups')).toBeDisabled();
+  act(() => terminalStore.setGroupBy('project'));
+  expect(screen.getAllByRole('tab')).toHaveLength(2);
+  fireEvent.click(button('terminal.foldGroups'));
+  fireEvent.click(button('terminal.openGroups'));
+  expect(screen.getAllByRole('tab')).toHaveLength(2);
+  act(() => terminalStore.setGroupBy('cwd'));
+  expect(screen.queryAllByRole('tab')).toHaveLength(0);
+  act(() => terminalStore.setGroupBy('none'));
+  expect(screen.queryByRole('button', { name: 'terminal.foldGroups' })).toBeNull();
+  act(() => terminalStore.reset());
+});
+
 it('shows a spinner for the terminals that work, also on a folded group', async () => {
   terminalStore.reset();
   terminalStore.open('/dev/a');

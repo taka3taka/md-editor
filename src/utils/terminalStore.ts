@@ -307,6 +307,11 @@ export const terminalStore = {
     const folded = state.folded.includes(id) ? state.folded.filter((other) => other !== id) : [...state.folded, id];
     set({ ...state, folded });
   },
+  /** Folds or opens these groups. The ones of other groupings stay as they are. */
+  foldGroups(ids: string[], fold: boolean) {
+    const others = state.folded.filter((id) => !ids.includes(id));
+    set({ ...state, folded: fold ? [...others, ...ids] : others });
+  },
   setViewerHidden(viewerHidden: boolean) {
     if (viewerHidden !== state.viewerHidden) set({ ...state, viewerHidden });
   },
