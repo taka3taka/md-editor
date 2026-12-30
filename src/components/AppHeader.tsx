@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AppBar, Box, Toolbar, Divider, IconButton, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Search, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowUp } from '@mui/icons-material';
+import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Search, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight, KeyboardDoubleArrowUp, LinkOutlined } from '@mui/icons-material';
 
 import { RecentFile } from '../types/recentFiles';
 import { storeApi } from '../api/storeApi';
@@ -14,7 +14,7 @@ import { requestSearch } from '../utils/editorSearch';
 import { getFileKind } from '../utils/fileTypes';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import BotMenuButton from './bots/BotMenu';
-import { reachesHeader, terminalStore, useTerminalState } from '../utils/terminalStore';
+import { isOnLeft, reachesHeader, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
@@ -24,6 +24,8 @@ interface AppHeaderProps {
   activeTab: Tab | null;
   // Whether the outline is currently showing (drives the button's lit/dimmed state).
   outlineActive: boolean;
+  /** The address bar above the file is shown. */
+  addressOpen?: boolean;
   folderTreePanelOpen: boolean;
   folderTreeDisplayMode: FolderTreeDisplayMode;
   rinActive: boolean;
@@ -48,6 +50,7 @@ interface AppHeaderProps {
   onRecentFileSelect: (filePath: string) => void;
   onOutlineToggle: () => void;
   onFolderTreeToggle: () => void;
+  onAddressToggle?: () => void;
 
   // Translation
   t: (key: string, options?: Record<string, string | number>) => string;
@@ -89,6 +92,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   tabs,
   activeTab,
   outlineActive,
+  addressOpen = false,
   folderTreePanelOpen,
   folderTreeDisplayMode,
   tabSlotRef,
@@ -106,6 +110,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   onRecentFileSelect,
   onOutlineToggle,
   onFolderTreeToggle,
+  onAddressToggle,
   t,
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
@@ -118,8 +123,11 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const terminal = useTerminalState();
   const { visible: terminalVisible, position, viewerHidden } = terminal;
   const terminalOnTop = reachesHeader(terminal);
+  const terminalOnLeft = isOnLeft(terminal);
   const overlayTitleBar = useOverlayTitleBar();
-  const startPadding = overlayTitleBar ? WINDOW_BUTTONS_PX : leftWidth ? 0 : 12;
+  const startPadding = overlayTitleBar ? WINDOW_BUTTONS_PX : leftWidth || terminalOnLeft ? 0 : 12;
+  // What is above the folder panel starts at the edge of the window only without the terminal
+  const folderStart = terminalOnLeft ? 0 : startPadding;
 
   // Load recent files
   useEffect(() => {
@@ -151,13 +159,14 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         sx={{
           '&&': { minHeight: HEADER_HEIGHT_PX },
           pl: `${startPadding}px`,
+          '--header-start': `${startPadding}px`,
           '& .MuiSvgIcon-root': { fontSize: 18 },
           '& .MuiIconButton-root': { p: 0.5 },
           '& .MuiToggleButton-root': { py: '2px', px: '6px' },
         }}
       >
         {/* Above the folder panel */}
-        <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', minWidth: `${Math.max(0, leftWidth - startPadding)}px`, pr: 0.5 }}>
+        <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', minWidth: `${Math.max(0, leftWidth - folderStart)}px`, pl: terminalOnLeft ? 1 : 0, pr: 0.5 }}>
           {/* The title that the window no longer shows */}
           <Box sx={{ flex: 1, pr: overlayTitleBar ? 1 : 0, whiteSpace: 'nowrap', cursor: 'default', userSelect: 'none', typography: 'body2', fontSize: '0.8125rem', fontWeight: 600 }}>
             {overlayTitleBar && t('app.title')}
@@ -177,12 +186,11 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           </Tooltip>
         </Box>
 
-        {/* Above the file view. While that is hidden only the tabs stay, to bring it back. */}
+        {/* Above the file view, and hidden with it. The heading of the terminal has the button to bring it back. */}
         <Box
           data-testid="header-file-view"
           sx={{
-            display: 'flex', alignItems: 'center', minWidth: 0,
-            ...(viewerHidden ? { flex: '0 1 auto', maxWidth: '50%' } : { flex: 1, containerType: 'inline-size' }),
+            display: viewerHidden ? 'none' : 'flex', alignItems: 'center', minWidth: 0, flex: 1, containerType: 'inline-size',
             // The arrows would leave no room for a tab; they still scroll sideways
             [NARROW]: { '& .MuiTabs-scrollButtons': { display: 'none' } },
           }}
@@ -231,6 +239,11 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               <Box sx={{ display: 'none', [NARROW]: { display: 'block' } }}>
                 <ViewModeButton viewMode={viewMode} onChange={onViewModeChange} t={t} />
               </Box>
+              <Tooltip title={t('address.toggle')}>
+                <IconButton color="inherit" aria-label={t('address.toggle')} aria-pressed={addressOpen} onClick={onAddressToggle} sx={{ opacity: addressOpen ? 1 : 0.5 }}>
+                  <LinkOutlined />
+                </IconButton>
+              </Tooltip>
               <Tooltip title={`${t('search.open')} (${formatKeyboardShortcut('F')})`}>
                 <span>
                   <IconButton color="inherit" aria-label={t('search.open')} disabled={!editorShown} onClick={requestSearch}>
@@ -254,7 +267,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
                 <Tooltip title={t('terminal.hideViewer')}>
                   <IconButton color="inherit" aria-label={t('terminal.hideViewer')} onClick={() => terminalStore.setViewerHidden(true)} sx={{ mr: 0.5 }}>
                     {/* Folds away from the terminal */}
-                    {position === 'right' ? <KeyboardDoubleArrowLeft /> : <KeyboardDoubleArrowUp />}
+                    {terminalOnLeft ? <KeyboardDoubleArrowRight /> : position === 'right' ? <KeyboardDoubleArrowLeft /> : <KeyboardDoubleArrowUp />}
                   </IconButton>
                 </Tooltip>
               )}
@@ -263,7 +276,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         </Box>
 
         {/* Above the terminal, whose panel puts its heading here when it reaches up to the header. */}
-        <Box ref={terminalSlotRef} sx={{ display: 'flex', alignSelf: 'stretch', minWidth: 0, flex: viewerHidden ? 1 : '0 0 auto' }} />
+        <Box ref={terminalSlotRef} sx={{ order: terminalOnLeft ? -1 : 0, display: 'flex', alignSelf: 'stretch', minWidth: 0, flex: viewerHidden ? 1 : '0 0 auto' }} />
         {!terminalOnTop && (
           <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, pr: 1 }}>
             <Tooltip title={t('terminal.toggle')}>

@@ -111,6 +111,16 @@ describe('AppContent', () => {
     expect(screen.queryByTestId('preview')).not.toBeInTheDocument();
   });
 
+  it('shows the address bar only when asked for', () => {
+    const props = createDefaultProps();
+    const { rerender } = render(<AppContent {...props} />);
+    expect(screen.queryByRole('textbox', { name: 'address.label' })).toBeNull();
+    rerender(<AppContent {...props} addressOpen />);
+    expect(screen.getByRole('textbox')).toBeInTheDocument();
+    rerender(<AppContent {...props} addressOpen rinActive />);
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
   // T-AC-03: preview only mode
   it('T-AC-03: renders only preview in preview mode', () => {
     render(<AppContent {...createDefaultProps()} viewMode="preview" />);

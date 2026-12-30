@@ -10,12 +10,14 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicU32, AtomicUsize, Ordering};
 use std::sync::{mpsc, Arc, Mutex, OnceLock};
 use std::thread;
+use std::time::{Instant, SystemTime};
 
 use portable_pty::{native_pty_system, ChildKiller, CommandBuilder, MasterPty, PtySize};
 use tauri::ipc::{Channel, InvokeResponseBody};
 use tauri::Manager;
 
 use crate::agent::{self, AgentKind, AgentLaunch, SavedSession};
+use crate::last_used::{milliseconds, LastUsed};
 use crate::{bot, remote};
 use crate::session_search::Query;
 
@@ -29,6 +31,7 @@ struct Session {
     /// The shell or agent the terminal was opened with.
     #[cfg_attr(windows, allow(dead_code))]
     pid: Option<u32>,
+    last_used: Arc<Mutex<LastUsed>>,
 }
 
 /// Writes on a thread of its own: when the program in the terminal does not
@@ -128,6 +131,32 @@ pub async fn agent_sessions(
     found.await.map_err(|e| e.to_string())
 }
 
+/// When the conversation it goes on with was last written to.
+fn conversation_time(launch: &AgentLaunch) -> Option<u64> {
+    let id = Some(launch.session_id.as_str()).filter(|id| !id.is_empty())?;
+    let file = match launch.kind {
+        AgentKind::Claude => crate::claude::find_transcript(id),
+        AgentKind::Codex => crate::codex::transcript(id),
+        AgentKind::Gemini => crate::gemini::transcript(id),
+    }?;
+    Some(milliseconds(std::fs::metadata(file).ok()?.modified().ok()?))
+}
+
+/// Milliseconds since 1970, or 0 when it is not known.
+pub fn updated(id: u32) -> u64 {
+    let map = sessions().lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    map.get(&id).map_or(0, |session| last_used(session).at())
+}
+
+fn last_used(session: &Session) -> std::sync::MutexGuard<'_, LastUsed> {
+    session.last_used.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+#[tauri::command]
+pub async fn terminal_updated(id: u32) -> u64 {
+    updated(id)
+}
+
 /// Start a shell, or the given agent, in `cwd` (the home
 /// folder when it is missing or not a folder).
 #[tauri::command]
@@ -135,6 +164,7 @@ pub async fn terminal_open(
     app: tauri::AppHandle,
     mut agent: Option<AgentLaunch>,
     cwd: Option<String>,
+    updated: Option<u64>,
     cols: u16,
     rows: u16,
     on_output: Channel<InvokeResponseBody>,
@@ -145,6 +175,9 @@ pub async fn terminal_open(
     }
     let pair = native_pty_system().openpty(size(cols, rows)).map_err(|e| fail(&e))?;
 
+    // Terminals saved by an editor of before have no time
+    let updated = updated.or_else(|| conversation_time(agent.as_ref()?)).unwrap_or(0);
+    let last_used = Arc::new(Mutex::new(LastUsed::new(updated, Instant::now())));
     let mut questions = None;
     let mut command = match &agent {
         Some(launch) => {
@@ -168,7 +201,7 @@ pub async fn terminal_open(
     let id = NEXT_ID.fetch_add(1, Ordering::Relaxed);
     sessions().lock().map_err(|e| fail(&e))?.insert(
         id,
-        Session { keyboard: Keyboard::new(writer), master: pair.master, own_size: (cols, rows), phone_size: None, killer: child.clone_killer(), pid: child.process_id() },
+        Session { keyboard: Keyboard::new(writer), master: pair.master, own_size: (cols, rows), phone_size: None, killer: child.clone_killer(), pid: child.process_id(), last_used: last_used.clone() },
     );
 
     remote::opened(id, cols, rows, agent.as_ref(), dir.as_deref());
@@ -187,6 +220,9 @@ pub async fn terminal_open(
                 break;
             }
             remote::output(id, &buffer[..n]);
+            if let Ok(mut last_used) = last_used.lock() {
+                last_used.on_output(Instant::now(), SystemTime::now());
+            }
         }
     });
     // ConPTY does not end the output stream when the shell exits, so wait for
@@ -213,7 +249,9 @@ pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
 fn write(id: u32, data: &[u8]) -> Result<(), String> {
     remote::input(id);
     let map = sessions().lock().map_err(|e| e.to_string())?;
-    map.get(&id).ok_or("Terminal is closed")?.keyboard.write(data)
+    let session = map.get(&id).ok_or("Terminal is closed")?;
+    last_used(session).on_input(data, Instant::now(), SystemTime::now());
+    session.keyboard.write(data)
 }
 
 /// Written by the app itself, for a bot.
@@ -228,10 +266,12 @@ pub fn write_if_read(id: u32, data: &[u8]) -> Result<(), String> {
     bot::typed(id, &String::from_utf8_lossy(data));
     remote::input(id);
     let map = sessions().lock().map_err(|e| e.to_string())?;
-    let keyboard = &map.get(&id).ok_or("Terminal is closed")?.keyboard;
+    let session = map.get(&id).ok_or("Terminal is closed")?;
+    let keyboard = &session.keyboard;
     if keyboard.waiting.load(Ordering::SeqCst) > 0 {
         return Err("The program does not read".into());
     }
+    last_used(session).on_input(data, Instant::now(), SystemTime::now());
     keyboard.write(data)
 }
 
@@ -256,6 +296,7 @@ fn change_size(id: u32, change: impl FnOnce(&mut Session)) -> Result<(), String>
     if (cols, rows) == before {
         return Ok(());
     }
+    last_used(session).on_resize(Instant::now());
     session.master.resize(size(cols, rows)).map_err(|e| e.to_string())?;
     drop(map);
     remote::resized(id, cols, rows);
@@ -326,7 +367,7 @@ mod tests {
             let child = pair.slave.spawn_command(command).unwrap();
             let keyboard = Keyboard::new(pair.master.take_writer().unwrap());
             let mut reader = pair.master.try_clone_reader().unwrap();
-            sessions().lock().unwrap().insert(id, Session { keyboard, master: pair.master, own_size: (80, 24), phone_size: None, killer: child.clone_killer(), pid: child.process_id() });
+            sessions().lock().unwrap().insert(id, Session { keyboard, master: pair.master, own_size: (80, 24), phone_size: None, last_used: Arc::new(Mutex::new(LastUsed::new(0, Instant::now()))), killer: child.clone_killer(), pid: child.process_id() });
             let (told, output) = mpsc::channel();
             thread::spawn(move || {
                 let mut buffer = [0u8; 1024];

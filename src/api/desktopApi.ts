@@ -209,6 +209,11 @@ export const desktopApi = {
   },
 
   // Read file from file path (for restoration)
+  /** What a path typed by the user means. Null when there is no such file or folder. */
+  async resolveAddress(text: string, folders: string[]): Promise<{ path: string; isDirectory: boolean; line: number | null } | null> {
+    return invoke('resolve_address', { text, folders });
+  },
+
   async readFileFromPath(filePath: string): Promise<string> {
     try {
       const content = await invoke<string>('read_file', { path: filePath });

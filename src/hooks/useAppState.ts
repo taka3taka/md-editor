@@ -171,6 +171,7 @@ export const useAppState = () => {
     tree: folderTree,
     isLoading: folderTreeIsLoading,
     openFolder: folderTreeOpenFolder,
+    openFolderAt: folderTreeOpenFolderAt,
     closeFolder: folderTreeCloseFolder,
     toggleExpand: folderTreeToggleExpand,
     refreshTree: folderTreeRefreshTree,
@@ -499,8 +500,7 @@ export const useAppState = () => {
     }
   }, [openFile, requestEditorFocus, t]);
 
-  const handleOpenFolder = useCallback(async () => {
-    const selected = await folderTreeOpenFolder();
+  const showFolder = useCallback((selected: string | null) => {
     if (selected) {
       setFolderTreePanelOpen(true);
       if (appSettings.interface.folderTreeDisplayMode === 'off') {
@@ -514,7 +514,10 @@ export const useAppState = () => {
         handleAppSettingsChange(updatedSettings);
       }
     }
-  }, [folderTreeOpenFolder, appSettings, handleAppSettingsChange]);
+  }, [appSettings, handleAppSettingsChange]);
+
+  const handleOpenFolder = useCallback(async () => showFolder(await folderTreeOpenFolder()), [folderTreeOpenFolder, showFolder]);
+  const handleOpenFolderAt = useCallback(async (path: string) => showFolder(await folderTreeOpenFolderAt(path)), [folderTreeOpenFolderAt, showFolder]);
 
   const handleCloseSnackbar = () => setSnackbar({ ...snackbar, open: false });
 
@@ -732,6 +735,7 @@ export const useAppState = () => {
     handleKeyDown,
     handleFolderTreeFileClick,
     handleOpenFolder,
+    handleOpenFolderAt,
 
     // Tab handlers
     removeTab,

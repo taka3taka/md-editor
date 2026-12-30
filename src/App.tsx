@@ -4,6 +4,8 @@ import { CssBaseline, Box, Typography } from '@mui/material';
 
 import AppHeader from './components/AppHeader';
 import TitleBarSpace from './components/TitleBarSpace';
+import { focusAddressBar } from './components/AddressBar';
+import { botStore } from './utils/botStore';
 import AppContent from './components/AppContent';
 import AppDialogs from './components/AppDialogs';
 import StarPromptCard from './components/StarPromptCard';
@@ -24,7 +26,18 @@ import './styles/base.css';
 import './styles/markdown.css';
 import './styles/syntax.css';
 
+const ADDRESS_KEY = 'mdviewer.addressOpen';
+
 function AppDesktop() {
+  const [addressOpen, setAddressOpen] = useState(() => localStorage.getItem(ADDRESS_KEY) === 'true');
+  const toggleAddress = () => {
+    localStorage.setItem(ADDRESS_KEY, String(!addressOpen));
+    setAddressOpen(!addressOpen);
+    if (addressOpen) return;
+    // The page of a bot would be in its place
+    botStore.select(null);
+    focusAddressBar();
+  };
   const {
     // State
     theme,
@@ -139,6 +152,7 @@ function AppDesktop() {
     folderTreeIsLoading,
     handleFolderTreeFileClick,
     handleOpenFolder,
+    handleOpenFolderAt,
 
     // Focus
     focusRequestId,
@@ -274,6 +288,8 @@ function AppDesktop() {
             tabs={tabs}
             activeTab={activeTab}
             outlineActive={outlineActive}
+            addressOpen={addressOpen}
+            onAddressToggle={toggleAddress}
             folderTreePanelOpen={folderTreePanelOpen}
             folderTreeDisplayMode={appSettings.interface.folderTreeDisplayMode}
             rinActive={rinActive}
@@ -353,6 +369,8 @@ function AppDesktop() {
           onFolderTreeFileClick={handleFolderTreeFileClick}
           onFolderTreeToggleExpand={folderTreeToggleExpand}
           onFolderTreeOpenFolder={handleOpenFolder}
+          onOpenFolderAt={handleOpenFolderAt}
+          addressOpen={addressOpen}
           onFolderTreeCloseFolder={folderTreeCloseFolder}
           onFolderTreeRefresh={folderTreeRefreshTree}
           onFolderTreeToggleAll={folderTreeToggleAll}

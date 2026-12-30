@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import TerminalPanel from '../TerminalPanel';
-import { agentOptionsOf, terminalStore, type TerminalTab } from '../../utils/terminalStore';
+import { agentOptionsOf, initialState, terminalStore, type TerminalTab } from '../../utils/terminalStore';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve('bash')) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -28,7 +28,7 @@ it('folds a group from its heading without ending the terminals', async () => {
   await act(async () => { render(<TerminalPanel />); });
   expect(screen.getAllByRole('tab')).toHaveLength(2);
   fireEvent.click(screen.getByRole('button', { name: /^a\s*1$/ }));
-  expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['bash2']);
+  expect(screen.getAllByRole('tab').map((tab) => tab.lastChild?.textContent)).toEqual(['2']);
   expect(screen.getAllByTestId('terminal-cell')).toHaveLength(2);
   act(() => terminalStore.reset());
 });
@@ -53,6 +53,44 @@ it('folds and opens all groups, and leaves those of another grouping alone', asy
   expect(screen.queryAllByRole('tab')).toHaveLength(0);
   act(() => terminalStore.setGroupBy('none'));
   expect(screen.queryByRole('button', { name: 'terminal.foldGroups' })).toBeNull();
+  act(() => terminalStore.reset());
+});
+
+it('shows when the terminals were used, the latest first in their group', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  terminalStore.open('/dev/b');
+  terminalStore.open('/dev/a');
+  const [first, , third] = terminalStore.get().tabs.map((tab) => tab.key);
+  const at = (hour: number) => new Date(2020, 4, 6, hour, 30).getTime();
+  act(() => {
+    terminalStore.get().tabs.forEach((tab, index) => terminalStore.setUpdated(tab.key, at(8 + index)));
+    terminalStore.setGroupBy('cwd');
+  });
+  await act(async () => { render(<TerminalPanel />); });
+  const numbers = () => screen.getAllByRole('tab').map((tab) => tab.lastChild?.textContent);
+  expect(numbers()).toEqual(['3', '1', '2']);
+  expect(screen.getAllByText('2020/5/6')).toHaveLength(3);
+  act(() => terminalStore.setUpdated(first, at(12)));
+  expect(numbers()).toEqual(['1', '3', '2']);
+  act(() => { terminalStore.setGroupBy('none'); terminalStore.setUpdated(third, at(11)); });
+  expect(numbers()).toEqual(['1', '3', '2']);
+  act(() => terminalStore.reset());
+});
+
+it('goes to the left of the files and back', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  await act(async () => { render(<TerminalPanel />); });
+  expect(screen.queryByRole('button', { name: 'terminal.swap' })).toBeNull();
+  act(() => terminalStore.setPosition('right'));
+  const panel = document.querySelector('.terminal-panel');
+  expect(panel).toHaveStyle({ order: '0' });
+  fireEvent.click(screen.getByRole('button', { name: 'terminal.swap' }));
+  expect(panel).toHaveStyle({ order: '-1', flexDirection: 'row-reverse' });
+  expect(initialState().swapped).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'terminal.swap' }));
+  expect(panel).toHaveStyle({ order: '0' });
   act(() => terminalStore.reset());
 });
 

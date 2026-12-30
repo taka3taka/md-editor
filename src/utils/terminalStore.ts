@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { AGENT_KINDS, type AgentKind } from './agents';
-import { GROUPINGS, groupId, type TerminalGrouping } from './terminalGroups';
+import { GROUPINGS, groupId, minuteOf, type TerminalGrouping } from './terminalGroups';
 
 /**
  * State of the terminal panel. A tiny store rather than props, because the
@@ -47,6 +47,8 @@ export interface TerminalTab {
   key: number;
   cwd?: string;
   agent?: AgentSession;
+  /** When something last happened in it, in milliseconds since 1970. */
+  updated?: number;
 }
 
 const optionsKey = (kind: AgentKind) => `mdviewer.${kind}Options`;
@@ -110,6 +112,8 @@ export interface TerminalState {
   visible: boolean;
   /** The file view is put away so the terminals get its space. */
   viewerHidden: boolean;
+  /** Beside the files, the terminals are on the left. */
+  swapped: boolean;
   tabs: TerminalTab[];
   activeKey: number | null;
   groupBy: TerminalGrouping;
@@ -126,6 +130,7 @@ export interface TerminalState {
 }
 
 const POSITION_KEY = 'mdviewer.terminalPosition';
+const SWAPPED_KEY = 'mdviewer.terminalSwapped';
 const VIEWER_KEY = 'mdviewer.viewerHidden';
 const GROUP_KEY = 'mdviewer.terminalGroupBy';
 /** Every terminal has a start folder, unlike a project. */
@@ -137,11 +142,11 @@ const SPLIT_KEY = 'mdviewer.terminalSplit';
 let nextKey = 1;
 
 /** A terminal as saved. Before there were other agents, `claude` held what is now in `agent`. */
-type SavedTab = { cwd?: string; agent?: AgentSession; claude?: Omit<AgentSession, 'kind'> };
+type SavedTab = { cwd?: string; updated?: number; agent?: AgentSession; claude?: Omit<AgentSession, 'kind'> };
 
-const restore = ({ cwd, agent, claude }: SavedTab): TerminalTab[] => {
+const restore = ({ cwd, updated, agent, claude }: SavedTab): TerminalTab[] => {
   const found: AgentSession | undefined = agent ?? (claude && { ...claude, kind: 'claude' });
-  return found && AGENT_KINDS.includes(found.kind) ? [{ key: nextKey++, cwd, agent: found }] : [];
+  return found && AGENT_KINDS.includes(found.kind) ? [{ key: nextKey++, cwd, updated, agent: found }] : [];
 };
 
 /** The state at startup: the agent terminals left open last time come back. */
@@ -152,6 +157,7 @@ export const initialState = (): TerminalState => {
   const split = Number(localStorage.getItem(SPLIT_KEY));
   return {
     position: localStorage.getItem(POSITION_KEY) === 'right' ? 'right' : 'bottom',
+    swapped: localStorage.getItem(SWAPPED_KEY) === 'true',
     split: SPLITS.find((count) => count === split) ?? 1,
     visible: tabs.length > 0,
     viewerHidden: tabs.length > 0 && localStorage.getItem(VIEWER_KEY) === 'true',
@@ -171,7 +177,7 @@ const listeners = new Set<() => void>();
 
 const set = (next: TerminalState) => {
   if (next.tabs !== state.tabs) {
-    const sessions = next.tabs.filter((tab) => tab.agent).map(({ cwd, agent }) => ({ cwd, agent }));
+    const sessions = next.tabs.filter((tab) => tab.agent).map(({ cwd, updated, agent }) => ({ cwd, updated, agent }));
     localStorage.setItem(SESSIONS_KEY, JSON.stringify(sessions));
   }
   if (next.activeKey !== state.activeKey) {
@@ -194,7 +200,7 @@ const unfoldFor = (tab: TerminalTab) => {
 };
 
 const add = (tab: TerminalTab) =>
-  set({ ...state, visible: true, tabs: [...state.tabs, tab], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
+  set({ ...state, visible: true, tabs: [...state.tabs, { ...tab, updated: Date.now() }], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
 
 export const terminalStore = {
   get: () => state,
@@ -281,6 +287,12 @@ export const terminalStore = {
     if (!state.tabs.some((tab) => tab.key === key && tab.agent && tab.agent.sessionId !== sessionId)) return;
     set({ ...state, tabs: state.tabs.map((tab) => (tab.key === key && tab.agent ? { ...tab, agent: { ...tab.agent, sessionId } } : tab)) });
   },
+  /** In whole minutes, so that terminals that work at the same time do not keep changing places. */
+  setUpdated(key: number, time: number) {
+    const updated = Math.floor(time / 60_000) * 60_000;
+    if (!updated || !state.tabs.some((tab) => tab.key === key && minuteOf(tab) !== updated)) return;
+    set({ ...state, tabs: state.tabs.map((tab) => (tab.key === key ? { ...tab, updated } : tab)) });
+  },
   setActivity(key: number, change: TerminalActivity) {
     const current = state.activity[key] ?? {};
     const same = (Object.keys(change) as (keyof TerminalActivity)[]).every((name) => current[name] === change[name]);
@@ -298,6 +310,10 @@ export const terminalStore = {
   setPosition(position: TerminalPosition) {
     localStorage.setItem(POSITION_KEY, position);
     set({ ...state, position });
+  },
+  swap() {
+    localStorage.setItem(SWAPPED_KEY, String(!state.swapped));
+    set({ ...state, swapped: !state.swapped });
   },
   setGroupBy(groupBy: TerminalGrouping) {
     localStorage.setItem(GROUP_KEY, groupBy);
@@ -318,7 +334,7 @@ export const terminalStore = {
   /** Show `split` terminals at once, starting more shells if there are too few. */
   setSplit(split: TerminalSplit) {
     const added: TerminalTab[] = [];
-    while (state.tabs.length + added.length < split) added.push({ key: nextKey++, cwd: defaultCwd });
+    while (state.tabs.length + added.length < split) added.push({ key: nextKey++, cwd: defaultCwd, updated: Date.now() });
     const tabs = [...state.tabs, ...added];
     set({ ...state, split, visible: true, tabs, activeKey: state.activeKey ?? tabs[0].key });
   },
@@ -335,7 +351,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, swapped: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
   },
 };
 
@@ -344,6 +360,9 @@ export const useTerminalState = () => useSyncExternalStore(terminalStore.subscri
 /** Whether the terminal panel starts right below the header, which then holds its heading. */
 export const reachesHeader = ({ visible, position, viewerHidden }: TerminalState) =>
   visible && (position === 'right' || viewerHidden);
+
+/** Whether the terminal panel is on the left of the files and their folder. */
+export const isOnLeft = ({ visible, position, swapped }: TerminalState) => visible && position === 'right' && swapped;
 
 /**
  * The terminals on screen (the group of `split` holding the active one) and the

@@ -16,6 +16,10 @@ pub struct Terminal {
     pub folder: String,
     pub project: String,
     pub busy: bool,
+    /// When something last happened in it, in milliseconds since 1970 and whole minutes.
+    /// 0 when that is not known. Missing from an editor of before.
+    #[serde(default)]
+    pub updated: u64,
     /// What the list can be grouped by besides the project. Missing from an editor of before.
     #[serde(default)]
     pub place: Option<Place>,

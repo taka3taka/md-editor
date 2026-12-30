@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, UnfoldLess, UnfoldMore } from '@mui/icons-material';
+import { Add, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -14,14 +14,16 @@ import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
 import { AGENTS } from '../utils/agents';
 import { botStore } from '../utils/botStore';
-import { SPLITS, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
-import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping } from '../utils/terminalGroups';
+import { SPLITS, isOnLeft, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
+import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping, formatUpdated, latestFirst, minuteOf } from '../utils/terminalGroups';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
 const SIZES = {
   bottom: { key: 'mdviewer.terminalHeight', initial: 260, min: 120 },
-  right: { key: 'mdviewer.terminalWidth', initial: 480, min: 240 },
+  right: { key: 'mdviewer.terminalWidth', initial: 480, min: 280 },
 };
+/** Added on the left, where the window buttons take a part of the heading. */
+const LEFT_EXTRA = 90;
 /** Room always left for the editor while dragging. */
 const EDITOR_RESERVE = 240;
 
@@ -210,6 +212,7 @@ const TerminalPanel: React.FC<{
   const layout = splitLayout(viewerHidden ? { ...state, position: 'bottom' } : state);
   const [splitMenu, setSplitMenu] = useState<HTMLElement | null>(null);
   const right = position === 'right';
+  const onLeft = isOnLeft(state);
   const groups = groupBy === 'none' ? [] : groupTabs(tabs, groupBy);
   const [sizes, setSizes] = useState(() => ({ bottom: storedSize('bottom'), right: storedSize('right') }));
   const size = sizes[position];
@@ -251,13 +254,18 @@ const TerminalPanel: React.FC<{
 
   const startResize = (event: React.MouseEvent) => {
     const start = right ? event.clientX : event.clientY;
-    const { key, min } = SIZES[position];
+    const { key } = SIZES[position];
+    const min = SIZES[position].min + (onLeft ? LEFT_EXTRA : 0);
     let next = size;
     trackDrag(event, (ev) => {
       // Measured on the area shared with the editor, so the folder panel is not counted
       const area = panelRef.current?.parentElement;
-      const max = Math.max(min, ((right ? area?.clientWidth : area?.clientHeight) ?? 0) - EDITOR_RESERVE);
-      next = Math.min(max, Math.max(min, size + start - (right ? ev.clientX : ev.clientY)));
+      // On the left that element has no box of its own, see AppContent
+      const files = panelRef.current?.previousElementSibling as HTMLElement | null;
+      const room = onLeft ? size + (files?.offsetWidth ?? 0) : right ? area?.clientWidth : area?.clientHeight;
+      const max = Math.max(min, (room ?? 0) - EDITOR_RESERVE);
+      const moved = (right ? ev.clientX : ev.clientY) - start;
+      next = Math.min(max, Math.max(min, size + (onLeft ? moved : -moved)));
       setSizes((current) => ({ ...current, [position]: next }));
     }, () => localStorage.setItem(key, String(next)));
   };
@@ -273,6 +281,7 @@ const TerminalPanel: React.FC<{
   const listRow = (tab: TerminalTab, index: number) => {
     const { busy, title, phone } = activity[tab.key] ?? {};
     const { name, details } = rowTexts(tab, shellName, title, groupBy);
+    const time = minuteOf(tab);
     const selected = tab.key === activeKey;
     return (
     <Box
@@ -281,11 +290,11 @@ const TerminalPanel: React.FC<{
       tabIndex={0}
       aria-selected={selected}
       aria-busy={Boolean(busy)}
-      title={[name, details, tab.cwd].filter(Boolean).join('\n')}
+      title={[name, details, tab.cwd, time > 0 && `${t('terminal.updated')}: ${new Date(time).toLocaleString()}`].filter(Boolean).join('\n')}
       onClick={() => pick(tab.key, index)}
       onKeyDown={(e) => { if (e.key === 'Enter') pick(tab.key, index); }}
       sx={{
-        display: 'flex', alignItems: 'center', gap: 1, mx: 0.5, my: '1px', pl: groupBy === 'none' ? 1 : 1.5, pr: 0.5, minHeight: details ? 38 : 28, cursor: 'pointer',
+        display: 'flex', alignItems: 'center', gap: 1, mx: 0.5, my: '1px', pl: groupBy === 'none' ? 1 : 1.5, pr: 0.5, minHeight: details || time ? 38 : 28, cursor: 'pointer',
         borderRadius: '4px',
         boxShadow: selected ? (theme) => `inset 2px 0 0 ${theme.palette.primary.main}` : 'none',
         bgcolor: selected ? colors.active : 'transparent',
@@ -297,7 +306,12 @@ const TerminalPanel: React.FC<{
       <TabIcon tab={tab} busy={busy} />
       <Box sx={{ flex: 1, minWidth: 0, '& > div': { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } }}>
         <Box sx={{ fontSize: '0.75rem', lineHeight: 1.4, fontWeight: selected ? 600 : 400 }}>{name}</Box>
-        {details && <Box sx={{ fontSize: '0.6875rem', lineHeight: 1.3, opacity: 0.6 }}>{details}</Box>}
+        {(details || time > 0) && (
+          <Box sx={{ display: 'flex', gap: 1, fontSize: '0.6875rem', lineHeight: 1.3, opacity: 0.6 }}>
+            <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{details}</Box>
+            {time > 0 && <Box component="time" dateTime={new Date(time).toISOString()} sx={{ flexShrink: 0, fontSize: '0.625rem', fontVariantNumeric: 'tabular-nums' }}>{formatUpdated(time)}</Box>}
+          </Box>
+        )}
       </Box>
       {phone && <PhoneIphone titleAccess={t('terminal.phone')} sx={{ fontSize: 14, color: 'primary.main' }} />}
       {tab.agent && (
@@ -340,7 +354,11 @@ const TerminalPanel: React.FC<{
         display: 'flex', alignItems: 'center', px: 1, minWidth: 0,
         ...(inHeader
           // As wide as the panel below
-          ? { ...(viewerHidden ? { flex: 1 } : { width: size, boxSizing: 'border-box' }), borderLeft: '1px solid', borderColor: 'divider' }
+          ? {
+            // On the left the window buttons take a part of it
+            ...(viewerHidden ? { flex: 1 } : { width: onLeft ? `calc(${size}px - var(--header-start, 0px))` : size, boxSizing: 'border-box' }),
+            [onLeft ? 'borderRight' : 'borderLeft']: '1px solid', borderColor: 'divider',
+          }
           : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }),
       }}
     >
@@ -377,6 +395,13 @@ const TerminalPanel: React.FC<{
           </IconButton>
         </Tooltip>
       )}
+      {right && (
+        <Tooltip title={t('terminal.swap')}>
+          <IconButton size="small" color="inherit" aria-label={t('terminal.swap')} onClick={() => terminalStore.swap()}>
+            <SwapHoriz fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
       <Tooltip title={t(right ? 'terminal.moveBottom' : 'terminal.moveRight')}>
         <IconButton
           size="small"
@@ -389,7 +414,7 @@ const TerminalPanel: React.FC<{
       </Tooltip>
       <Tooltip title={t('terminal.hide')}>
         <IconButton size="small" color="inherit" onClick={() => terminalStore.hide()}>
-          {right ? <KeyboardArrowRight fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
+          {onLeft ? <KeyboardArrowLeft fontSize="small" /> : right ? <KeyboardArrowRight fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
         </IconButton>
       </Tooltip>
     </Box>
@@ -416,7 +441,8 @@ const TerminalPanel: React.FC<{
       className="terminal-panel"
       sx={{
         display: shown ? 'flex' : 'none',
-        flexDirection: right ? 'row' : 'column',
+        flexDirection: onLeft ? 'row-reverse' : right ? 'row' : 'column',
+        order: onLeft ? -1 : 0,
         ...(viewerHidden
           ? { flex: 1, minWidth: 0, minHeight: 0 }
           : { ...(right ? { width: size } : { height: size }), flexShrink: 0 }),
@@ -471,6 +497,8 @@ const TerminalPanel: React.FC<{
                   <TerminalView
                     cwd={tab.cwd}
                     agent={tab.agent}
+                    updated={tab.updated}
+                    onUpdated={(time) => terminalStore.setUpdated(tab.key, time)}
                     visible={shown && inGrid}
                     focused={shown && isActive}
                     onExit={() => terminalStore.close(tab.key)}
@@ -483,7 +511,7 @@ const TerminalPanel: React.FC<{
           })}
         </Box>
         <TerminalList>
-          {groupBy === 'none' ? tabs.map(listRow) : groups.map((group) => (
+          {groupBy === 'none' ? latestFirst(tabs).map(({ tab, index }) => listRow(tab, index)) : groups.map((group) => (
             <GroupSection
               key={group.id}
               group={group}

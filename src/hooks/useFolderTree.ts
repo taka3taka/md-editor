@@ -62,15 +62,17 @@ export const useFolderTree = (showAllFiles: boolean) => {
   }, [loadDirectory, reopen]);
 
   // Open folder via dialog
+  const openFolderAt = useCallback(async (path: string): Promise<string> => {
+    setRootPath(path);
+    await loadTree(path);
+    await storeApi.saveFolderTreeRoot(path);
+    return path;
+  }, [loadTree]);
+
   const openFolder = useCallback(async (): Promise<string | null> => {
     const selected = await desktopApi.openFolder();
-    if (!selected) return null;
-
-    setRootPath(selected);
-    await loadTree(selected);
-    await storeApi.saveFolderTreeRoot(selected);
-    return selected;
-  }, [loadTree]);
+    return selected ? openFolderAt(selected) : null;
+  }, [openFolderAt]);
 
   // Close folder
   const closeFolder = useCallback(async () => {
@@ -174,6 +176,7 @@ export const useFolderTree = (showAllFiles: boolean) => {
     tree,
     isLoading,
     openFolder,
+    openFolderAt,
     closeFolder,
     toggleExpand,
     refreshTree,

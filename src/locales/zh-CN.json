@@ -827,6 +827,12 @@
     "pin": "固定侧边栏",
     "unpin": "取消固定侧边栏"
   },
+  "address": {
+    "toggle": "Show or Hide Address Bar",
+    "label": "File path",
+    "placeholder": "Enter the path of a file or folder",
+    "missing": "Not found"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",
@@ -857,6 +863,8 @@
     "split": "Split View",
     "splitNone": "No Split",
     "groupBy": "Group By",
+    "swap": "Swap Left and Right",
+    "updated": "Last updated",
     "openGroups": "Expand All",
     "foldGroups": "Collapse All",
     "groupByNone": "No Grouping",

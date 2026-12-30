@@ -238,7 +238,7 @@ impl Terminals {
                 let Label { kind, name, project, folder, place } = tap.label.clone();
                 let title = tap.parser.as_ref().map_or("", |parser| name_from_title(&parser.callbacks().0));
                 let title = if !name.is_empty() || kind == "shell" { name } else { title.to_string() };
-                Terminal { id, kind, title, folder, project, busy: tap.busy, place: Some(place) }
+                Terminal { id, kind, title, folder, project, busy: tap.busy, updated: 0, place: Some(place) }
             })
             .collect()
     }

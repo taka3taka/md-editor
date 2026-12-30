@@ -242,6 +242,10 @@ impl Editor for ThisEditor {
         Ok(terminal::write_if_read(id, bytes)?)
     }
 
+    fn updated(&self, id: u32) -> u64 {
+        terminal::updated(id)
+    }
+
     fn keep_picture(&self, picture: &[u8]) -> Result<String, remote_link::Error> {
         keep_picture(&self.0.path().app_cache_dir()?.join("phone-pictures"), picture)
     }

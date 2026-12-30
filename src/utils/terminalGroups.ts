@@ -17,6 +17,22 @@ export interface TerminalGroup {
   items: { tab: TerminalTab; index: number }[];
 }
 
+/** The minute something last happened in a terminal, in milliseconds. */
+export const minuteOf = ({ updated = 0 }: TerminalTab) => Math.floor(updated / 60_000) * 60_000;
+
+/** The ones used last come first; those of the same minute stay in the order they were opened. */
+export const latestFirst = (tabs: TerminalTab[]) =>
+  tabs.map((tab, index) => ({ tab, index })).sort((a, b) => minuteOf(b.tab) - minuteOf(a.tab));
+
+/** Only the time for today, and the date as well for other days. */
+export const formatUpdated = (time: number, now = new Date()) => {
+  const at = new Date(time);
+  const clock = `${at.getHours()}:${String(at.getMinutes()).padStart(2, '0')}`;
+  if (at.toDateString() === now.toDateString()) return clock;
+  const day = `${at.getMonth() + 1}/${at.getDate()}`;
+  return at.getFullYear() === now.getFullYear() ? `${day} ${clock}` : `${at.getFullYear()}/${day}`;
+};
+
 const trimPath = (path: string) => path.trim().replace(/(?!^)[\\/]+$/, '');
 
 export const folderName = (cwd?: string) => cwd?.split(/[\\/]/).filter(Boolean).pop();
@@ -31,7 +47,7 @@ const groupValues = (tab: TerminalTab, by: TerminalGrouping): string[] => {
 
 export const groupId = (tab: TerminalTab, by: TerminalGrouping) => (tab.agent?.bot ? 'bots' : `${by}:${groupValues(tab, by).join('\n')}`);
 
-/** The groups in the order their first terminal was opened; then those that belong nowhere, and the bots. */
+/** The groups in the order their first terminal was opened, each with the ones used last first; then those that belong nowhere, and the bots. */
 export const groupTabs = (tabs: TerminalTab[], by: TerminalGrouping): TerminalGroup[] => {
   const groups = new Map<string, TerminalGroup>();
   tabs.forEach((tab, index) => {
@@ -44,6 +60,7 @@ export const groupTabs = (tabs: TerminalTab[], by: TerminalGrouping): TerminalGr
     groups.set(id, group);
   });
   const all = [...groups.values()];
+  all.forEach((group) => group.items.sort((a, b) => minuteOf(b.tab) - minuteOf(a.tab)));
   const rank = ({ label, bots }: TerminalGroup) => (bots ? 2 : label ? 0 : 1);
   return all.sort((a, b) => rank(a) - rank(b));
 };

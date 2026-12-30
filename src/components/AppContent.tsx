@@ -6,6 +6,7 @@ import Preview from './Preview';
 import TabBar from './TabBar';
 import OutlinePanel from './OutlinePanel';
 import FolderTreePanel from './FolderTreePanel';
+import AddressBar from './AddressBar';
 import FileTextSearchDialog from './search/FileTextSearchDialog';
 import EmptyState from './EmptyState';
 import { Tab } from '../types/tab';
@@ -23,7 +24,7 @@ import BotHome from './bots/BotHome';
 import BotDialog from './bots/BotDialog';
 import { botStore, useBotState } from '../utils/botStore';
 import TitleBarSpace from './TitleBarSpace';
-import { terminalStore, useTerminalState } from '../utils/terminalStore';
+import { isOnLeft, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { dirnameOf } from '../utils/imagePathResolver';
 import { useResizableSidebar, useSidebarWidthDrag } from '../hooks/useResizableSidebar';
 import { DRAWER_WIDTH_PX, LAYOUT_SETTLE_DELAY_MS, SIDEBAR_DIVIDER_HEIGHT_PX } from '../constants/layout';
@@ -97,6 +98,9 @@ interface AppContentProps {
   folderTreeIsLoading: boolean;
   onFolderTreeFileClick: (filePath: string) => void;
   onFolderTreeToggleExpand: (nodePath: string) => void;
+  /** The address bar is shown. */
+  addressOpen?: boolean;
+  onOpenFolderAt?: (path: string) => void;
   onFolderTreeOpenFolder: () => void;
   onFolderTreeCloseFolder: () => void;
   onFolderTreeRefresh: () => void;
@@ -174,6 +178,8 @@ const AppContent: React.FC<AppContentProps> = ({
   folderTreeIsLoading,
   onFolderTreeFileClick,
   onFolderTreeToggleExpand,
+  addressOpen = false,
+  onOpenFolderAt,
   onFolderTreeOpenFolder,
   onFolderTreeCloseFolder,
   onFolderTreeRefresh,
@@ -229,7 +235,9 @@ const AppContent: React.FC<AppContentProps> = ({
   // Whether the auto-hide vertical sidebar overlay is currently slid in (hover).
   const [sidebarOverlayOpen, setSidebarOverlayOpen] = useState(false);
 
-  const { position: terminalPosition, viewerHidden: viewerPutAway } = useTerminalState();
+  const terminalState = useTerminalState();
+  const { position: terminalPosition, viewerHidden: viewerPutAway } = terminalState;
+  const terminalOnLeft = isOnLeft(terminalState) && !rinActive;
   const viewerHidden = viewerPutAway && !rinActive;
   useBots();
   const { selected: selectedBot } = useBotState();
@@ -687,12 +695,24 @@ const AppContent: React.FC<AppContentProps> = ({
       )}
 
       {/* The terminal sits below or beside the editor. Only the direction
-          changes, so moving it does not restart the shells. */}
-      <Box sx={{ display: 'flex', flexDirection: terminalPosition === 'right' ? 'row' : 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          changes, so moving it does not restart the shells. On the left it goes
+          before the folder too, so this box steps out of the way. */}
+      <Box sx={{ display: terminalOnLeft ? 'contents' : 'flex', flexDirection: terminalPosition === 'right' ? 'row' : 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
       {/* Hidden rather than removed, so the editor keeps its state */}
       {tabSlot && createPortal(tabBar, tabSlot)}
       <Box data-testid="file-view" sx={{ display: viewerHidden ? 'none' : 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
         {!tabSlot && tabBar}
+        {addressOpen && !rinActive && !botShown && (
+          <AddressBar
+            path={activePath}
+            onResolve={(text) => desktopApi.resolveAddress(text, [folderTreeRootPath, activePath && dirnameOf(activePath)].filter((folder) => folder != null && folder !== '') as string[])}
+            onOpenFolder={onOpenFolderAt}
+            onOpenFile={(path, line) => {
+              openFromTree(path);
+              setLineToShow(line === null ? null : { path, line });
+            }}
+          />
+        )}
         {botShown && <BotHome onOpenFile={openFromTree} />}
         <Box sx={{ display: botShown ? 'none' : 'flex', flex: 1, overflow: 'hidden' }}>
           {!isInitialized || !isSettingsLoaded ? (

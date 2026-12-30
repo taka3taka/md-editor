@@ -18,6 +18,10 @@ interface TerminalViewProps {
   cwd?: string;
   /** Run this agent instead of the shell. */
   agent?: AgentSession;
+  /** When something last happened in it, as far as that is known from before. */
+  updated?: number;
+  /** Told again and again, in milliseconds since 1970, or 0. */
+  onUpdated?: (time: number) => void;
   /** Hidden terminals keep running but are not resized. */
   visible: boolean;
   /** The terminal that receives the keyboard. */
@@ -99,7 +103,7 @@ const compositionStyle = ({ background, foreground }: TerminalColors['screen']) 
 const imagePasteKey = () => (getPlatform() === 'windows' ? '\x1bv' : '\x16');
 
 /** One shell or agent: an xterm.js screen connected to a session on the Rust side. */
-const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focused, onExit, onSession, onActivity }) => {
+const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, updated, visible, focused, onExit, onSession, onActivity, onUpdated }) => {
   const { screen } = useTheme().palette.terminal ?? DEFAULT_TERMINAL;
   const { t } = useTranslation();
   const hostRef = useRef<HTMLDivElement>(null);
@@ -113,6 +117,8 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
   onSessionRef.current = onSession;
   const onActivityRef = useRef(onActivity);
   onActivityRef.current = onActivity;
+  const onUpdatedRef = useRef(onUpdated);
+  onUpdatedRef.current = onUpdated;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -222,7 +228,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
       if (session) onSessionRef.current?.(session);
     });
 
-    invoke<number>('terminal_open', { agent: agent ?? null, cwd: cwd ?? null, cols: term.cols, rows: term.rows, onOutput: channel })
+    invoke<number>('terminal_open', { agent: agent ?? null, cwd: cwd ?? null, updated: updated ?? null, cols: term.cols, rows: term.rows, onOutput: channel })
       .then((opened) => {
         if (disposed) {
           void invoke('terminal_close', { id: opened });
@@ -239,7 +245,11 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, visible, focuse
         term.write(agent?.bot ? t(`bots.${error}`, { defaultValue: String(error) }) : String(error));
       });
 
+    let ticks = 0;
     const watch = setInterval(() => {
+      if (id !== null && onUpdatedRef.current && ticks++ % 4 === 0) {
+        void invoke<number>('terminal_updated', { id }).then((time) => { if (!disposed) onUpdatedRef.current?.(time); }).catch(() => {});
+      }
       const working = meter.tick(performance.now());
       const report = (busy: boolean) => { if (!disposed) onActivityRef.current?.({ busy }); };
       if (agent) report(titleBusy ?? working);

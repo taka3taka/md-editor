@@ -131,6 +131,8 @@ pub enum Forbidden {
 pub trait Editor: Send + Sync {
     /// What has the keyboard of a shell.
     fn foreground(&self, id: u32) -> &'static str;
+    /// When something last happened in a terminal, in milliseconds since 1970, or 0.
+    fn updated(&self, id: u32) -> u64;
     /// Must not wait for the program in the terminal; fails when it does not read.
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
     /// Keeps a picture from a phone for a while, and returns where. Fails when it is none.
@@ -851,7 +853,9 @@ impl Session<'_> {
     }
 
     fn send_list(&mut self, id: u32) -> Result<(), Error> {
-        let terminals = self.host.terminals.list();
+        let mut terminals = self.host.terminals.list();
+        // The list is sent again whenever it changes, so not by the second
+        terminals.iter_mut().for_each(|terminal| terminal.updated = self.host.editor.updated(terminal.id) / 60_000 * 60_000);
         let Some(mut peer) = self.peers.remove(&id) else { return Ok(()) };
         let may_type = self.host.may_type(peer.relay.as_ref());
         let list = Some((terminals, may_type));

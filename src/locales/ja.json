@@ -828,6 +828,12 @@
     "pin": "サイドバーを固定",
     "unpin": "サイドバーの固定を解除"
   },
+  "address": {
+    "toggle": "アドレスバーを表示・非表示",
+    "label": "ファイルの場所",
+    "placeholder": "開きたいファイルやフォルダのパスを入れて Enter",
+    "missing": "見つかりません"
+  },
   "terminal": {
     "transfer": "ターミナルの一覧",
     "export": "一覧をファイルに書き出す",
@@ -858,6 +864,8 @@
     "split": "分割表示",
     "splitNone": "分割なし",
     "groupBy": "グループ化",
+    "swap": "左右を入れ替える",
+    "updated": "最終更新",
     "openGroups": "すべて開く",
     "foldGroups": "すべて閉じる",
     "groupByNone": "グループ化しない",

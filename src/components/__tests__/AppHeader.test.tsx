@@ -242,6 +242,7 @@ describe('AppHeader', () => {
       act(() => terminalStore.open());
       fireEvent.click(screen.getByLabelText('terminal.hideViewer'));
       expect(terminalStore.get().viewerHidden).toBe(true);
+      expect(screen.getByTestId('header-file-view')).not.toBeVisible();
       // Its buttons go with it
       expect(screen.queryByLabelText('buttons.editorOnly')).toBeNull();
     });

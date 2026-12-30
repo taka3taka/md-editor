@@ -36,6 +36,7 @@ mod commands;
 mod file_search;
 pub mod pdf_compress;
 mod pdf_export;
+mod address;
 mod agent;
 mod bot;
 mod claude;
@@ -45,6 +46,7 @@ mod gemini;
 mod remote;
 mod history;
 mod session_search;
+mod last_used;
 mod terminal;
 mod transcript;
 
@@ -128,6 +130,7 @@ pub fn run() {
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_notification::init())
         .invoke_handler(tauri::generate_handler![
+            address::resolve_address,
             set_global_variable,
             get_global_variables,
             load_variables_from_yaml,
@@ -177,6 +180,7 @@ pub fn run() {
             terminal::terminal_close,
             terminal::terminal_foreground,
             terminal::terminal_label,
+            terminal::terminal_updated,
             remote::remote_status,
             remote::remote_configure,
             remote::remote_pair,
