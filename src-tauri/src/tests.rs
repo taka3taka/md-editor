@@ -678,7 +678,7 @@ fn test_read_directory_filter_openable() {
     }
     let entries = pollster::block_on(read_directory(dir.path().to_string_lossy().to_string(), false)).unwrap();
     let names: Vec<&str> = entries.iter().map(|e| e.name.as_str()).collect();
-    assert_eq!(names, ["data.csv", "doc.md", "note.txt", "page.HTML"]);
+    assert_eq!(names, ["data.csv", "doc.md", "image.png", "note.txt", "page.HTML"]);
 }
 
 // R-CMD-18
@@ -1031,15 +1031,14 @@ fn test_get_pending_file_paths_clears() {
 
     // Push test data into the buffer
     if let Ok(mut paths) = pending.lock() {
-        paths.push("/test/file1.md".to_string());
-        paths.push("/test/file2.md".to_string());
+        paths.extend(files_in_args(&["app", "/test/file1.md", "--other", "--mde-show", "/test/file2.png"].map(String::from)));
     }
 
     // R-FA-04: Retrieval returns buffered paths and clears buffer
     let paths = get_pending_file_paths();
     assert_eq!(paths.len(), 2);
-    assert_eq!(paths[0], "/test/file1.md");
-    assert_eq!(paths[1], "/test/file2.md");
+    assert_eq!((paths[0].file_path.as_str(), paths[0].show), ("/test/file1.md", false));
+    assert_eq!((paths[1].file_path.as_str(), paths[1].show), ("/test/file2.png", true));
 
     let paths_after = get_pending_file_paths();
     assert!(paths_after.is_empty());

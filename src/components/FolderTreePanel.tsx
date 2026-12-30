@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Typography,
@@ -219,12 +219,14 @@ const TreeNode: React.FC<TreeNodeProps> = ({
   const { setNodeRef: setDragRef, listeners } = useDraggable({ id: node.path });
   // Dropping on a file means the folder it is in
   const { setNodeRef: setDropRef } = useDroppable({ id: node.path, data: { dir: node.isDirectory ? node.path : dirnameOf(node.path) } });
-  const isActive = !node.isDirectory && activeFilePath && node.path === activeFilePath;
+  const isActive = !node.isDirectory && !!activeFilePath && node.path === activeFilePath;
+  const rowRef = useRef<HTMLElement | null>(null);
+  useEffect(() => { if (isActive) rowRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [isActive]);
 
   return (
     <>
       <ListItemButton
-        ref={(element: HTMLElement | null) => { setDragRef(element); setDropRef(element); }}
+        ref={(element: HTMLElement | null) => { rowRef.current = element; setDragRef(element); setDropRef(element); }}
         {...listeners}
         onClick={(e) => onNodeClick(node, e)}
         onContextMenu={(e) => onNodeContextMenu(node, e)}
@@ -325,6 +327,10 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   const { t } = useTranslation();
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const anchorRef = useRef<string | null>(null);
+  // A selection hides which file is open, so it ends when another file opens
+  useEffect(() => {
+    if (activeFilePath) setSelected((now) => (now.size === 0 || now.has(activeFilePath) ? now : new Set()));
+  }, [activeFilePath]);
   const [menu, setMenu] = useState<{ x: number; y: number; node: FolderTreeNode } | null>(null);
 
   // The field is shown while this is not null

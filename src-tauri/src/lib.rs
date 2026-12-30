@@ -105,21 +105,16 @@ pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_window_state::Builder::default().build())
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
-            // Focus existing window when new instance is launched
-            println!("Single instance: new instance detected with args: {:?}", args);
-            if let Some(main_window) = app.get_webview_window("main") {
-                let _ = main_window.unminimize();
-                let _ = main_window.set_focus();
-            }
-
-            // Process file paths from args (args[0] is the executable, args[1..] may contain file paths)
-            for arg in args.iter().skip(1) {
-                // Skip flags/options
-                if arg.starts_with('-') {
-                    continue;
+            let files = files_in_args(&args);
+            // A file shown by a script must not take the keyboard from the terminal
+            if !files.iter().any(|file| file.show) {
+                if let Some(main_window) = app.get_webview_window("main") {
+                    let _ = main_window.unminimize();
+                    let _ = main_window.set_focus();
                 }
-                println!("Single instance: processing file arg: {}", arg);
-                handle_open_file_event(app, arg.to_string());
+            }
+            for file in files {
+                handle_open_file_event(app, file);
             }
         }))
         .plugin(tauri_plugin_fs::init())
@@ -146,6 +141,7 @@ pub fn run() {
             log_from_frontend,
             set_frontend_ready_command,
             read_directory,
+            allow_image,
             file_search::search_file_texts,
             file_search::stop_search_file_texts,
             rename_file,
@@ -216,13 +212,8 @@ pub fn run() {
             }
 
             // Process file paths from command line arguments (cross-platform)
-            for arg in args.iter().skip(1) {
-                // Skip flags/options
-                if arg.starts_with('-') {
-                    continue;
-                }
-                println!("Setup: processing file arg: {}", arg);
-                handle_open_file_event(app.handle(), arg.to_string());
+            for file in files_in_args(&args) {
+                handle_open_file_event(app.handle(), file);
             }
 
             // Custom menu setup (macOS only)

@@ -37,7 +37,8 @@
           "$HOME/**",
           "$DESKTOP/**",
           "$DOCUMENT/**",
-          "$DOWNLOAD/**"
+          "$DOWNLOAD/**",
+          "/Volumes/**"
         ]
       }
     }

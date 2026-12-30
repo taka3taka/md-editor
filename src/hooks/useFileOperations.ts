@@ -1,3 +1,4 @@
+import { getFileKind } from '../utils/fileTypes';
 import { useState, useCallback } from 'react';
 import { Tab } from '../types/tab';
 import { desktopApi } from '../api/desktopApi';
@@ -74,6 +75,8 @@ export const useFileOperations = ({
   };
 
   const handleSaveFileAs = useCallback(async () => {
+    // An image tab has no content; saving it would empty the chosen file
+    if (getFileKind(activeTab?.filePath) === 'image') return;
     if (activeTab) {
       try {
         const success = await saveTabAs(activeTab.id);
@@ -97,6 +100,7 @@ export const useFileOperations = ({
   }, [activeTab, saveTabAs, setSnackbar, showSaveStatus, onManualSave, t]);
 
   const handleSaveWithVariables = useCallback(async () => {
+    if (getFileKind(activeTab?.filePath) === 'image') return;
     if (!activeTab) {
       setSnackbar({
         open: true,

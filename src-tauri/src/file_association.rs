@@ -38,7 +38,7 @@ pub fn is_frontend_ready() -> bool {
 }
 
 // Get buffered file paths (for frontend to retrieve after initialization)
-pub fn get_pending_file_paths() -> Vec<String> {
+pub fn get_pending_file_paths() -> Vec<OpenFileEvent> {
     let pending_paths = PENDING_FILE_PATHS.get_or_init(|| Mutex::new(Vec::new()));
     if let Ok(mut paths) = pending_paths.lock() {
         let result = paths.clone();
@@ -60,53 +60,42 @@ pub fn set_frontend_ready() {
     }
 }
 
-// Handle file open events (cross-platform)
-pub fn handle_open_file_event(app_handle: &tauri::AppHandle, file_path: String) {
-    println!("Handling open file event for: {}", file_path);
+/// Opens the file named after this flag in the preview, for scripts:
+/// `MD-E --mde-show <file>`
+pub const SHOW_FLAG: &str = "--mde-show";
 
-    // If file exists and has md or txt extension
-    if Path::new(&file_path).exists() {
-        if let Some(ext) = Path::new(&file_path).extension() {
-            let ext_str = ext.to_string_lossy().to_lowercase();
-            if crate::commands::is_text_extension(ext) {
-                println!("Valid file type, attempting to emit open-file event");
-
-                // Check if frontend is ready before emitting
-                if is_frontend_ready() {
-                    // Try to emit event to frontend immediately
-                    match app_handle.emit(
-                        "open-file",
-                        OpenFileEvent {
-                            file_path: file_path.clone(),
-                        },
-                    ) {
-                        Ok(_) => {
-                            println!("Successfully emitted open-file event (frontend ready)");
-                            return;
-                        }
-                        Err(e) => {
-                            println!("Failed to emit open-file event: {}", e);
-                        }
-                    }
-                } else {
-                    println!("Frontend not ready, will buffer file path");
-                }
-
-                // If immediate emit failed, buffer the file path for later retrieval
-                println!("Buffering file path for later retrieval: {}", file_path);
-                let pending_paths = PENDING_FILE_PATHS.get_or_init(|| Mutex::new(Vec::new()));
-                if let Ok(mut paths) = pending_paths.lock() {
-                    paths.push(file_path);
-                    println!("File path added to buffer. Total buffered: {}", paths.len());
-                }
-            } else {
-                println!("Invalid file extension: {}", ext_str);
-            }
-        } else {
-            println!("No file extension found");
+/// The files on a command line, and whether each one is to be shown.
+pub(crate) fn files_in_args(args: &[String]) -> Vec<OpenFileEvent> {
+    let mut show = false;
+    let mut files = Vec::new();
+    for arg in args.iter().skip(1) {
+        if arg == SHOW_FLAG {
+            show = true;
+        } else if !arg.starts_with('-') {
+            files.push(OpenFileEvent { file_path: arg.clone(), show });
         }
-    } else {
-        println!("File does not exist: {}", file_path);
+    }
+    files
+}
+
+// Handle file open events (cross-platform)
+pub fn handle_open_file_event(app_handle: &tauri::AppHandle, event: OpenFileEvent) {
+    let path = Path::new(&event.file_path);
+    let supported = path.extension().is_some_and(crate::commands::is_openable_extension);
+    if !path.is_file() || !supported {
+        println!("Not a file this app opens: {}", event.file_path);
+        return;
+    }
+    if is_frontend_ready() {
+        match app_handle.emit("open-file", event.clone()) {
+            Ok(_) => return,
+            Err(e) => println!("Failed to emit open-file event: {}", e),
+        }
+    }
+    // Keep it for when the frontend is ready
+    let pending_paths = PENDING_FILE_PATHS.get_or_init(|| Mutex::new(Vec::new()));
+    if let Ok(mut paths) = pending_paths.lock() {
+        paths.push(event);
     }
 }
 
@@ -119,7 +108,7 @@ pub fn handle_run_event_opened(app_handle: &tauri::AppHandle, urls: Vec<url::Url
         if let Ok(path_buf) = url.to_file_path() {
             let file_path = path_buf.to_string_lossy().to_string();
             println!("Converted to file path: {}", file_path);
-            handle_open_file_event(app_handle, file_path);
+            handle_open_file_event(app_handle, OpenFileEvent { file_path, show: false });
         } else {
             println!("Failed to convert URL to file path: {}", url);
         }

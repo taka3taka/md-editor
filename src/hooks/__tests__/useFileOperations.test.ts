@@ -114,6 +114,13 @@ describe('useFileOperations', () => {
     expect(saveTabAs).toHaveBeenCalledWith('tab1');
   });
 
+  it('never saves an image tab, which has no content, over a file', async () => {
+    const image = { ...activeTab, filePath: '/p/a.png' };
+    const { result } = renderHook(() => useFileOperations({ ...defaultParams(), activeTab: image }));
+    await act(() => result.current.handleSaveFileAs());
+    expect(saveTabAs).not.toHaveBeenCalled();
+  });
+
   // T-FO-04: handleSaveFileAs with no active tab shows error
   it('T-FO-04: handleSaveFileAs shows error when no active tab', async () => {
     const params: UseFileOperationsParams = defaultParams();

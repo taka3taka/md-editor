@@ -35,7 +35,7 @@ use std::fs;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::Path;
 
-use tauri::Emitter;
+use tauri::{Emitter, Manager};
 
 use crate::variable_processor::VARIABLE_PROCESSOR;
 use crate::file_operations::calculate_file_hash;
@@ -141,6 +141,17 @@ pub(crate) const TEXT_EXTENSIONS: &[&str] = &[
     "hpp", "cs", "rb", "php", "sql",
 ];
 
+/// Images are only shown, never read as text or saved.
+pub(crate) const IMAGE_EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "ico"];
+
+pub(crate) fn is_image_extension(ext: &std::ffi::OsStr) -> bool {
+    IMAGE_EXTENSIONS.contains(&ext.to_string_lossy().to_lowercase().as_str())
+}
+
+pub(crate) fn is_openable_extension(ext: &std::ffi::OsStr) -> bool {
+    is_text_extension(ext) || is_image_extension(ext)
+}
+
 pub(crate) fn is_text_extension(ext: &std::ffi::OsStr) -> bool {
     let ext = ext.to_string_lossy().to_lowercase();
     TEXT_EXTENSIONS.contains(&ext.as_str())
@@ -160,6 +171,19 @@ fn decode_shift_jis(bytes: &[u8]) -> Option<String> {
     let (encoded, _, had_errors) = encoding_rs::SHIFT_JIS.encode(&text);
     let again = encoding_rs::SHIFT_JIS.decode_without_bom_handling_and_without_replacement(&encoded);
     (!had_errors && again.as_deref() == Some(&*text)).then(|| text.into_owned())
+}
+
+/// Lets the window load this one image, wherever it is.
+#[tauri::command]
+pub fn allow_image(app_handle: tauri::AppHandle, path: String) -> Result<(), String> {
+    let file = Path::new(&path);
+    if !file.extension().is_some_and(is_image_extension) {
+        return Err("Unsupported file type".to_string());
+    }
+    if !file.is_file() {
+        return Err("File not found".to_string());
+    }
+    app_handle.asset_protocol_scope().allow_file(file).map_err(|e| e.to_string())
 }
 
 // Tauri command: Read file
@@ -404,7 +428,7 @@ pub async fn get_file_hash(path: String) -> Result<FileHashInfo, String> {
 
 // Tauri command: Get pending file paths
 #[tauri::command]
-pub fn get_pending_file_paths_command() -> Vec<String> {
+pub fn get_pending_file_paths_command() -> Vec<crate::types::OpenFileEvent> {
     get_pending_file_paths()
 }
 
@@ -423,11 +447,8 @@ pub fn set_frontend_ready_command(app_handle: tauri::AppHandle) {
     let pending = get_pending_file_paths();
     if !pending.is_empty() {
         println!("Emitting {} buffered file paths after frontend ready", pending.len());
-        for file_path in pending {
-            let _ = app_handle.emit(
-                "open-file",
-                crate::types::OpenFileEvent { file_path },
-            );
+        for event in pending {
+            let _ = app_handle.emit("open-file", event);
         }
     }
 }
@@ -475,7 +496,7 @@ pub(crate) fn directory_entries(dir_path: &Path, show_all_files: bool, hidden: b
             // Filter files based on show_all_files flag
             if !show_all_files {
                 // The default filter lists what the app can open.
-                if !Path::new(&file_name).extension().is_some_and(is_text_extension) {
+                if !Path::new(&file_name).extension().is_some_and(is_openable_extension) {
                     continue;
                 }
             }

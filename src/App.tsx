@@ -110,6 +110,7 @@ function AppDesktop() {
     handleCloseSnackbar,
     setSnackbar,
     handleOpenFile,
+    showFile,
     handleSaveFile,
     handleSaveFileAs,
     handleSaveWithVariables,
@@ -216,7 +217,7 @@ function AppDesktop() {
 
   const listenersReady = useDesktopEventListeners({
     handleNewTab, handleSaveFile, handleSaveFileAs, handleSaveWithVariables,
-    handleHelpOpen, openFile, requestEditorFocus, setIsDragOver, setSnackbar, t,
+    handleHelpOpen, openFile, showFile, requestEditorFocus, setIsDragOver, setSnackbar, t,
   });
 
   // Notify Rust that frontend is ready AFTER both conditions are met:

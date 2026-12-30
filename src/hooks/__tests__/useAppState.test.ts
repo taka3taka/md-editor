@@ -27,6 +27,9 @@ const h = vi.hoisted(() => ({
   setTabModified: vi.fn(),
   reorderTabs: vi.fn(),
   openFile: vi.fn(),
+  readFileByPath: vi.fn(),
+  getFileHash: vi.fn(),
+  folderTreeReveal: vi.fn(),
   saveTab: vi.fn(),
   saveTabAs: vi.fn(),
   createNewTab: vi.fn(),
@@ -64,7 +67,7 @@ vi.mock('../../utils/revealInFileManager', () => ({
 }));
 
 vi.mock('../../api/desktopApi', () => ({
-  desktopApi: { trashPath: h.trashPath, renameFile: h.renamePath },
+  desktopApi: { trashPath: h.trashPath, renameFile: h.renamePath, readFileByPath: h.readFileByPath, getFileHash: h.getFileHash },
 }));
 
 vi.mock('../useTabsDesktop', () => ({
@@ -154,6 +157,7 @@ vi.mock('../useFolderTree', () => ({
     toggleExpand: vi.fn(),
     refreshTree: h.folderTreeRefreshTree,
     reloadQuietly: h.folderTreeReload,
+    revealPath: h.folderTreeReveal,
   }),
 }));
 
@@ -672,6 +676,23 @@ describe('useAppState', () => {
     expect(h.followMove).toHaveBeenCalledWith('/p/a', '/p/c/a');
     expect(h.folderTreeReload).toHaveBeenCalledWith([{ from: '/p/a', to: '/p/c/a' }]);
     expect(result.current.snackbar).toMatchObject({ message: 'folderTree.moveErrorExists', severity: 'error' });
+  });
+
+  it('shows a file in the preview, with what is new in an unedited tab', async () => {
+    const tab = { id: 't1', title: 'a.md', content: 'old', filePath: '/p/a.md', isModified: false, isNew: false };
+    h.tabs = [tab, { ...tab, id: 't2', filePath: '/p/b.md', isModified: true }];
+    h.readFileByPath.mockResolvedValue({ content: 'new' });
+    h.getFileHash.mockResolvedValue({ hash: 'x', modified_time: 1, file_size: 3 });
+    const { result } = renderHook(() => useAppState());
+    await act(() => result.current.showFile('/p/a.md'));
+    expect(h.reloadTabContent).toHaveBeenCalledWith('t1', 'new');
+    expect(h.openFile).toHaveBeenCalledWith('/p/a.md');
+    expect(h.folderTreeReveal).toHaveBeenCalledWith('/p/a.md');
+    expect(result.current.viewMode).toBe('preview');
+    // What was typed is not thrown away
+    h.reloadTabContent.mockClear();
+    await act(() => result.current.showFile('/p/b.md'));
+    expect(h.reloadTabContent).not.toHaveBeenCalled();
   });
 
   it('starts with the preview and the outline hidden', () => {

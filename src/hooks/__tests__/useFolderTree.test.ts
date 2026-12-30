@@ -53,6 +53,19 @@ describe('useFolderTree', () => {
     expect(result.current.tree[0].children?.[0].children?.map((n) => n.name)).toEqual(['n.md']);
   });
 
+  it('opens the folders above a file, and leaves the tree alone for one outside', async () => {
+    const result = await setup();
+    disk.entries['/p/c'] = [dir('/p/c/d')];
+    disk.entries['/p/c/d'] = [];
+    await act(() => result.current.revealPath('/p/c/d/x.png'));
+    const c = result.current.tree[1];
+    expect([c.isExpanded, c.children?.[0].isExpanded]).toEqual([true, true]);
+    expect(result.current.tree[0].isExpanded).toBe(true);
+    const before = result.current.tree;
+    await act(() => result.current.revealPath('/other/x.png'));
+    expect(result.current.tree).toBe(before);
+  });
+
   it('keeps a moved folder open at its new place', async () => {
     const result = await setup();
     disk.entries = { '/p': [dir('/p/c')], '/p/c': [dir('/p/c/a')], '/p/c/a': [dir('/p/c/a/b')], '/p/c/a/b': [] };

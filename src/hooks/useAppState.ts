@@ -11,6 +11,9 @@ import { SettingsFocusTarget } from '../types/settingsFocus';
 import { useEditorFocus } from './useEditorFocus';
 import { useFolderTree } from './useFolderTree';
 import { rotateViewMode as rotateViewModeUtil } from '../utils/viewModeUtils';
+import { botStore } from '../utils/botStore';
+import { normalizeFilePath } from '../utils/pathUtils';
+import { terminalStore } from '../utils/terminalStore';
 import { revealInFileManager } from '../utils/revealInFileManager';
 
 // Extracted sub-hooks
@@ -178,6 +181,7 @@ export const useAppState = () => {
     toggleAll: folderTreeToggleAll,
     createEntry: folderTreeCreateEntry,
     reloadQuietly: folderTreeReload,
+    revealPath: folderTreeReveal,
   } = useFolderTree(appSettings.interface.folderTreeFileFilter === 'all');
 
   // File change detection
@@ -554,6 +558,30 @@ export const useAppState = () => {
   }, [appSettings, handleAppSettingsChange]);
 
   // View mode
+  // A script asks to show a file: preview it and point it out in the folder tree.
+  // The keyboard stays where it is, as the user may be typing in the terminal.
+  const showFile = useCallback(async (filePath: string) => {
+    try {
+      // An open tab takes the new content without asking, unless it was edited
+      const shown = tabs.find((tab) => tab.filePath === normalizeFilePath(filePath));
+      if (shown && !shown.isModified) {
+        const file = await desktopApi.readFileByPath(filePath);
+        if (file.error) throw new Error(file.error);
+        const hash = await desktopApi.getFileHash(filePath);
+        if (file.content !== shown.content) reloadTabContent(shown.id, file.content);
+        updateTabFileHash(shown.id, hash);
+      }
+      await openFile(filePath);
+      botStore.select(null);
+      terminalStore.setViewerHidden(false);
+      if (!rinActive) setViewMode('preview');
+      await folderTreeReveal(filePath);
+    } catch (error) {
+      console.error('Failed to show file:', error);
+      setSnackbar({ open: true, message: t('fileOperations.fileLoadFailed'), severity: 'error' });
+    }
+  }, [tabs, openFile, reloadTabContent, updateTabFileHash, rinActive, folderTreeReveal, t]);
+
   const rotateViewMode = useCallback(() => {
     setViewMode(rotateViewModeUtil(viewMode));
   }, [viewMode]);
@@ -718,6 +746,7 @@ export const useAppState = () => {
     handleAppSettingsChange,
     handleCloseSnackbar,
     handleOpenFile,
+    showFile,
     handleSaveFile,
     handleSaveFileAs,
     handleSaveWithVariables,

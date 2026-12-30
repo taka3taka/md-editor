@@ -25,7 +25,10 @@ const LANGUAGES: Record<string, string> = {
 
 export const TEXT_EXTENSIONS = Object.keys(LANGUAGES);
 
-export type FileKind = 'markdown' | 'html' | 'text';
+/** Shown but not edited. Keep in sync with `IMAGE_EXTENSIONS` in commands.rs. SVG is text. */
+const IMAGE_EXTENSIONS = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'bmp', 'ico'];
+
+export type FileKind = 'markdown' | 'html' | 'text' | 'image';
 
 const extensionOf = (path: string): string => {
   const name = path.split(/[\\/]/).pop() ?? '';
@@ -40,6 +43,7 @@ export const getEditorLanguage = (path: string | undefined): string => {
 };
 
 export const getFileKind = (path: string | undefined): FileKind => {
+  if (path && IMAGE_EXTENSIONS.includes(extensionOf(path))) return 'image';
   const language = getEditorLanguage(path);
   return language === 'markdown' || language === 'html' ? language : 'text';
 };

@@ -115,7 +115,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
   // Plain text has no preview, so it is always shown in the editor
-  const editorShown = Boolean(activeTab) && (viewMode !== 'preview' || getFileKind(activeTab?.filePath) === 'text');
+  const fileKind = getFileKind(activeTab?.filePath);
+  const editorShown = Boolean(activeTab) && fileKind !== 'image' && (viewMode !== 'preview' || fileKind === 'text');
   const [fileMenu, setFileMenu] = useState<HTMLElement | null>(null);
   const closeMenu = () => setFileMenu(null);
   // Pinned tabs stay open, so they do not count as closable

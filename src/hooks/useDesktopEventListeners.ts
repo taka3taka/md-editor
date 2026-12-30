@@ -12,6 +12,7 @@ export interface DesktopEventHandlers {
   handleSaveWithVariables: () => void;
   handleHelpOpen: () => void;
   openFile: (filePath?: string) => Promise<string | null>;
+  showFile: (filePath: string) => Promise<void>;
   requestEditorFocus: () => void;
   setIsDragOver: (value: boolean) => void;
   setSnackbar: (snackbar: SnackbarState) => void;
@@ -118,7 +119,11 @@ export function useDesktopEventListeners(handlers: DesktopEventHandlers): boolea
         fileOpenDebounce.lastFilePath = '';
       }
 
-      unlistenFileOpen = await listen('open-file', async (event: { payload: { file_path: string } }) => {
+      unlistenFileOpen = await listen('open-file', async (event: { payload: { file_path: string; show: boolean } }) => {
+        if (event.payload.show) {
+          await handlersRef.current.showFile(event.payload.file_path);
+          return;
+        }
         const now = Date.now();
         const timeDiff = now - fileOpenDebounce.lastFileOpenTime!;
         const currentFilePath = event.payload.file_path;

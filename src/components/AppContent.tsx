@@ -18,6 +18,7 @@ import type { SettingsFocusTarget } from '../types/settingsFocus';
 import { useOutlineHeadings } from '../hooks/useOutlineHeadings';
 import { getFileKind } from '../utils/fileTypes';
 import HtmlPreview from './HtmlPreview';
+import ImageView from './ImageView';
 import TerminalPanel from './TerminalPanel';
 import { useBots } from './bots/BotMenu';
 import BotHome from './bots/BotHome';
@@ -245,7 +246,8 @@ const AppContent: React.FC<AppContentProps> = ({
   const fileKind = getFileKind(activeTab?.filePath);
   // Plain text files have nothing to preview, so they always show the editor
   // without changing the user's chosen view mode.
-  const effectiveViewMode = fileKind === 'text' ? 'editor' : viewMode;
+  // Images are only shown.
+  const effectiveViewMode = fileKind === 'text' ? 'editor' : fileKind === 'image' ? 'preview' : viewMode;
   const headings = useOutlineHeadings(fileKind === 'markdown' ? activeTab?.content : undefined);
 
   // Restore scroll position when switching tabs
@@ -852,7 +854,16 @@ const AppContent: React.FC<AppContentProps> = ({
                   <HtmlPreview key={activeTab.id} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
                 </Box>
               )}
-              {effectiveViewMode === 'preview' && fileKind !== 'html' && (
+              {fileKind === 'image' && activeTab.filePath && (
+                <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                  <ImageView
+                    filePath={activeTab.filePath}
+                    version={activeTab.fileHashInfo && `${activeTab.fileHashInfo.hash}-${activeTab.fileHashInfo.modified_time}`}
+                    zoomLevel={currentZoom}
+                  />
+                </Box>
+              )}
+              {effectiveViewMode === 'preview' && fileKind !== 'html' && fileKind !== 'image' && (
                 <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                   <Preview
                     content={activeTab.content}

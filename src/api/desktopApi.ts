@@ -1,6 +1,6 @@
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
-import { TEXT_EXTENSIONS } from '../utils/fileTypes';
+import { getFileKind, TEXT_EXTENSIONS } from '../utils/fileTypes';
 import { invoke } from '@tauri-apps/api/core';
 
 export interface FoundFiles {
@@ -197,8 +197,13 @@ export const desktopApi = {
   },
 
   // Read file from file path (uses Rust command to bypass FS plugin scope restrictions)
+  // An image has no text: its tab stays empty and the view loads the file itself.
   async readFileByPath(filePath: string): Promise<FileResponse> {
     try {
+      if (getFileKind(filePath) === 'image') {
+        await invoke('allow_image', { path: filePath });
+        return { content: '', filePath };
+      }
       const content = await invoke<string>('read_file', { path: filePath });
       return { content, filePath };
     } catch (error: unknown) {

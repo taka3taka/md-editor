@@ -34,6 +34,14 @@
         }
       ]
     },
+    {
+      "identifier": "fs:allow-read-file",
+      "allow": [
+        {
+          "path": "/Volumes/**/*"
+        }
+      ]
+    },
     "window-state:default",
     "clipboard-manager:default",
     "process:allow-restart",

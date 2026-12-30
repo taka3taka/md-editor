@@ -41,6 +41,9 @@ pub struct FileHashInfo {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct OpenFileEvent {
     pub file_path: String,
+    /// Asked for from outside with `--mde-show`: preview it and point it out in
+    /// the folder tree, without taking the keyboard
+    pub show: bool,
 }
 
 // Directory entry for folder tree
@@ -59,7 +62,7 @@ pub struct FontFamilyInfo {
 }
 
 // Global state for buffering file paths received before frontend is ready
-pub static PENDING_FILE_PATHS: OnceLock<Mutex<Vec<String>>> = OnceLock::new();
+pub static PENDING_FILE_PATHS: OnceLock<Mutex<Vec<OpenFileEvent>>> = OnceLock::new();
 
 // Check if frontend is ready
 pub static FRONTEND_READY: OnceLock<Mutex<bool>> = OnceLock::new();

@@ -2,7 +2,8 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { FolderTreeNode } from '../types/folderTree';
 import { desktopApi } from '../api/desktopApi';
 import { storeApi } from '../api/storeApi';
-import { collapseAll, joinPath, movedPath, findNodeInTree, updateTreeNode, toggleNodeExpand } from '../utils/folderTreeUtils';
+import { collapseAll, isSameOrInside, joinPath, movedPath, findNodeInTree, updateTreeNode, toggleNodeExpand } from '../utils/folderTreeUtils';
+import { dirnameOf } from '../utils/imagePathResolver';
 import { extractFolderNameFromPath } from '../utils/pathUtils';
 
 /** Paths of the folders currently shown as expanded. */
@@ -132,6 +133,16 @@ export const useFolderTree = (showAllFiles: boolean) => {
     setTree(await reopen(await loadDirectory(rootPath)));
   }, [rootPath, reopen, loadDirectory]);
 
+  // Open the folders above `path`. Outside the open folder there is nothing to show.
+  const revealPath = useCallback(async (path: string) => {
+    if (!rootPath) return;
+    const above: string[] = [];
+    for (let dir = dirnameOf(path); dir !== rootPath && isSameOrInside(dir, rootPath); dir = dirnameOf(dir)) above.push(dir);
+    if (!isSameOrInside(path, rootPath)) return;
+    expandedRef.current = [...new Set([...expandedRef.current, ...above])];
+    await reloadQuietly();
+  }, [rootPath, reloadQuietly]);
+
   // Create an empty file or folder in `parentPath` and show it. Returns its path.
   const createEntry = useCallback(async (parentPath: string, name: string, isDirectory: boolean): Promise<string> => {
     const path = joinPath(parentPath, name);
@@ -183,5 +194,6 @@ export const useFolderTree = (showAllFiles: boolean) => {
     toggleAll,
     createEntry,
     reloadQuietly,
+    revealPath,
   };
 };
