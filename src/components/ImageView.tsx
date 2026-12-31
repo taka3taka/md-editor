@@ -10,10 +10,11 @@ interface ImageViewProps {
   zoomLevel?: number;
 }
 
-/** An image file on its own, fitted to the width at 100%. */
+/** An image file on its own, at 100% in its own size or fitted to the width. */
 const ImageView: React.FC<ImageViewProps> = ({ filePath, version = '', zoomLevel = 1.0 }) => {
   const { t } = useTranslation();
   const src = `${convertFileSrc(filePath)}?v=${encodeURIComponent(version)}`;
+  const [width, setWidth] = useState(0);
   const [failed, setFailed] = useState<string | null>(null);
 
   return (
@@ -24,8 +25,9 @@ const ImageView: React.FC<ImageViewProps> = ({ filePath, version = '', zoomLevel
         <img
           src={src}
           alt={filePath.split(/[\\/]/).pop()}
+          onLoad={(event) => setWidth(event.currentTarget.naturalWidth)}
           onError={() => setFailed(src)}
-          style={{ display: 'block', margin: '0 auto', maxWidth: `${zoomLevel * 100}%`, ...(zoomLevel > 1 && { width: `${zoomLevel * 100}%` }) }}
+          style={{ display: 'block', margin: '0 auto', ...(width ? { width: `calc(min(100%, ${width}px) * ${zoomLevel})` } : { maxWidth: '100%' }) }}
         />
       )}
     </Box>

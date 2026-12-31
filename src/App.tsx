@@ -160,6 +160,7 @@ function AppDesktop() {
     requestEditorFocus,
 
     // Zoom handlers
+    setZoom,
     zoomIn,
     zoomOut,
     resetZoom,
@@ -334,6 +335,8 @@ function AppDesktop() {
           theme={theme}
           globalVariables={globalVariables}
           currentZoom={currentZoom}
+          onZoomChange={setZoom}
+          zoomControl={{ percentage: zoomPercentage, canZoomIn, canZoomOut, onZoomIn: zoomIn, onZoomOut: zoomOut, onReset: resetZoom }}
           isInitialized={isInitialized}
           isSettingsLoaded={isSettingsLoaded}
           renderingSettings={appSettings.rendering}

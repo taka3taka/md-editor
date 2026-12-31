@@ -55,6 +55,14 @@ describe('useZoom', () => {
     expect(result.current.currentZoom).toBeCloseTo(0.9);
   });
 
+  it('takes any zoom in steps of 5% within the limits', () => {
+    const { result } = renderHook(() => useZoom(defaultConfig));
+    for (const [zoom, expected] of [[1.234, 1.25], [9, 2], [0.1, 0.5]]) {
+      act(() => result.current.setZoom(zoom));
+      expect(result.current.currentZoom).toBeCloseTo(expected);
+    }
+  });
+
   // T-UZ-04: resetZoom returns to default
   it('T-UZ-04: resetZoom returns to default zoom', () => {
     const { result } = renderHook(() => useZoom(defaultConfig));

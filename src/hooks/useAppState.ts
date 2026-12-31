@@ -124,6 +124,7 @@ export const useAppState = () => {
     currentZoom,
     zoomPercentage,
     isAtLimit,
+    setZoom,
     zoomIn,
     zoomOut,
     resetZoom,
@@ -779,6 +780,7 @@ export const useAppState = () => {
     createNewTab,
 
     // Zoom handlers
+    setZoom,
     zoomIn,
     zoomOut,
     resetZoom,

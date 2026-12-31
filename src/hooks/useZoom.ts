@@ -34,6 +34,16 @@ export const useZoom = (config: ZoomConfig) => {
     loadSavedZoom();
   }, [config.minZoom, config.maxZoom]);
 
+  /** Any zoom within the limits, in steps of 5%. */
+  const setZoom = useCallback((zoom: number) => {
+    const newZoom = Math.min(config.maxZoom, Math.max(config.minZoom, Math.round(zoom * 20) / 20));
+    if (newZoom === currentZoom) return;
+    setCurrentZoom(newZoom);
+    storeApi.saveZoomLevel(newZoom).catch(error => {
+      console.warn('Failed to save zoom level:', error);
+    });
+  }, [currentZoom, config.maxZoom, config.minZoom]);
+
   // Zoom in
   const zoomIn = useCallback(() => {
     const newZoom = calculateZoomIn(currentZoom, config.zoomStep, config.maxZoom);
@@ -122,6 +132,7 @@ export const useZoom = (config: ZoomConfig) => {
     currentZoom,
     zoomPercentage,
     isAtLimit,
+    setZoom,
     zoomIn,
     zoomOut,
     resetZoom,

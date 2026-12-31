@@ -6,6 +6,8 @@ import Preview from './Preview';
 import TabBar from './TabBar';
 import OutlinePanel from './OutlinePanel';
 import FolderTreePanel from './FolderTreePanel';
+import ZoomControl, { type ZoomControlProps } from './ZoomControl';
+import { useZoomGestures } from '../hooks/useZoomGestures';
 import AddressBar from './AddressBar';
 import FileTextSearchDialog from './search/FileTextSearchDialog';
 import EmptyState from './EmptyState';
@@ -55,6 +57,8 @@ interface AppContentProps {
   theme: string;
   globalVariables: Record<string, string>;
   currentZoom: number;
+  onZoomChange?: (zoom: number) => void;
+  zoomControl?: ZoomControlProps;
   isInitialized: boolean;
   isSettingsLoaded: boolean;
 
@@ -160,6 +164,8 @@ const AppContent: React.FC<AppContentProps> = ({
   theme,
   globalVariables,
   currentZoom,
+  onZoomChange,
+  zoomControl,
   isInitialized,
   isSettingsLoaded,
   renderingSettings,
@@ -241,6 +247,8 @@ const AppContent: React.FC<AppContentProps> = ({
   const terminalOnLeft = isOnLeft(terminalState) && !rinActive;
   const viewerHidden = viewerPutAway && !rinActive;
   useBots();
+  const contentRef = useRef<HTMLElement>(null);
+  useZoomGestures(contentRef, currentZoom, onZoomChange);
   const { selected: selectedBot } = useBotState();
   const botShown = selectedBot !== null && !rinActive;
   const fileKind = getFileKind(activeTab?.filePath);
@@ -716,7 +724,7 @@ const AppContent: React.FC<AppContentProps> = ({
           />
         )}
         {botShown && <BotHome onOpenFile={openFromTree} />}
-        <Box sx={{ display: botShown ? 'none' : 'flex', flex: 1, overflow: 'hidden' }}>
+        <Box ref={contentRef} sx={{ display: botShown ? 'none' : 'flex', flex: 1, overflow: 'hidden' }}>
           {!isInitialized || !isSettingsLoaded ? (
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1 }}>
               <Typography variant="h6" color="text.secondary">
@@ -884,6 +892,11 @@ const AppContent: React.FC<AppContentProps> = ({
                     onOpenSettings={onOpenSettings}
                   />
                 </Box>
+              )}
+
+              {/* Takes no room, so that it is in the corner of the file and not of the outline */}
+              {zoomControl && !rinActive && (
+                <Box sx={{ position: 'relative', width: 0, flexShrink: 0 }}><ZoomControl {...zoomControl} /></Box>
               )}
 
               {/* Persistent outline panel */}
