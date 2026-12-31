@@ -102,10 +102,6 @@ fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
     }
     let bot = bot_of(bots, plan, "")?;
     let home = if plan.bot.is_empty() { "/dev/null".into() } else { bots.root.join(&bot.folder) };
-    // These it will have in its folder
-    if plan.commands.iter().any(|command| command.split_whitespace().any(|word| ["memory", "skills"].contains(&word))) {
-        return Err("invalidCommand".into());
-    }
     let seals = plan.commands.iter().map(|command| looked_at(&bot, &home, command)).collect::<Told<_>>()?;
     let there = if plan.bot.is_empty() { Vec::new() } else { runs::schedules(&bots.store, &bot.id).map_err(sql)? };
     let mut replaced: Vec<i64> = plan.schedules.iter().filter_map(|wish| wish.id).collect();
@@ -321,7 +317,8 @@ mod tests {
             (Plan { schedules: vec![wish(Some(1), "a")], ..new.clone() }, "noSchedule"),
             (Plan { schedules: vec![wish(Some(1), "a"), wish(Some(1), "b")], ..new.clone() }, "sameSchedule"),
             (Plan { reason: "a\n \n\u{3000}\nb".into(), ..new.clone() }, "invalidText"),
-            (Plan { commands: vec!["/usr/bin/python3 memory".into()], ..new.clone() }, "invalidCommand"),
+            (Plan { commands: vec!["/usr/bin/python3 Memory".into()], ..new.clone() }, "invalidCommand"),
+            (Plan { commands: vec!["/usr/bin/python3 -mmemory".into()], ..new.clone() }, "invalidCommand"),
             (Plan { role: "a".repeat(8_001), ..new.clone() }, "proposalTooLong"),
             (Plan { bot: "gone".into(), commands: vec!["/bin/ls".into()], ..Default::default() }, "deleted"),
             (Plan { bot: "gone".into(), ..Default::default() }, "emptyProposal"),

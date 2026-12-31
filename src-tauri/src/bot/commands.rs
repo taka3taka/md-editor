@@ -136,9 +136,13 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>, skipped: &mut bool) -> Told<(
     Ok(())
 }
 
-/// It runs in the folder of the bot, which writes some files there itself.
+/// It runs in the folder of the bot, which writes some files there itself. Two
+/// folders are in each, and may be named in many ways, as in `-mmemory`.
 pub fn names_own_file(home: &Path, command: &str) -> bool {
-    split(command).unwrap_or_default().iter().skip(1).any(|word| !word.starts_with('/') && home.join(word).exists())
+    split(command).unwrap_or_default().iter().skip(1).any(|word| {
+        let plain = word.to_lowercase();
+        !word.starts_with('/') && (home.join(word).exists() || ["memory", "skills"].iter().any(|own| plain.contains(own)))
+    })
 }
 
 /// Whether the user could allow it for this bot. Tells what its scripts are now.
@@ -301,7 +305,7 @@ mod tests {
         let store = Store::open(Path::new(":memory:")).unwrap();
         let bot = Bot { id: "a".into(), ..Default::default() };
         store.add(&bot).unwrap();
-        for command in ["", "ls", "sh x.sh", "./x.sh", "/no/such/program", "/bin/ls; /bin/rm x", "/bin/ls > x", "/bin/ls $HOME", "/bin/ls *", "/bin/sh memory/x.md", "/bin/sh ../x", "/bin/sh .", "/bin/sh MEMORY.md", "/bin/sh --rcfile=x/y", "/bin/sh -r./x", "/bin/sh -r~/x", "/bin/sh x.sh", "/bin/sh --rcfile=MEMORY.md", "/bin/sh -r/bin/ls", "/bin/sh /no/such/file", "/bin/sh '/bin/ls x'", "/bin/sh memory", "/bin/sh ''", "X=1 /bin/ls", "/bin/ls\n/bin/rm x"] {
+        for command in ["", "ls", "sh x.sh", "./x.sh", "/no/such/program", "/bin/ls; /bin/rm x", "/bin/ls > x", "/bin/ls $HOME", "/bin/ls *", "/bin/sh memory/x.md", "/bin/sh ../x", "/bin/sh .", "/bin/sh MEMORY.md", "/bin/sh --rcfile=x/y", "/bin/sh -r./x", "/bin/sh -r~/x", "/bin/sh x.sh", "/bin/sh --rcfile=MEMORY.md", "/bin/sh -r/bin/ls", "/bin/sh /no/such/file", "/bin/sh '/bin/ls x'", "/bin/sh memory", "/usr/bin/env python3 -mmemory", "/bin/sh --x=Memory", "/bin/sh -m skills", "/bin/sh ''", "X=1 /bin/ls", "/bin/ls\n/bin/rm x"] {
             assert_eq!(add(&store, &bot, home, command).unwrap_err(), "invalidCommand", "{command}");
         }
         assert_eq!(add(&store, &Bot { agent: AgentKind::Codex, ..bot.clone() }, home, "/bin/ls").unwrap_err(), "commandAgent");
