@@ -141,7 +141,11 @@ pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<String> {
 
 /// The user allows it, or allows it again after a change.
 pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
-    let seal = check(bot, home, command)?;
+    keep(store, bot, command, &check(bot, home, command)?)
+}
+
+/// Allow it as its scripts were when `check` told this.
+pub fn keep(store: &Store, bot: &Bot, command: &str, seal: &str) -> Told<()> {
     let command = command.trim();
     let sql = |e: rusqlite::Error| e.to_string();
     let others: i64 = store.db().query_row("SELECT count(*) FROM commands WHERE bot_id = ?1 AND command <> ?2", [&bot.id, command], |row| row.get(0)).map_err(sql)?;
@@ -150,7 +154,7 @@ pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
     }
     store
         .db()
-        .execute("INSERT INTO commands (bot_id, command, seal) VALUES (?1, ?2, ?3) ON CONFLICT (bot_id, command) DO UPDATE SET seal = excluded.seal", [&bot.id, command, &seal])
+        .execute("INSERT INTO commands (bot_id, command, seal) VALUES (?1, ?2, ?3) ON CONFLICT (bot_id, command) DO UPDATE SET seal = excluded.seal", [&bot.id, command, seal])
         .map(|_| ())
         .map_err(sql)
 }

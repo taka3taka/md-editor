@@ -88,6 +88,10 @@ fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
     }
     let bot = bot_of(bots, plan, "")?;
     let home = bots.root.join(if plan.bot.is_empty() { "." } else { &bot.folder });
+    // Logs are not looked at, and only the user can tell whether one is run
+    if plan.commands.iter().any(|command| command.to_lowercase().contains(".log")) {
+        return Err("proposalLog".into());
+    }
     let seals = plan.commands.iter().map(|command| commands::check(&bot, &home, command)).collect::<Told<_>>()?;
     let there = if plan.bot.is_empty() { Vec::new() } else { runs::schedules(&bots.store, &bot.id).map_err(sql)? };
     for wish in &plan.schedules {
@@ -155,9 +159,8 @@ pub fn allow(bots: &Bots, id: i64, new: &str) -> Told<String> {
         return Err("proposalChanged".into());
     }
     let bot = if plan.bot.is_empty() { create(bots, bot, &plan.role)? } else { bot };
-    let home = bots.root.join(&bot.folder);
-    for command in &plan.commands {
-        commands::add(store, &bot, &home, command)?;
+    for (command, seal) in plan.commands.iter().zip(&now) {
+        commands::keep(store, &bot, command, seal)?;
     }
     for wish in &plan.schedules {
         runs::save(store, &bot, wish.id, &wish.title, &wish.prompt, &wish.cron, true, false)?;
@@ -263,6 +266,7 @@ mod tests {
             (Plan { reason: "a\u{200b}".into(), ..new.clone() }, "invalidText"),
             (Plan { commands: vec!["/bin/ls\n/bin/rm x".into()], ..new.clone() }, "invalidText"),
             (Plan { commands: vec!["ls".into()], ..new.clone() }, "invalidCommand"),
+            (Plan { commands: vec!["/usr/bin/env /bin/sh /tmp/x.LOG".into()], ..new.clone() }, "proposalLog"),
             (Plan { agent: AgentKind::Codex, commands: vec!["/bin/ls".into()], ..new.clone() }, "commandAgent"),
             (Plan { agent: AgentKind::Gemini, ..new.clone() }, "unsupportedAgent"),
             (Plan { work_dirs: "/no/such".into(), ..new.clone() }, "invalidFolder"),
