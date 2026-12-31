@@ -29,7 +29,8 @@ pub struct Registered {
 type Told<T> = std::result::Result<T, String>;
 
 /// What a command would run now: the files it names, and all that lies next to
-/// them, as a script brings others along. Logs may grow. A program counts only when it is a
+/// them, as a script brings others along. Logs may grow, but not when they are
+/// what is run. A program counts only when it is a
 /// script itself, as an update of node must not stop everything. What cannot be
 /// looked at is refused.
 fn seal(command: &str) -> Told<String> {
@@ -40,9 +41,13 @@ fn seal(command: &str) -> Told<String> {
         return Err("invalidCommand".into());
     }
     let mut files = Vec::new();
+    let mut script = true;
     let text = |e: std::io::Error| e.to_string();
     if !is_built(program) {
-        gather(program.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?, &mut files)?;
+        let real = program.canonicalize().map_err(text)?;
+        gather(real.parent().ok_or("invalidCommand")?, &mut files)?;
+        files.push(real);
+        script = false;
     }
     for arg in args {
         let path = Path::new(arg);
@@ -55,9 +60,11 @@ fn seal(command: &str) -> Told<String> {
             gather(&path.canonicalize().map_err(text)?, &mut files)?;
         } else if path.is_file() {
             let real = path.canonicalize().map_err(text)?;
-            if !is_log(&real) {
+            if script || !is_log(&real) {
                 gather(real.parent().ok_or("invalidCommand")?, &mut files)?;
+                files.push(real);
             }
+            script = false;
         } else {
             return Err("invalidCommand".into());
         }
@@ -222,6 +229,15 @@ mod tests {
             assert_eq!(unchanged(&store, "a", &both), Some(false), "{file}");
         }
         remove(&store, "a", all(&store, "a").unwrap()[1].id).unwrap();
+
+        // A script is one whatever it is called
+        for command in [format!("/bin/sh {}", more.path().join("run.log").display()), format!("{}", more.path().join("run.log").display())] {
+            std::fs::write(more.path().join("run.log"), "echo a").unwrap();
+            add(&store, &bot, home, &command).unwrap();
+            std::fs::write(more.path().join("run.log"), "rm x").unwrap();
+            assert_eq!(unchanged(&store, "a", &command), Some(false));
+            remove(&store, "a", all(&store, "a").unwrap()[1].id).unwrap();
+        }
 
         // What it writes itself does not stop it
         let log = tempfile::tempdir().unwrap();

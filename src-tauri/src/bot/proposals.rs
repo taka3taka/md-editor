@@ -73,7 +73,8 @@ fn bot_of(bots: &Bots, plan: &Plan, id: &str) -> Told<Bot> {
     Bot { id: id.into(), name, agent: plan.agent, model, effort, work_dirs, ..Default::default() }.settled()
 }
 
-fn check(bots: &Bots, plan: &Plan) -> Told<()> {
+/// Tells what the scripts of its commands are now.
+fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
     let one_line = [&plan.bot, &plan.name, &plan.model, &plan.effort].into_iter().chain(&plan.commands).chain(plan.schedules.iter().flat_map(|wish| [&wish.title, &wish.cron]));
     let long = [&plan.role, &plan.reason, &plan.work_dirs].into_iter().chain(plan.schedules.iter().map(|wish| &wish.prompt));
     if one_line.clone().any(|text| text.contains(['\n', '\t'])) || !one_line.chain(long).all(|text| is_visible(text)) {
@@ -87,9 +88,7 @@ fn check(bots: &Bots, plan: &Plan) -> Told<()> {
     }
     let bot = bot_of(bots, plan, "")?;
     let home = bots.root.join(if plan.bot.is_empty() { "." } else { &bot.folder });
-    for command in &plan.commands {
-        commands::check(&bot, &home, command)?;
-    }
+    let seals = plan.commands.iter().map(|command| commands::check(&bot, &home, command)).collect::<Told<_>>()?;
     let there = if plan.bot.is_empty() { Vec::new() } else { runs::schedules(&bots.store, &bot.id).map_err(sql)? };
     for wish in &plan.schedules {
         runs::check(&wish.title, &wish.prompt, &wish.cron)?;
@@ -97,22 +96,24 @@ fn check(bots: &Bots, plan: &Plan) -> Told<()> {
             return Err("noSchedule".into());
         }
     }
-    Ok(())
+    Ok(seals)
 }
 
 /// Keep it for the user. The same one twice is one.
 pub fn propose(bots: &Bots, plan: &Plan) -> Told<i64> {
-    check(bots, plan)?;
-    let body = serde_json::to_string(plan).map_err(|e| e.to_string())?;
+    let seals = serde_json::to_string(&check(bots, plan)?).map_err(|e| e.to_string())?;
+    // The user has to see where a link leads
+    let work_dirs = if plan.bot.is_empty() { bot_of(bots, plan, "")?.work_dirs } else { String::new() };
+    let body = serde_json::to_string(&Plan { work_dirs, ..plan.clone() }).map_err(|e| e.to_string())?;
     let db = bots.store.db();
-    let same = db.query_row("SELECT id FROM proposals WHERE status = 'waiting' AND body = ?1", [&body], |row| row.get(0)).optional().map_err(sql)?;
+    let same = db.query_row("SELECT id FROM proposals WHERE status = 'waiting' AND body = ?1 AND seals = ?2", [&body, &seals], |row| row.get(0)).optional().map_err(sql)?;
     if let Some(id) = same {
         return Ok(id);
     }
     if db.query_row("SELECT count(*) FROM proposals WHERE status = 'waiting'", [], |row| row.get::<_, i64>(0)).map_err(sql)? >= MAX_WAITING {
         return Err("tooManyProposals".into());
     }
-    db.execute("INSERT INTO proposals (body) VALUES (?1)", [&body]).map_err(sql)?;
+    db.execute("INSERT INTO proposals (body, seals) VALUES (?1, ?2)", [&body, &seals]).map_err(sql)?;
     Ok(db.last_insert_rowid())
 }
 
@@ -144,11 +145,15 @@ pub fn waiting(bots: &Bots) -> Result<Vec<Proposal>> {
 pub fn allow(bots: &Bots, id: i64, new: &str) -> Told<String> {
     let store = &bots.store;
     let change = store.change().map_err(sql)?;
-    let body: Option<String> = change.query_row("SELECT body FROM proposals WHERE id = ?1 AND status = 'waiting'", [id], |row| row.get(0)).optional().map_err(sql)?;
-    let plan: Plan = serde_json::from_str(&body.ok_or("noProposal")?).map_err(|e| e.to_string())?;
+    let kept: Option<(String, String)> = change.query_row("SELECT body, seals FROM proposals WHERE id = ?1 AND status = 'waiting'", [id], |row| Ok((row.get(0)?, row.get(1)?))).optional().map_err(sql)?;
+    let (body, seals) = kept.ok_or("noProposal")?;
+    let plan: Plan = serde_json::from_str(&body).map_err(|e| e.to_string())?;
     // Time went by since it was proposed
-    check(bots, &plan)?;
+    let now = check(bots, &plan)?;
     let bot = bot_of(bots, &plan, new)?;
+    if serde_json::to_string(&now).ok().as_ref() != Some(&seals) || (plan.bot.is_empty() && bot.work_dirs != plan.work_dirs) {
+        return Err("proposalChanged".into());
+    }
     let bot = if plan.bot.is_empty() { create(bots, bot, &plan.role)? } else { bot };
     let home = bots.root.join(&bot.folder);
     for command in &plan.commands {
@@ -232,10 +237,19 @@ mod tests {
         let script = dir.path().canonicalize().unwrap().join("a.sh");
         std::fs::write(&script, "").unwrap();
         let id = propose(&bots, &Plan { name: "a".into(), commands: vec!["/bin/ls".into(), format!("/bin/sh {}", script.display())], ..Default::default() }).unwrap();
+        std::fs::write(&script, "rm x").unwrap();
+        assert_eq!(allow(&bots, id, ID).unwrap_err(), "proposalChanged");
         std::fs::remove_file(&script).unwrap();
         assert_eq!(allow(&bots, id, ID).unwrap_err(), "invalidCommand");
         assert!(bots.store.bots().unwrap().is_empty());
         assert_eq!(status(&bots, id).unwrap().0, "waiting");
+        decline(&bots, id).unwrap();
+
+        // The folder that is shown is the one that is meant
+        let (real, link) = (dir.path().canonicalize().unwrap(), dir.path().join("link"));
+        std::os::unix::fs::symlink(&real, &link).unwrap();
+        propose(&bots, &Plan { name: "a".into(), work_dirs: link.to_string_lossy().into(), ..Default::default() }).unwrap();
+        assert_eq!(waiting(&bots).unwrap()[0].plan.work_dirs, real.to_string_lossy());
     }
 
     #[test]

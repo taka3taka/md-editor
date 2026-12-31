@@ -1103,6 +1103,7 @@
     "proposalAllow": "許可する",
     "proposalDecline": "断る",
     "proposalLater": "あとで決める",
+    "proposalChanged": "提案のあとに、スクリプトか作業フォルダの中身が変わりました。断って、もう一度提案してもらってください。",
     "noProposal": "この提案は、もう答えてあるか、見つかりません。",
     "noSchedule": "置き換える予定が見つかりません。",
     "emptyProposal": "提案の中身か、理由がありません。",

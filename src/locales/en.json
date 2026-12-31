@@ -1104,6 +1104,7 @@
     "proposalAllow": "Allow",
     "proposalDecline": "Decline",
     "proposalLater": "Decide later",
+    "proposalChanged": "The scripts or the work folders changed after it was proposed. Decline it, and have it proposed again.",
     "noProposal": "This proposal was answered already, or is not there.",
     "noSchedule": "The schedule to replace is not there.",
     "emptyProposal": "The proposal has no content or no reason.",

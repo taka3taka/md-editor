@@ -141,6 +141,8 @@ const STEPS: [&str; 3] = ["
     CREATE TABLE proposals (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         body TEXT NOT NULL,
+        -- Of the scripts of its commands, as they were then
+        seals TEXT NOT NULL,
         status TEXT NOT NULL DEFAULT 'waiting',
         -- The bot it made or changed
         bot_id TEXT,
