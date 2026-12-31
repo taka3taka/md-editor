@@ -28,8 +28,8 @@ pub struct Registered {
 
 type Told<T> = std::result::Result<T, String>;
 
-/// What a command would run now: the files it names, with all that lies next to
-/// them, as a script brings others along. A program counts only when it is a
+/// What a command would run now: the files it names, and all that lies next to
+/// the first, as a script brings others along. Logs may grow. A program counts only when it is a
 /// script itself, as an update of node must not stop everything. What cannot be
 /// looked at is refused.
 fn seal(command: &str) -> Told<String> {
@@ -40,6 +40,7 @@ fn seal(command: &str) -> Told<String> {
         return Err("invalidCommand".into());
     }
     let mut files = Vec::new();
+    let mut script = None;
     let text = |e: std::io::Error| e.to_string();
     if !is_built(program) {
         gather(program.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?, &mut files)?;
@@ -54,8 +55,13 @@ fn seal(command: &str) -> Told<String> {
         } else if path.is_dir() {
             gather(&path.canonicalize().map_err(text)?, &mut files)?;
         } else if path.is_file() {
-            let folder = path.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?.to_path_buf();
-            gather(&folder, &mut files)?;
+            let real = path.canonicalize().map_err(text)?;
+            if script.replace(real.clone()).is_none() {
+                gather(real.parent().ok_or("invalidCommand")?, &mut files)?;
+                files.push(real);
+            } else if !is_log(&real) {
+                files.push(real);
+            }
         } else {
             return Err("invalidCommand".into());
         }
@@ -87,11 +93,15 @@ fn is_built(program: &Path) -> bool {
     std::fs::File::open(program).is_ok_and(|mut file| std::io::Read::read_exact(&mut file, &mut start).is_ok()) && STARTS.contains(&start)
 }
 
+fn is_log(file: &Path) -> bool {
+    file.extension().is_some_and(|kind| kind == "log")
+}
+
 fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
     for entry in std::fs::read_dir(folder).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
         let name = entry.file_name();
-        if name == "node_modules" || name == ".git" || name == ".DS_Store" {
+        if name == "node_modules" || name == ".git" || name == ".DS_Store" || name == "__pycache__" || is_log(Path::new(&name)) {
             continue;
         }
         if entry.file_type().map_err(|e| e.to_string())?.is_dir() {
@@ -138,6 +148,10 @@ pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
 
 pub fn remove(store: &Store, bot: &str, id: i64) -> Told<()> {
     store.db().execute("DELETE FROM commands WHERE bot_id = ?1 AND id = ?2", params![bot, id]).map(|_| ()).map_err(|e| e.to_string())
+}
+
+pub fn any(store: &Store, bot: &str) -> bool {
+    store.db().query_row("SELECT EXISTS (SELECT 1 FROM commands WHERE bot_id = ?1)", [bot], |row| row.get(0)).unwrap_or(false)
 }
 
 pub fn all(store: &Store, bot: &str) -> Result<Vec<Registered>> {
@@ -195,6 +209,18 @@ mod tests {
             assert_eq!(unchanged(&store, "a", &command), Some(true));
         }
         let [one] = all(&store, "a").unwrap().try_into().unwrap();
+        // What it writes itself does not stop it
+        let log = tempfile::tempdir().unwrap();
+        let log = log.path().join("run.log");
+        std::fs::write(&log, "").unwrap();
+        let logged = format!("{command} {}", log.display());
+        add(&store, &bot, home, &logged).unwrap();
+        for file in [&log, &folder.join("own.log")] {
+            std::fs::write(file, "more").unwrap();
+        }
+        assert_eq!((unchanged(&store, "a", &logged), unchanged(&store, "a", &command)), (Some(true), Some(true)));
+        remove(&store, "a", all(&store, "a").unwrap()[1].id).unwrap();
+
         // Also what a link leads to
         let away = tempfile::tempdir().unwrap();
         std::fs::write(away.path().join("x"), "1").unwrap();

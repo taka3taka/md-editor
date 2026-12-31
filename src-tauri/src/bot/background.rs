@@ -92,22 +92,21 @@ pub fn settle(store: &Store, kept_in: &Path) {
     }
     let Some(app) = std::env::current_exe().ok().filter(|app| cfg!(target_os = "macos") && !cfg!(debug_assertions) && app.starts_with("/Applications")) else { return };
     let (Some(place), Ok(wanted)) = (place(), runs::any_enabled(store)) else { return };
-    let now = std::fs::read_to_string(&place).ok();
     let next = wanted.then(|| plist(&app));
-    if now == next {
+    // Once is enough, also when macOS or the user does not want it
+    static DONE: Mutex<Option<Option<String>>> = Mutex::new(None);
+    if lock(&DONE).replace(next.clone()).is_some_and(|done| done == next) {
         return;
     }
     let shell = |command: String| Command::new("/bin/sh").args(["-c", &command]).output().is_ok_and(|done| done.status.success());
+    let same = std::fs::read_to_string(&place).ok() == next;
+    if same && (next.is_none() || shell(format!("launchctl print gui/$(id -u)/{LABEL}"))) {
+        return;
+    }
     shell(format!("launchctl bootout gui/$(id -u)/{LABEL}"));
-    match next {
-        None => drop(std::fs::remove_file(&place)),
-        Some(next) => {
-            let written = place.parent().is_some_and(|dir| std::fs::create_dir_all(dir).is_ok()) && std::fs::write(&place, next).is_ok();
-            // Tried again at the next look
-            if written && !shell(format!("launchctl bootstrap gui/$(id -u) {}", quoted(&place))) {
-                let _ = std::fs::remove_file(&place);
-            }
-        }
+    let Some(next) = next else { return drop(std::fs::remove_file(&place)) };
+    if place.parent().is_some_and(|dir| std::fs::create_dir_all(dir).is_ok()) && std::fs::write(&place, next).is_ok() {
+        shell(format!("launchctl bootstrap gui/$(id -u) {}", quoted(&place)));
     }
 }
 

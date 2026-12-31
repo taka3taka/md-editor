@@ -21,6 +21,9 @@ pub struct Use {
     pub paths: Vec<String>,
     /// Where a command runs.
     pub cwd: String,
+    /// The agent would not wait for it, and it would go on without the run.
+    #[serde(default)]
+    pub background: bool,
 }
 
 /// Neither changes nor sends anything, or only what the agent keeps for itself.
@@ -277,6 +280,7 @@ pub fn decide(store: &Store, root: &Path, bot: &Bot, own: &Path, wanted: &Use) -
     let allowed = || allowed(store, &bot.id, tool).unwrap_or_default();
     let registered = if tool == "Bash" && bot.agent == AgentKind::Claude { commands::unchanged(store, &bot.id, &wanted.command) } else { None };
     match registered {
+        Some(true) if wanted.background => return Decision::Refuse("登録したコマンドは、バックグラウンドにせず、終わるまで待つ形で動かしてください。".into()),
         Some(true) => return Decision::Allow,
         Some(false) => return Decision::Refuse("このコマンドは、持ち主が登録したあとに中身が変わったため、使えません。やり直さず、持ち主の確認が要ることを結果に書いてください。".into()),
         None => {}

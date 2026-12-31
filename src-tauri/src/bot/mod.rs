@@ -539,7 +539,7 @@ pub async fn bots_list(app: AppHandle) -> Result<Vec<BotView>, String> {
     }
     let bots = bots(&app)?;
     let all = bots.store.bots().map_err(|e| e.to_string())?;
-    let working = runs::working_bots();
+    let working = runs::running_bots(&bots.store).unwrap_or_default();
     Ok(all
         .into_iter()
         .map(|bot| {

@@ -121,7 +121,7 @@ fn guard(home: &Path, agent: &str, input: &str) -> Option<String> {
     // The pattern of Glob is a path as well, that of Grep is not
     let named = ["file_path", "path", "notebook_path", if tool == "Glob" { "pattern" } else { "" }];
     let paths = named.iter().filter_map(|name| given[name].as_str()).map(str::to_string).collect();
-    let answer = ask(home, &Question::Use(Use { tool, command, paths, cwd: text(&input["cwd"]) }));
+    let answer = ask(home, &Question::Use(Use { tool, command, paths, cwd: text(&input["cwd"]), background: given["run_in_background"] == true }));
     let answer = answer.unwrap_or(Answer { text: None, refused: Some("MD-E が応答しないため、使えません。".into()) });
     let decision = match answer.refused {
         None if answer.text.is_none() => return None,
