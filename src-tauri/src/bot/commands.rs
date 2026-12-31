@@ -29,7 +29,7 @@ pub struct Registered {
 type Told<T> = std::result::Result<T, String>;
 
 /// What a command would run now: the files it names, and all that lies next to
-/// the first, as a script brings others along. Logs may grow. A program counts only when it is a
+/// them, as a script brings others along. Logs may grow. A program counts only when it is a
 /// script itself, as an update of node must not stop everything. What cannot be
 /// looked at is refused.
 fn seal(command: &str) -> Told<String> {
@@ -40,7 +40,6 @@ fn seal(command: &str) -> Told<String> {
         return Err("invalidCommand".into());
     }
     let mut files = Vec::new();
-    let mut script = None;
     let text = |e: std::io::Error| e.to_string();
     if !is_built(program) {
         gather(program.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?, &mut files)?;
@@ -56,11 +55,8 @@ fn seal(command: &str) -> Told<String> {
             gather(&path.canonicalize().map_err(text)?, &mut files)?;
         } else if path.is_file() {
             let real = path.canonicalize().map_err(text)?;
-            if script.replace(real.clone()).is_none() {
+            if !is_log(&real) {
                 gather(real.parent().ok_or("invalidCommand")?, &mut files)?;
-                files.push(real);
-            } else if !is_log(&real) {
-                files.push(real);
             }
         } else {
             return Err("invalidCommand".into());
@@ -101,7 +97,7 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
     for entry in std::fs::read_dir(folder).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
         let name = entry.file_name();
-        if name == "node_modules" || name == ".git" || name == ".DS_Store" || name == "__pycache__" || is_log(Path::new(&name)) {
+        if name == "node_modules" || name == ".git" || name == ".DS_Store" {
             continue;
         }
         if entry.file_type().map_err(|e| e.to_string())?.is_dir() {
@@ -109,7 +105,7 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
         } else if entry.path().is_dir() {
             // A link could lead anywhere, also back here
             return Err("commandFolder".into());
-        } else {
+        } else if !is_log(&entry.path()) {
             files.push(entry.path());
         }
         if files.len() > MAX_FILES {
@@ -209,6 +205,18 @@ mod tests {
             assert_eq!(unchanged(&store, "a", &command), Some(true));
         }
         let [one] = all(&store, "a").unwrap().try_into().unwrap();
+        // Next to any file that it names, also a folder that is called like a log
+        let more = tempfile::tempdir().unwrap();
+        std::fs::write(more.path().join("b.sh"), "").unwrap();
+        std::fs::create_dir(more.path().join("c.log")).unwrap();
+        let both = format!("{command} {}", more.path().join("b.sh").display());
+        for file in ["side.sh", "c.log/d.sh"] {
+            add(&store, &bot, home, &both).unwrap();
+            std::fs::write(more.path().join(file), "").unwrap();
+            assert_eq!(unchanged(&store, "a", &both), Some(false), "{file}");
+        }
+        remove(&store, "a", all(&store, "a").unwrap()[1].id).unwrap();
+
         // What it writes itself does not stop it
         let log = tempfile::tempdir().unwrap();
         let log = log.path().join("run.log");

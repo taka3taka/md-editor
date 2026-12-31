@@ -569,6 +569,8 @@ fn start(home: &BotHome, kind: AgentKind, args: &[String], long: bool) -> Told<C
     if long {
         let longest = MAX_COMMAND.as_millis().to_string();
         command.env("BASH_DEFAULT_TIMEOUT_MS", &longest).env("BASH_MAX_TIMEOUT_MS", &longest);
+        // It would leave files next to the scripts, which then are not the same any more
+        command.env("PYTHONDONTWRITEBYTECODE", "1");
     }
     for name in crate::claude::SURROUNDING {
         command.env_remove(name);
