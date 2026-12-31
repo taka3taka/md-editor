@@ -2,6 +2,8 @@
 //! and commands for one. It only waits here, until the user looks at it and
 //! allows it. A proposal never changes, so what was read is what is allowed.
 
+use std::path::Path;
+
 use rusqlite::{OptionalExtension, Result, params};
 use serde::{Deserialize, Serialize};
 
@@ -73,6 +75,12 @@ fn bot_of(bots: &Bots, plan: &Plan, id: &str) -> Told<Bot> {
     Bot { id: id.into(), name, agent: plan.agent, model, effort, work_dirs, ..Default::default() }.settled()
 }
 
+/// Only the user can tell whether a command runs what is not looked at, such as a log.
+fn looked_at(bot: &Bot, home: &Path, command: &str) -> Told<String> {
+    let seal = commands::check(bot, home, command)?;
+    if seal.skipped { Err("proposalLog".into()) } else { Ok(seal.hash) }
+}
+
 /// Tells what the scripts of its commands are now.
 fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
     let one_line = [&plan.bot, &plan.name, &plan.model, &plan.effort].into_iter().chain(&plan.commands).chain(plan.schedules.iter().flat_map(|wish| [&wish.title, &wish.cron]));
@@ -88,11 +96,11 @@ fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
     }
     let bot = bot_of(bots, plan, "")?;
     let home = bots.root.join(if plan.bot.is_empty() { "." } else { &bot.folder });
-    // Logs are not looked at, and only the user can tell whether one is run
-    if plan.commands.iter().any(|command| command.to_lowercase().contains(".log")) {
-        return Err("proposalLog".into());
+    // These it will have in its folder
+    if plan.commands.iter().any(|command| command.split_whitespace().any(|word| ["memory", "skills"].contains(&word))) {
+        return Err("invalidCommand".into());
     }
-    let seals = plan.commands.iter().map(|command| commands::check(&bot, &home, command)).collect::<Told<_>>()?;
+    let seals = plan.commands.iter().map(|command| looked_at(&bot, &home, command)).collect::<Told<_>>()?;
     let there = if plan.bot.is_empty() { Vec::new() } else { runs::schedules(&bots.store, &bot.id).map_err(sql)? };
     for wish in &plan.schedules {
         runs::check(&wish.title, &wish.prompt, &wish.cron)?;
@@ -160,6 +168,10 @@ pub fn allow(bots: &Bots, id: i64, new: &str) -> Told<String> {
     }
     let bot = if plan.bot.is_empty() { create(bots, bot, &plan.role)? } else { bot };
     for (command, seal) in plan.commands.iter().zip(&now) {
+        // Now that the bot has a folder
+        if looked_at(&bot, &bots.root.join(&bot.folder), command)? != *seal {
+            return Err("proposalChanged".into());
+        }
         commands::keep(store, &bot, command, seal)?;
     }
     for wish in &plan.schedules {
@@ -182,8 +194,6 @@ pub fn newest(bots: &Bots) -> i64 {
 
 #[cfg(all(test, unix))]
 mod tests {
-    use std::path::Path;
-
     use super::*;
     use crate::bot::Permission;
     use crate::bot::store::Store;
@@ -266,7 +276,7 @@ mod tests {
             (Plan { reason: "a\u{200b}".into(), ..new.clone() }, "invalidText"),
             (Plan { commands: vec!["/bin/ls\n/bin/rm x".into()], ..new.clone() }, "invalidText"),
             (Plan { commands: vec!["ls".into()], ..new.clone() }, "invalidCommand"),
-            (Plan { commands: vec!["/usr/bin/env /bin/sh /tmp/x.LOG".into()], ..new.clone() }, "proposalLog"),
+            (Plan { commands: vec!["/bin/sh memory".into()], ..new.clone() }, "invalidCommand"),
             (Plan { agent: AgentKind::Codex, commands: vec!["/bin/ls".into()], ..new.clone() }, "commandAgent"),
             (Plan { agent: AgentKind::Gemini, ..new.clone() }, "unsupportedAgent"),
             (Plan { work_dirs: "/no/such".into(), ..new.clone() }, "invalidFolder"),
@@ -277,6 +287,18 @@ mod tests {
             (Plan { bot: "gone".into(), ..Default::default() }, "emptyProposal"),
         ] {
             assert_eq!(propose(&bots, &plan).unwrap_err(), why);
+        }
+        // What is not looked at, however it is named
+        let (scripts, logs) = (dir.path().canonicalize().unwrap().join("scripts"), dir.path().canonicalize().unwrap().join("logs"));
+        for folder in [&scripts, &logs] {
+            std::fs::create_dir(folder).unwrap();
+        }
+        std::fs::write(scripts.join("a.sh"), "").unwrap();
+        std::fs::write(logs.join("x.log"), "").unwrap();
+        std::fs::write(logs.join("b.sh"), "").unwrap();
+        std::os::unix::fs::symlink(logs.join("x.log"), scripts.join("link")).unwrap();
+        for command in [format!("/usr/bin/env {}/a.sh {}/link", scripts.display(), scripts.display()), format!("/bin/sh {}/a.sh '{}/x.log'", scripts.display(), logs.display()), format!("/bin/sh {}/b.sh", logs.display()), format!("/bin/sh -x {}", logs.display())] {
+            assert_eq!(propose(&bots, &Plan { commands: vec![command.clone()], ..new.clone() }).unwrap_err(), "proposalLog", "{command}");
         }
         for number in 0..10 {
             propose(&bots, &Plan { name: format!("a{number}"), ..Default::default() }).unwrap();

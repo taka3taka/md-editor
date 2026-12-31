@@ -1105,7 +1105,7 @@
     "proposalDecline": "Decline",
     "proposalLater": "Decide later",
     "proposalChanged": "The scripts or the work folders changed after it was proposed. Decline it, and have it proposed again.",
-    "proposalLog": "A proposal cannot have commands that use a .log file. The user can register them.",
+    "proposalLog": "Next to the scripts are files that may change unnoticed (.log or node_modules), so a proposal cannot have this command. The user can register it.",
     "noProposal": "This proposal was answered already, or is not there.",
     "noSchedule": "The schedule to replace is not there.",
     "emptyProposal": "The proposal has no content or no reason.",

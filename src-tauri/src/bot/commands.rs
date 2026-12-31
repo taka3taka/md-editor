@@ -28,12 +28,20 @@ pub struct Registered {
 
 type Told<T> = std::result::Result<T, String>;
 
+/// What the scripts of a command are.
+#[derive(Debug, PartialEq)]
+pub struct Seal {
+    pub hash: String,
+    /// Something next to them was not looked at, as it may change all the time.
+    pub skipped: bool,
+}
+
 /// What a command would run now: the files it names, and all that lies next to
 /// them, as a script brings others along. Logs may grow, but not when they are
 /// what is run. A program counts only when it is a
 /// script itself, as an update of node must not stop everything. What cannot be
 /// looked at is refused.
-fn seal(command: &str) -> Told<String> {
+fn seal(command: &str) -> Told<Seal> {
     let words = split(command).ok_or("invalidCommand")?;
     let (program, args) = words.split_first().ok_or("invalidCommand")?;
     let program = Path::new(program);
@@ -41,11 +49,12 @@ fn seal(command: &str) -> Told<String> {
         return Err("invalidCommand".into());
     }
     let mut files = Vec::new();
+    let mut skipped = false;
     let mut script = true;
     let text = |e: std::io::Error| e.to_string();
     if !is_built(program) {
         let real = program.canonicalize().map_err(text)?;
-        gather(real.parent().ok_or("invalidCommand")?, &mut files)?;
+        gather(real.parent().ok_or("invalidCommand")?, &mut files, &mut skipped)?;
         files.push(real);
         script = false;
     }
@@ -57,12 +66,14 @@ fn seal(command: &str) -> Told<String> {
                 return Err("invalidCommand".into());
             }
         } else if path.is_dir() {
-            gather(&path.canonicalize().map_err(text)?, &mut files)?;
+            gather(&path.canonicalize().map_err(text)?, &mut files, &mut skipped)?;
         } else if path.is_file() {
             let real = path.canonicalize().map_err(text)?;
             if script || !is_log(&real) {
-                gather(real.parent().ok_or("invalidCommand")?, &mut files)?;
+                gather(real.parent().ok_or("invalidCommand")?, &mut files, &mut skipped)?;
                 files.push(real);
+            } else {
+                skipped = true;
             }
             script = false;
         } else {
@@ -86,7 +97,7 @@ fn seal(command: &str) -> Told<String> {
         hash.update((content.len() as u64).to_le_bytes());
         hash.update(&content);
     }
-    Ok(hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
+    Ok(Seal { hash: hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect(), skipped })
 }
 
 /// A program for the machine itself. Everything else is read by a shell or the like.
@@ -100,19 +111,22 @@ fn is_log(file: &Path) -> bool {
     file.extension().is_some_and(|kind| kind == "log")
 }
 
-fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
+fn gather(folder: &Path, files: &mut Vec<PathBuf>, skipped: &mut bool) -> Told<()> {
     for entry in std::fs::read_dir(folder).map_err(|e| e.to_string())? {
         let entry = entry.map_err(|e| e.to_string())?;
         let name = entry.file_name();
         if name == "node_modules" || name == ".git" || name == ".DS_Store" {
+            *skipped |= name == "node_modules";
             continue;
         }
         if entry.file_type().map_err(|e| e.to_string())?.is_dir() {
-            gather(&entry.path(), files)?;
+            gather(&entry.path(), files, skipped)?;
         } else if entry.path().is_dir() {
             // A link could lead anywhere, also back here
             return Err("commandFolder".into());
-        } else if !is_log(&entry.path()) {
+        } else if is_log(&entry.path()) {
+            *skipped = true;
+        } else {
             files.push(entry.path());
         }
         if files.len() > MAX_FILES {
@@ -123,7 +137,7 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
 }
 
 /// Whether the user could allow it for this bot. Tells what its scripts are now.
-pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<String> {
+pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<Seal> {
     // The sandbox of Codex lets a run reach neither the network nor other folders
     if bot.agent != AgentKind::Claude {
         return Err("commandAgent".into());
@@ -141,7 +155,7 @@ pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<String> {
 
 /// The user allows it, or allows it again after a change.
 pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
-    keep(store, bot, command, &check(bot, home, command)?)
+    keep(store, bot, command, &check(bot, home, command)?.hash)
 }
 
 /// Allow it as its scripts were when `check` told this.
@@ -172,7 +186,7 @@ pub fn all(store: &Store, bot: &str) -> Result<Vec<Registered>> {
     query
         .query_map([bot], |row| {
             let (command, kept): (String, String) = (row.get(1)?, row.get(2)?);
-            Ok(Registered { id: row.get(0)?, changed: seal(&command).ok().as_ref() != Some(&kept), command })
+            Ok(Registered { id: row.get(0)?, changed: !seal(&command).is_ok_and(|now| now.hash == kept), command })
         })?
         .collect()
 }
@@ -184,7 +198,7 @@ pub fn unchanged(store: &Store, bot: &str, command: &str) -> Option<bool> {
         .query_row("SELECT seal FROM commands WHERE bot_id = ?1 AND command = ?2", [bot, command.trim()], |row| row.get(0))
         .optional()
         .ok()?;
-    kept.map(|kept| seal(command).is_ok_and(|now| now == kept))
+    kept.map(|kept| seal(command).is_ok_and(|now| now.hash == kept))
 }
 
 #[cfg(all(test, unix))]
