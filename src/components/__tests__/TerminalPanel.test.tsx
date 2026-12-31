@@ -1,10 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { invoke } from '@tauri-apps/api/core';
 import TerminalPanel from '../TerminalPanel';
+import type { Bot } from '../../api/botApi';
+import { botStore } from '../../utils/botStore';
+import { GROUPINGS } from '../../utils/terminalGroups';
 import { agentOptionsOf, initialState, terminalStore, type TerminalTab } from '../../utils/terminalStore';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve('bash')) }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'ja' } }) }));
 vi.mock('../TerminalView', () => ({ default: () => null }));
 vi.mock('../AgentLaunchDialog', () => ({ default: () => null }));
 
@@ -12,7 +16,7 @@ const KEY = 'mdviewer.terminalListWidth';
 
 const drag = async (to: number) => {
   await act(async () => { render(<TerminalPanel />); });
-  const list = screen.getByRole('tablist').parentElement!;
+  const list = screen.getByTestId('terminal-list-resize-handle').parentElement!;
   Object.defineProperty(list.parentElement!, 'clientWidth', { value: 600 });
   fireEvent.mouseDown(screen.getByTestId('terminal-list-resize-handle'), { clientX: 500 });
   fireEvent.mouseMove(document, { clientX: to });
@@ -75,6 +79,44 @@ it('shows when the terminals were used, the latest first in their group', async 
   expect(numbers()).toEqual(['1', '3', '2']);
   act(() => { terminalStore.setGroupBy('none'); terminalStore.setUpdated(third, at(11)); });
   expect(numbers()).toEqual(['1', '3', '2']);
+  act(() => terminalStore.reset());
+});
+
+it('keeps the bots below the list, whatever it is grouped by', async () => {
+  const bot = (id: string, name: string) => ({ id, name, agent: 'claude', dir: `/bots/${id}`, chatSessionId: '', attention: 0, chat: 'closed' }) as unknown as Bot;
+  vi.mocked(invoke).mockImplementation((command) => Promise.resolve(command === 'bots_list' ? [bot('j', 'Jack'), bot('k', 'Kate')] : 'bash'));
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  terminalStore.openBot(bot('j', 'Jack'));
+  await act(async () => { await botStore.load(); });
+  await act(async () => { render(<TerminalPanel />); });
+  const below = () => within(screen.getByTestId('terminal-list-below'));
+  for (const by of GROUPINGS) {
+    act(() => terminalStore.setGroupBy(by));
+    expect(below().getAllByRole('tab')).toHaveLength(1);
+    expect(below().getByRole('tab')).toHaveTextContent('Jack');
+    expect(screen.getAllByRole('tab')).toHaveLength(2);
+    expect(below().getByRole('button', { name: /^bots\.title\s*2$/ })).toBeInTheDocument();
+  }
+  fireEvent.click(below().getByText('Kate'));
+  expect(botStore.get().selected).toBe('k');
+  act(() => terminalStore.setGroupBy('cwd'));
+  fireEvent.click(screen.getByRole('button', { name: 'terminal.foldGroups' }));
+  expect(screen.getAllByRole('tab').map((tab) => tab.lastChild?.textContent)).toEqual(['2']);
+  act(() => { botStore.reset(); terminalStore.reset(); });
+});
+
+it('names the days', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  terminalStore.open('/dev/b');
+  const noon = new Date();
+  noon.setHours(12, 0, 0, 0);
+  const day = noon.getTime() - 3 * 86_400_000;
+  act(() => { terminalStore.setGroupBy('date'); terminalStore.setUpdated(terminalStore.get().tabs[0].key, day); });
+  await act(async () => { render(<TerminalPanel />); });
+  expect(screen.getByRole('button', { name: /^terminal\.days\.today\s*1$/ })).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: new RegExp(`${new Date(day).getDate()}.*1$`) })).toBeInTheDocument();
   act(() => terminalStore.reset());
 });
 

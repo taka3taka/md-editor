@@ -872,6 +872,15 @@
     "groupByCwd": "開始フォルダごと",
     "groupByAddDirs": "追加フォルダごと",
     "groupByProject": "プロジェクトごと",
+    "groupByDate": "日付ごと",
+    "ungroupedDate": "日時なし",
+    "days": {
+      "today": "今日",
+      "yesterday": "昨日",
+      "week": "1 週間前",
+      "weeks": "2〜4 週間前",
+      "month": "1 か月以上前"
+    },
     "ungroupedCwd": "開始フォルダの指定なし",
     "ungroupedAddDirs": "追加フォルダなし",
     "ungroupedProject": "プロジェクトなし",

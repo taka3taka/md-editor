@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
+import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -13,9 +13,9 @@ import Spinner from './Spinner';
 import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
 import { AGENTS } from '../utils/agents';
-import { botStore } from '../utils/botStore';
+import { botStore, useBotState } from '../utils/botStore';
 import { SPLITS, isOnLeft, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
-import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping, formatUpdated, latestFirst, minuteOf } from '../utils/terminalGroups';
+import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping, BOTS_ID, formatUpdated, latestFirst, minuteOf } from '../utils/terminalGroups';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
 const SIZES = {
@@ -60,6 +60,12 @@ const TabIcon: React.FC<{ tab: TerminalTab; size?: number; busy?: boolean }> = (
 };
 
 const groupingKey = (prefix: 'groupBy' | 'ungrouped', by: TerminalGrouping) => prefix + by[0].toUpperCase() + by.slice(1);
+
+const dayLabel = (day: string, t: (key: string) => string, language: string) => {
+  if (!/^\d/.test(day)) return day && t(`terminal.days.${day}`);
+  const [year, month, date] = day.split('-').map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString(language, { month: 'numeric', day: 'numeric', weekday: 'short' });
+};
 
 /** Chooses what the terminal list is grouped by. */
 const GroupingButton: React.FC<{ groupBy: TerminalGrouping }> = ({ groupBy }) => {
@@ -109,11 +115,11 @@ const HeadingDir: React.FC<{ label: string; icon: typeof FolderOutlined; dir: st
 
 /** A heading in the terminal list that folds the terminals below it. */
 const GroupSection: React.FC<{
-  group: TerminalGroup; label: string; folded: boolean; active: boolean; busy: boolean; groupBy: TerminalGrouping; children: React.ReactNode;
-}> = ({ group, label, folded, active, busy, groupBy, children }) => {
+  group: TerminalGroup; label: string; folded: boolean; active: boolean; busy: boolean; groupBy: TerminalGrouping; count?: number; children: React.ReactNode;
+}> = ({ group, label, folded, active, busy, groupBy, count = group.items.length, children }) => {
   const colors = useColors();
   const { t } = useTranslation();
-  const GroupIcon = group.bots ? SmartToyOutlined : groupBy === 'project' ? LabelOutlined : FolderOutlined;
+  const GroupIcon = group.bots ? SmartToyOutlined : groupBy === 'project' ? LabelOutlined : groupBy === 'date' ? CalendarTodayOutlined : FolderOutlined;
   return (
     <Box role="presentation" sx={{ '& + &': { borderTop: `1px solid ${colors.line}` }, pb: folded ? 0 : 0.5 }}>
       <Box
@@ -137,7 +143,7 @@ const GroupSection: React.FC<{
         <GroupIcon sx={{ fontSize: 14, opacity: 0.7 }} />
         <Box component="span" sx={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{label}</Box>
         {folded && busy && <Spinner size={12} label={t('terminal.busy')} />}
-        <Box component="span" sx={{ opacity: 0.6, fontWeight: 400 }}>{group.items.length}</Box>
+        <Box component="span" sx={{ opacity: 0.6, fontWeight: 400 }}>{count}</Box>
       </Box>
       {!folded && children}
     </Box>
@@ -163,8 +169,8 @@ const trackDrag = (event: React.MouseEvent, onMove: (ev: MouseEvent) => void, on
   document.addEventListener('mouseup', onUp);
 };
 
-/** The terminal list, made wider or narrower by dragging its left edge. */
-const TerminalList: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+/** The terminal list, made wider or narrower by dragging its left edge. What is `below` stays in view. */
+const TerminalList: React.FC<{ children: React.ReactNode; below?: React.ReactNode }> = ({ children, below }) => {
   const colors = useColors();
   const [width, setWidth] = useState(() => Number(localStorage.getItem(LIST.key)) || LIST.initial);
   const listRef = useRef<HTMLDivElement>(null);
@@ -188,8 +194,11 @@ const TerminalList: React.FC<{ children: React.ReactNode }> = ({ children }) => 
         onMouseDown={startResize}
         sx={{ width: 4, flexShrink: 0, cursor: 'col-resize', bgcolor: colors.line, '&:hover': { bgcolor: 'primary.main' } }}
       />
-      <Box role="tablist" aria-orientation="vertical" sx={{ flex: 1, minWidth: 0, overflowY: 'auto' }}>
-        {children}
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        <Box role="tablist" aria-orientation="vertical" sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+          {children}
+        </Box>
+        {below && <Box data-testid="terminal-list-below" sx={{ flexShrink: 0, maxHeight: '50%', overflowY: 'auto', borderTop: `2px solid ${colors.line}` }}>{below}</Box>}
       </Box>
     </Box>
   );
@@ -205,7 +214,7 @@ const TerminalPanel: React.FC<{
   headerSlot?: HTMLElement | null;
 }> = ({ hidden = false, headerSlot }) => {
   const colors = useColors();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const state = useTerminalState();
   const { position, split, visible, tabs, activeKey, viewerHidden, groupBy, folded, activity } = state;
   // With the file view hidden the panel is wide, so split like the bottom one
@@ -213,7 +222,10 @@ const TerminalPanel: React.FC<{
   const [splitMenu, setSplitMenu] = useState<HTMLElement | null>(null);
   const right = position === 'right';
   const onLeft = isOnLeft(state);
-  const groups = groupBy === 'none' ? [] : groupTabs(tabs, groupBy);
+  const groups = groupBy === 'none' ? [] : groupTabs(tabs, groupBy).filter((group) => !group.bots);
+  const { bots = [] } = useBotState();
+  const botTabs = latestFirst(tabs).filter(({ tab }) => tab.agent?.bot);
+  const closedBots = bots.filter(({ id }) => !botTabs.some(({ tab }) => tab.agent?.bot === id));
   const [sizes, setSizes] = useState(() => ({ bottom: storedSize('bottom'), right: storedSize('right') }));
   const size = sizes[position];
   const active = tabs.find((tab) => tab.key === activeKey);
@@ -510,12 +522,40 @@ const TerminalPanel: React.FC<{
             );
           })}
         </Box>
-        <TerminalList>
-          {groupBy === 'none' ? latestFirst(tabs).map(({ tab, index }) => listRow(tab, index)) : groups.map((group) => (
+        <TerminalList
+          below={botTabs.length + closedBots.length > 0 && (
+            <GroupSection
+              group={{ id: BOTS_ID, label: '', title: '', bots: true, items: botTabs }}
+              count={botTabs.length + closedBots.length}
+              label={t('bots.title')}
+              folded={folded.includes(BOTS_ID)}
+              active={botTabs.some(({ tab }) => tab.key === activeKey)}
+              busy={botTabs.some(({ tab }) => activity[tab.key]?.busy)}
+              groupBy={groupBy}
+            >
+              <Box role="tablist" aria-orientation="vertical" aria-label={t('bots.title')}>{botTabs.map(({ tab, index }) => listRow(tab, index))}</Box>
+              {closedBots.map((bot) => (
+                <Box
+                  key={bot.id}
+                  role="button"
+                  tabIndex={0}
+                  title={bot.name}
+                  onClick={() => botStore.select(bot.id)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') botStore.select(bot.id); }}
+                  sx={{ display: 'flex', alignItems: 'center', gap: 1, mx: 0.5, my: '1px', pl: 1.5, pr: 0.5, minHeight: 28, cursor: 'pointer', borderRadius: '4px', opacity: 0.6, '&:hover': { bgcolor: colors.hover, opacity: 1 } }}
+                >
+                  <AgentIcon kind={bot.agent} size={14} title={AGENTS[bot.agent].name} />
+                  <Box sx={{ flex: 1, minWidth: 0, fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{bot.name}</Box>
+                </Box>
+              ))}
+            </GroupSection>
+          )}
+        >
+          {groupBy === 'none' ? latestFirst(tabs).filter(({ tab }) => !tab.agent?.bot).map(({ tab, index }) => listRow(tab, index)) : groups.map((group) => (
             <GroupSection
               key={group.id}
               group={group}
-              label={group.bots ? t('bots.title') : group.label || t(`terminal.${groupingKey('ungrouped', groupBy)}`)}
+              label={(groupBy === 'date' ? dayLabel(group.label, t, i18n.language) : group.label) || t(`terminal.${groupingKey('ungrouped', groupBy)}`)}
               folded={folded.includes(group.id)}
               active={group.items.some(({ tab }) => tab.key === activeKey)}
               busy={group.items.some(({ tab }) => activity[tab.key]?.busy)}

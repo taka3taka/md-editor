@@ -199,8 +199,10 @@ const unfoldFor = (tab: TerminalTab) => {
   return state.folded.includes(id) ? state.folded.filter((other) => other !== id) : state.folded;
 };
 
-const add = (tab: TerminalTab) =>
-  set({ ...state, visible: true, tabs: [...state.tabs, { ...tab, updated: Date.now() }], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
+const add = (opened: TerminalTab) => {
+  const tab = { ...opened, updated: Date.now() };
+  set({ ...state, visible: true, tabs: [...state.tabs, tab], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
+};
 
 export const terminalStore = {
   get: () => state,
@@ -255,7 +257,7 @@ export const terminalStore = {
   /** Open the conversation of a bot, in place of the terminal `key` when one is given. */
   openBot({ id, name, agent: kind, dir, chatSessionId }: { id: string; name: string; agent: AgentKind; dir: string; chatSessionId: string }, key?: number) {
     const sessionId = chatSessionId || (kind === 'claude' ? crypto.randomUUID() : '');
-    const tab: TerminalTab = { key: nextKey++, cwd: dir, agent: { ...NO_OPTIONS, name, kind, uid: crypto.randomUUID(), sessionId, bot: id } };
+    const tab: TerminalTab = { key: nextKey++, cwd: dir, updated: Date.now(), agent: { ...NO_OPTIONS, name, kind, uid: crypto.randomUUID(), sessionId, bot: id } };
     if (!state.tabs.some((other) => other.key === key)) {
       add(tab);
       return;

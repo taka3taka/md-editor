@@ -134,6 +134,23 @@ describe('terminalStore', () => {
     }
   });
 
+  it('groups by the day of the last use, the latest first and older ones together', () => {
+    const now = new Date(2020, 4, 20, 0, 5);
+    const used = (days: number, hour = 12) => new Date(2020, 4, 20 - days, hour).getTime();
+    const ages = [30, 0, 6, 1, 7, 13, 14, 29, 2, 6];
+    const tabs = [...ages.map((days, key) => ({ key, updated: days ? used(days) : now.getTime() })), { key: 10 }, { key: 11, updated: used(1, 23) }];
+    expect(groupTabs(tabs, 'date', now).map(({ label, items }) => [label, items.map(({ index }) => index)])).toEqual([
+      ['today', [1]], ['yesterday', [11, 3]], ['2020-05-18', [8]], ['2020-05-14', [2, 9]], ['week', [4, 5]], ['weeks', [6, 7]], ['month', [0]], ['', [10]],
+    ]);
+  });
+
+  it('opens the folded group of today for a new terminal', () => {
+    terminalStore.setGroupBy('date');
+    terminalStore.foldGroups(['date:today', 'date:week'], true);
+    terminalStore.open('/dev/a');
+    expect(terminalStore.get().folded).toEqual(['date:week']);
+  });
+
   it('remembers the grouping and folds, and unfolds the group of a new terminal', () => {
     terminalStore.open('/dev/a');
     terminalStore.setGroupBy('cwd');

@@ -872,6 +872,15 @@
     "groupByCwd": "Start Folder",
     "groupByAddDirs": "Additional Folders",
     "groupByProject": "Project",
+    "groupByDate": "Date",
+    "ungroupedDate": "No Date",
+    "days": {
+      "today": "Today",
+      "yesterday": "Yesterday",
+      "week": "Last Week",
+      "weeks": "2 to 4 Weeks Ago",
+      "month": "Over a Month Ago"
+    },
     "ungroupedCwd": "No Start Folder",
     "ungroupedAddDirs": "No Additional Folders",
     "ungroupedProject": "No Project",
