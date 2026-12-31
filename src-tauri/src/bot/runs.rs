@@ -72,7 +72,7 @@ fn sql(error: rusqlite::Error) -> String {
     error.to_string()
 }
 
-fn check(title: &str, prompt: &str, cron: &str) -> Told<Cron> {
+pub fn check(title: &str, prompt: &str, cron: &str) -> Told<Cron> {
     if title.trim().is_empty() || title.chars().count() > 100 {
         return Err("invalidTitle".into());
     }

@@ -84,7 +84,7 @@ it('shows when the terminals were used, the latest first in their group', async 
 
 it('keeps the bots below the list, whatever it is grouped by', async () => {
   const bot = (id: string, name: string) => ({ id, name, agent: 'claude', dir: `/bots/${id}`, chatSessionId: '', attention: 0, chat: 'closed' }) as unknown as Bot;
-  vi.mocked(invoke).mockImplementation((command) => Promise.resolve(command === 'bots_list' ? [bot('j', 'Jack'), bot('k', 'Kate')] : 'bash'));
+  vi.mocked(invoke).mockImplementation((command) => Promise.resolve(command === 'bots_list' ? [bot('j', 'Jack'), bot('k', 'Kate')] : command === 'bot_proposals' ? [] : 'bash'));
   terminalStore.reset();
   terminalStore.open('/dev/a');
   terminalStore.openBot(bot('j', 'Jack'));

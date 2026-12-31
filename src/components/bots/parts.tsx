@@ -2,6 +2,16 @@ import React, { useCallback, useEffect, useState } from 'react';
 import { Alert, Box, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { onBotsChanged, readBotPage, type BotPage } from '../../api/botApi';
+import { fromCron, weekdayName } from '../../utils/schedule';
+
+/** When a schedule runs, in words. */
+export const useWhen = () => {
+  const { t, i18n } = useTranslation();
+  return (cron: string) => {
+    const when = fromCron(cron);
+    return t(`bots.when_${when.kind}`, { time: when.time, minute: when.time.slice(3), weekday: weekdayName(when.weekday, i18n.language), cron });
+  };
+};
 
 /** All that is shown of a bot, read again whenever something changes. */
 export const useBotPage = (id: string) => {

@@ -25,6 +25,7 @@ import TerminalPanel from './TerminalPanel';
 import { useBots } from './bots/BotMenu';
 import BotHome from './bots/BotHome';
 import BotDialog from './bots/BotDialog';
+import BotProposal from './bots/BotProposal';
 import { botStore, useBotState } from '../utils/botStore';
 import TitleBarSpace from './TitleBarSpace';
 import { isOnLeft, terminalStore, useTerminalState } from '../utils/terminalStore';
@@ -542,6 +543,7 @@ const AppContent: React.FC<AppContentProps> = ({
   return (
     <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
       <BotDialog />
+      <BotProposal />
       <FileTextSearchDialog
         open={textSearchOpen}
         onClose={() => setTextSearchOpen(false)}

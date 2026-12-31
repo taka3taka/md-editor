@@ -96,7 +96,7 @@ fn workaround_webkit_dmabuf() {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    if claude::run_session_hook() || bot::run_command() {
+    if claude::run_session_hook() || bot::run_command() || bot::run_server() {
         return;
     }
     #[cfg(target_os = "linux")]
@@ -163,6 +163,9 @@ pub fn run() {
             bot::bot_run_now,
             bot::bot_stop_run,
             bot::bot_allow_tool,
+            bot::bot_proposals,
+            bot::bot_allow_proposal,
+            bot::bot_decline_proposal,
             bot::bot_add_command,
             bot::bot_remove_command,
             terminal::terminal_open,

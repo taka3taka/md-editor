@@ -50,7 +50,7 @@ const ALONG: &str = "all my recent unread today upcoming by id ids in of for fro
 const CHANGING: &str = "send create update delete remove add set write post put patch move copy reply forward archive trash mark modify edit \
     insert upload share invite accept decline respond execute exec run start stop cancel publish approve reject merge close draft save import \
     sync enable disable grant revoke rename replace clear reset submit subscribe unsubscribe book pay buy apply deploy install click navigate \
-    upsert append assign transfer change purge drop destroy wipe erase resolve complete star react trigger authorize push join leave dismiss \
+    propose upsert append assign transfer change purge drop destroy wipe erase resolve complete star react trigger authorize push join leave dismiss \
     snooze flag kill lock unlock restore undo";
 
 /// The words of a name like `gmail_searchMessages` or `list-events`.

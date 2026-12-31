@@ -2,13 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { invoke } from '@tauri-apps/api/core';
-import type { Bot, BotItem, BotPage, BotSchedule } from '../../../api/botApi';
+import type { Bot, BotItem, BotPage, BotProposal, BotSchedule } from '../../../api/botApi';
 import { botStore } from '../../../utils/botStore';
 import { exportTerminals } from '../../../utils/terminalFile';
 import { terminalStore } from '../../../utils/terminalStore';
 import BotDialog from '../BotDialog';
 import BotHome from '../BotHome';
 import BotMenuButton, { useBots } from '../BotMenu';
+import BotProposalDialog from '../BotProposal';
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn() }));
 vi.mock('@tauri-apps/api/event', () => ({ listen: vi.fn(() => Promise.resolve(() => {})) }));
@@ -21,12 +22,13 @@ const mina: Bot = {
 const nothing: BotPage = { items: [], schedules: [], runs: [], history: [], allowed: [], commands: [] };
 let page: BotPage;
 let bots: Bot[];
+let proposals: BotProposal[];
 let refuse: string | undefined;
 const calls = (command: string) => vi.mocked(invoke).mock.calls.filter(([name]) => name === command).map(([, args]) => args);
 
 const Screen = ({ onOpenFile = () => {} }: { onOpenFile?: (path: string) => void }) => {
   useBots();
-  return <><BotMenuButton /><BotHome onOpenFile={onOpenFile} /><BotDialog /></>;
+  return <><BotMenuButton /><BotHome onOpenFile={onOpenFile} /><BotDialog /><BotProposalDialog /></>;
 };
 const open = async (onOpenFile?: (path: string) => void) => {
   render(<Screen onOpenFile={onOpenFile} />);
@@ -45,12 +47,18 @@ beforeEach(() => {
   botStore.reset();
   bots = [mina];
   page = nothing;
+  proposals = [];
   refuse = undefined;
   vi.mocked(invoke).mockReset().mockImplementation(async (command, args) => {
-    if (refuse && command !== 'bots_list' && command !== 'bot_page') throw refuse;
+    if (refuse && !['bots_list', 'bot_page', 'bot_proposals'].includes(command)) throw refuse;
     const { id, bot } = (args ?? {}) as { id: string; bot: Bot };
     if (command === 'bots_list') return bots;
     if (command === 'bot_page') return page;
+    if (command === 'bot_proposals') return proposals;
+    if (command === 'bot_allow_proposal' || command === 'bot_decline_proposal') {
+      proposals = proposals.filter((other) => other.id !== (args as { proposal: number }).proposal);
+      return 'mina';
+    }
     if (command === 'bot_answer') return true;
     if (command === 'bot_create') bots = [...bots, { ...mina, ...bot, id, chatSessionId: '' }];
     if (command === 'bot_update') bots = bots.map((other) => (other.id === bot.id ? { ...other, ...bot } : other));
@@ -254,5 +262,34 @@ describe('bots', () => {
     expect(calls('bot_add_command')).toEqual([{ id: 'mina', command: '/bin/b' }, { id: 'mina', command: '/bin/c x' }]);
     await userEvent.click(screen.getAllByText('bots.disallow')[0]);
     expect(calls('bot_remove_command')).toEqual([{ id: 'mina', command: 1 }]);
+  });
+
+  it('shows all of a proposal, and does it only when the user allows it', async () => {
+    const plan = { bot: '', name: '台帳', role: '更新する', agent: 'claude' as const, model: 'sonnet', effort: '', workDirs: '/work', reason: '毎朝のため', commands: ['/bin/a b'], schedules: [{ id: null, title: '朝', prompt: '動かす', cron: '5 9 * * *' }] };
+    const old: BotSchedule = { id: 4, title: '前の題名', prompt: '前の頼み', cron: '0 8 * * *', enabled: true, byBot: false, nextAt: null, failures: 0 };
+    proposals = [
+      { id: 1, plan, botName: null, before: [null], at: 0 },
+      { id: 2, plan: { ...plan, bot: 'mina', commands: [], schedules: [{ ...plan.schedules[0], id: 4 }] }, botName: 'ミナ', before: [old], at: 0 },
+    ];
+    await open();
+    expect(screen.getByLabelText('bots.title (bots.attention)')).toHaveTextContent('2');
+    await openMenu();
+    await userEvent.click(screen.getByRole('menuitem', { name: /台帳/ }));
+    const dialog = await screen.findByRole('dialog');
+    for (const text of ['台帳', '更新する', '/work', '毎朝のため', '/bin/a b', '朝', '動かす', 'Claude Code · sonnet', 'bots.permission_ask', 'bots.proposalCommands']) expect(dialog).toHaveTextContent(text);
+    await userEvent.click(screen.getByText('bots.proposalLater'));
+    expect(calls('bot_allow_proposal')).toEqual([]);
+
+    act(() => botStore.look(1));
+    await userEvent.dblClick(await screen.findByText('bots.proposalAllow'));
+    await waitFor(() => expect(botStore.get().selected).toBe('mina'));
+    // A second click must not allow the next one
+    expect(calls('bot_allow_proposal')).toEqual([{ proposal: 1, id: expect.any(String) }]);
+    expect(botStore.get().proposal).toBeNull();
+
+    act(() => botStore.look(2));
+    expect(await screen.findByText(/前の頼み/)).toBeInTheDocument();
+    await userEvent.click(screen.getByText('bots.proposalDecline'));
+    expect(calls('bot_decline_proposal')).toEqual([{ proposal: 2 }]);
   });
 });

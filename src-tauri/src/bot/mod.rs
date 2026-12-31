@@ -14,8 +14,10 @@ mod guard;
 mod home;
 mod items;
 mod mailbox;
+mod mcp;
 mod memory;
 mod orders;
+mod proposals;
 mod runs;
 mod store;
 
@@ -30,6 +32,7 @@ use tauri::{AppHandle, Emitter, Manager};
 
 use crate::agent::{self, AgentKind, AgentLaunch};
 pub use mailbox::run_command;
+pub use mcp::run_server;
 use store::Store;
 
 /// What a bot may do in a conversation without asking.
@@ -236,6 +239,28 @@ fn open(data: &Path) -> Result<Bots, String> {
     Ok(Bots { root, store })
 }
 
+/// Other processes write there, too: a run while the app was closed, and agents that propose something.
+fn notice() {
+    let Some(bots) = BOTS.get() else { return };
+    let look = || {
+        let bots = lock(bots);
+        let version: i64 = bots.store.db().pragma_query_value(None, "data_version", |row| row.get(0)).unwrap_or_default();
+        (version, proposals::newest(&bots))
+    };
+    let (mut version, mut newest) = look();
+    loop {
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        let now = look();
+        if now.0 != version {
+            changed();
+        }
+        if now.1 > newest {
+            notify("MD-E", "AI からボットの提案が届きました。右上のロボットのアイコンから確かめてください");
+        }
+        (version, newest) = now;
+    }
+}
+
 /// Opened when it is first needed, so that nothing is made for those who have no bots.
 fn bots(app: &AppHandle) -> Result<MutexGuard<'static, Bots>, String> {
     static OPENING: Mutex<()> = Mutex::new(());
@@ -246,6 +271,7 @@ fn bots(app: &AppHandle) -> Result<MutexGuard<'static, Bots>, String> {
         let _ = BOTS.set(Mutex::new(open(&data)?));
         let _ = APP.set(app.clone());
         runs::watch(data);
+        std::thread::spawn(notice);
     }
     drop(opening);
     Ok(lock(BOTS.get().ok_or("No bots")?))
@@ -710,6 +736,34 @@ pub async fn bot_stop_run(app: AppHandle, id: String, run: i64) -> Result<(), St
 #[tauri::command]
 pub async fn bot_allow_tool(app: AppHandle, id: String, tool: String, allow: bool) -> Result<(), String> {
     with_bot(&app, &id, |bots, bot| guard::allow(&bots.store, &bot.id, &tool, allow))
+}
+
+/// What agents proposed, for the user to allow.
+#[tauri::command]
+pub async fn bot_proposals(app: AppHandle) -> Result<Vec<proposals::Proposal>, String> {
+    if !any(&app) {
+        return Ok(Vec::new());
+    }
+    proposals::waiting(&*bots(&app)?).map_err(|e| e.to_string())
+}
+
+/// Tells which bot it is for. `id` is for a new one.
+#[tauri::command]
+pub async fn bot_allow_proposal(app: AppHandle, proposal: i64, id: String) -> Result<String, String> {
+    if !agent::is_uuid(&id) {
+        return Err("Invalid bot".into());
+    }
+    let bot = proposals::allow(&*bots(&app)?, proposal, &id);
+    changed();
+    runs::look();
+    bot
+}
+
+#[tauri::command]
+pub async fn bot_decline_proposal(app: AppHandle, proposal: i64) -> Result<(), String> {
+    let done = proposals::decline(&*bots(&app)?, proposal);
+    changed();
+    done
 }
 
 #[tauri::command]

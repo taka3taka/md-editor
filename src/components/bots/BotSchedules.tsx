@@ -4,16 +4,7 @@ import { Add, KeyboardArrowDown, KeyboardArrowRight } from '@mui/icons-material'
 import { useTranslation } from 'react-i18next';
 import { allowTool, enableSchedule, removeSchedule, runNow, saveSchedule, stopRun, type Bot, type BotRun, type BotSchedule } from '../../api/botApi';
 import { NEW_WHEN, SCHEDULE_KINDS, fromCron, toCron, weekdayName, type ScheduleKind } from '../../utils/schedule';
-import { Lines, Nothing, Section, useAct, useTime } from './parts';
-
-/** When a schedule runs, in words. */
-const useWhen = () => {
-  const { t, i18n } = useTranslation();
-  return (cron: string) => {
-    const when = fromCron(cron);
-    return t(`bots.when_${when.kind}`, { time: when.time, minute: when.time.slice(3), weekday: weekdayName(when.weekday, i18n.language), cron });
-  };
-};
+import { Lines, Nothing, Section, useAct, useTime, useWhen } from './parts';
 
 const ScheduleDialog: React.FC<{ bot: Bot; schedule: BotSchedule | null; onClose: () => void }> = ({ bot, schedule, onClose }) => {
   const { t, i18n } = useTranslation();

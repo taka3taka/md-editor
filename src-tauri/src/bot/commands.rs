@@ -115,8 +115,8 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
     Ok(())
 }
 
-/// The user allows it, or allows it again after a change.
-pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
+/// Whether the user could allow it for this bot. Tells what its scripts are now.
+pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<String> {
     // The sandbox of Codex lets a run reach neither the network nor other folders
     if bot.agent != AgentKind::Claude {
         return Err("commandAgent".into());
@@ -129,7 +129,13 @@ pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
     if split(command).unwrap_or_default().iter().skip(1).any(|word| !word.starts_with('/') && home.join(word).exists()) {
         return Err("invalidCommand".into());
     }
-    let seal = seal(command)?;
+    seal(command)
+}
+
+/// The user allows it, or allows it again after a change.
+pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
+    let seal = check(bot, home, command)?;
+    let command = command.trim();
     let sql = |e: rusqlite::Error| e.to_string();
     let others: i64 = store.db().query_row("SELECT count(*) FROM commands WHERE bot_id = ?1 AND command <> ?2", [&bot.id, command], |row| row.get(0)).map_err(sql)?;
     if others >= MAX_COMMANDS {

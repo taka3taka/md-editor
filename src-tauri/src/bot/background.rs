@@ -41,7 +41,7 @@ pub fn asked() -> bool {
 }
 
 /// Where the installed app keeps its data. It is not told from outside, as commands are allowed there.
-fn data() -> Option<PathBuf> {
+pub fn data() -> Option<PathBuf> {
     Some(agent::home_dir()?.join("Library/Application Support").join(APP))
 }
 

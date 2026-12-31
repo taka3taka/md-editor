@@ -9,7 +9,7 @@ use super::Bot;
 pub struct Store(Connection);
 
 /// Each entry brings the database from its number to the next.
-const STEPS: [&str; 2] = ["
+const STEPS: [&str; 3] = ["
     CREATE TABLE bots (
         id TEXT PRIMARY KEY,
         record TEXT NOT NULL,
@@ -136,6 +136,17 @@ const STEPS: [&str; 2] = ["
     );
     -- The user wants it to stop, whichever process runs it
     ALTER TABLE runs ADD COLUMN stop INTEGER NOT NULL DEFAULT 0;
+", "
+    -- What agents outside of the app would like to have, for the user to allow
+    CREATE TABLE proposals (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        body TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'waiting',
+        -- The bot it made or changed
+        bot_id TEXT,
+        at INTEGER NOT NULL DEFAULT (unixepoch()),
+        answered_at INTEGER
+    );
 "];
 
 impl Store {

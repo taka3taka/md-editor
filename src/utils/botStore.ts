@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { createBot, deleteBot, listBots, updateBot, type Bot, type BotSettings } from '../api/botApi';
+import { allowProposal, createBot, deleteBot, listBots, listProposals, updateBot, type Bot, type BotProposal, type BotSettings } from '../api/botApi';
 import type { AgentKind } from './agents';
 import { getPlatform } from './platform';
 import { terminalStore } from './terminalStore';
@@ -13,6 +13,10 @@ export interface BotState {
   selected: string | null;
   /** The settings of a new bot, or of the one with this id, are being chosen. */
   dialog: { id?: string } | null;
+  /** What agents propose. */
+  proposals: BotProposal[];
+  /** The one the user looks at. */
+  proposal: number | null;
 }
 
 const STARTS_WITH = ['agent', 'model', 'effort', 'permission', 'workDirs'] as const;
@@ -20,7 +24,7 @@ const STARTS_WITH = ['agent', 'model', 'effort', 'permission', 'workDirs'] as co
 /** So far only tried on the Mac. */
 export const hasBots = () => getPlatform() === 'mac';
 
-const initial = (): BotState => ({ selected: null, dialog: null });
+const initial = (): BotState => ({ selected: null, dialog: null, proposals: [], proposal: null });
 let state = initial();
 const listeners = new Set<() => void>();
 
@@ -39,8 +43,8 @@ export const botStore = {
   },
   async load() {
     try {
-      const bots = await listBots();
-      set({ bots, error: undefined, selected: bots.some(({ id }) => id === state.selected) ? state.selected : null });
+      const [bots, proposals] = await Promise.all([listBots(), listProposals()]);
+      set({ bots, proposals, proposal: proposals.some(({ id }) => id === state.proposal) ? state.proposal : null, error: undefined, selected: bots.some(({ id }) => id === state.selected) ? state.selected : null });
       // The terminal of a bot that was deleted could only fail, at every start
       for (const { key, agent } of terminalStore.get().tabs) if (agent?.bot && !bots.some(({ id }) => id === agent.bot)) terminalStore.close(key);
     } catch (error) {
@@ -51,6 +55,17 @@ export const botStore = {
   select(selected: string | null) {
     if (selected) terminalStore.setViewerHidden(false);
     if (selected !== state.selected) set({ selected });
+  },
+  /** Show a proposal, or with `null` none. */
+  look(proposal: number | null) {
+    set({ proposal });
+  },
+  /** Only this one: the next must not appear under a second click. */
+  async allow(proposal: number) {
+    const bot = await allowProposal(proposal, crypto.randomUUID());
+    this.look(null);
+    await this.load();
+    this.select(bot);
   },
   ask(id?: string) {
     set({ dialog: { id } });

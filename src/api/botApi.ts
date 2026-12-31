@@ -85,6 +85,23 @@ export interface MemoryChange {
   at: number;
 }
 
+/** What an agent outside of the app would like to have. Nothing happens before the user allows it. */
+export interface BotProposal {
+  id: number;
+  plan: Omit<BotSettings, 'permission'> & {
+    /** The bot it is for, or empty for a new one. */
+    bot: string;
+    role: string;
+    reason: string;
+    commands: string[];
+    schedules: { id: number | null; title: string; prompt: string; cron: string }[];
+  };
+  botName: string | null;
+  /** For each schedule, the one it takes the place of. */
+  before: (BotSchedule | null)[];
+  at: number;
+}
+
 export interface BotCommand {
   id: number;
   command: string;
@@ -118,6 +135,10 @@ export const removeSchedule = (id: string, schedule: number) => invoke<void>('bo
 export const runNow = (id: string, schedule: number) => invoke<void>('bot_run_now', { id, schedule });
 export const stopRun = (id: string, run: number) => invoke<void>('bot_stop_run', { id, run });
 export const allowTool = (id: string, tool: string, allow: boolean) => invoke<void>('bot_allow_tool', { id, tool, allow });
+export const listProposals = () => invoke<BotProposal[]>('bot_proposals');
+/** Tells which bot it is for; `id` is for a new one. */
+export const allowProposal = (proposal: number, id: string) => invoke<string>('bot_allow_proposal', { proposal, id });
+export const declineProposal = (proposal: number) => invoke<void>('bot_decline_proposal', { proposal });
 export const addCommand = (id: string, command: string) => invoke<void>('bot_add_command', { id, command });
 export const removeCommand = (id: string, command: number) => invoke<void>('bot_remove_command', { id, command });
 export const onBotsChanged = (handler: () => void) => listen('bots-changed', handler);
