@@ -1,5 +1,5 @@
 //! Schedules run while the app is closed, too: macOS starts this executable
-//! every minute with `--mde-bot background`, which runs what is due and ends.
+//! every minute with `--mde-schedules`, which runs what is due and ends.
 //! Whoever holds the lock has the schedules, the app or this.
 
 use std::fs::File;
@@ -10,10 +10,12 @@ use std::thread;
 use std::time::Duration;
 
 use super::store::Store;
-use super::{BOTS, lock, mailbox, open, quoted, runs};
+use super::{BOTS, lock, open, quoted, runs};
 use crate::agent;
 
-pub const WORD: &str = "background";
+/// Not a word of the command of the bots, as a run may use that.
+const FLAG: &str = "--mde-schedules";
+const APP: &str = "com.nogataka.mdviewer";
 const LABEL: &str = "com.nogataka.mdviewer.bots";
 const EVERY_SECONDS: u32 = 60;
 
@@ -34,8 +36,19 @@ pub fn take(data: &Path) -> bool {
     held.is_some()
 }
 
+pub fn asked() -> bool {
+    std::env::args().skip(1).eq([FLAG])
+}
+
+/// Where the installed app keeps its data. It is not told from outside, as commands are allowed there.
+fn data() -> Option<PathBuf> {
+    Some(agent::home_dir()?.join("Library/Application Support").join(APP))
+}
+
 /// Run what is due now, and wait for it.
-pub fn run(data: &Path) {
+pub fn run() {
+    let Some(data) = data() else { return };
+    let data = data.as_path();
     // Nothing is made for those who have no bots
     if !data.join("bots.sqlite").is_file() || !take(data) {
         return;
@@ -57,9 +70,9 @@ pub fn notify(title: &str, body: &str) {
     let _ = Command::new("/usr/bin/osascript").args(script.iter().flat_map(|line| ["-e", line])).args([title, body]).status();
 }
 
-fn plist(app: &Path, data: &Path) -> String {
+fn plist(app: &Path) -> String {
     let text = |text: &str| format!("<string>{}</string>", text.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;"));
-    let words = [&app.to_string_lossy(), mailbox::FLAG, WORD, &data.to_string_lossy()].map(text).concat();
+    let words = [&app.to_string_lossy(), FLAG].map(text).concat();
     format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n\
         <plist version=\"1.0\"><dict><key>Label</key>{}<key>ProgramArguments</key><array>{words}</array><key>StartInterval</key><integer>{EVERY_SECONDS}</integer></dict></plist>\n",
@@ -72,12 +85,15 @@ fn place() -> Option<PathBuf> {
 }
 
 /// Have macOS start this while there is a schedule, and not any longer.
-pub fn settle(store: &Store, data: &Path) {
+pub fn settle(store: &Store, kept_in: &Path) {
     // One that is only tried out must not take the place of the installed one
+    if data().is_none_or(|data| data != kept_in) {
+        return;
+    }
     let Some(app) = std::env::current_exe().ok().filter(|app| cfg!(target_os = "macos") && !cfg!(debug_assertions) && app.starts_with("/Applications")) else { return };
     let (Some(place), Ok(wanted)) = (place(), runs::any_enabled(store)) else { return };
     let now = std::fs::read_to_string(&place).ok();
-    let next = wanted.then(|| plist(&app, data));
+    let next = wanted.then(|| plist(&app));
     if now == next {
         return;
     }
@@ -101,8 +117,8 @@ mod tests {
 
     #[test]
     fn names_the_app_and_its_data_in_the_file_for_macos() {
-        let text = plist(Path::new("/A & B/md-editor"), Path::new("/d"));
-        assert!(text.contains("<string>/A &amp; B/md-editor</string><string>--mde-bot</string><string>background</string><string>/d</string>"));
+        let text = plist(Path::new("/A & B/md-editor"));
+        assert!(text.contains("<string>/A &amp; B/md-editor</string><string>--mde-schedules</string></array>"));
     }
 
     #[test]

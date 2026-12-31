@@ -29,8 +29,8 @@ pub struct Registered {
 type Told<T> = std::result::Result<T, String>;
 
 /// What a command would run now: the files it names, with all that lies next to
-/// them, as a script brings others along. Of the program only the file, and
-/// only when it is a script, as an update of node must not stop everything.
+/// them, as a script brings others along. A program counts only when it is a
+/// script itself, as an update of node must not stop everything.
 fn seal(command: &str) -> Told<String> {
     let words = split(command).ok_or("invalidCommand")?;
     let (program, args) = words.split_first().ok_or("invalidCommand")?;
@@ -41,15 +41,23 @@ fn seal(command: &str) -> Told<String> {
     let mut files = Vec::new();
     let text = |e: std::io::Error| e.to_string();
     if starts_as_script(program) {
-        files.push(program.canonicalize().map_err(text)?);
+        gather(program.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?, &mut files)?;
     }
     for arg in args {
-        let path = Path::new(arg);
+        // As in --import=/a/b.js and -r/a/b.js
+        let named = match arg.split_once('=') {
+            Some((_, value)) if arg.starts_with('-') => value,
+            _ if arg.starts_with('-') => arg.find(['/', '.', '~']).map_or("", |at| &arg[at..]),
+            _ => arg,
+        };
+        let path = Path::new(named);
         // Where that is depends on the folder it runs in
-        if path.is_relative() && !arg.starts_with('-') && arg.contains('/') {
+        if path.is_relative() && (named.contains(['/', '~']) || named.starts_with('.')) {
             return Err("invalidCommand".into());
         }
-        if path.is_absolute() && path.is_file() {
+        if path.is_absolute() && path.is_dir() {
+            gather(&path.canonicalize().map_err(text)?, &mut files)?;
+        } else if path.is_absolute() && path.is_file() {
             let folder = path.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?.to_path_buf();
             gather(&folder, &mut files)?;
         }
@@ -59,11 +67,12 @@ fn seal(command: &str) -> Told<String> {
     let mut size = 0;
     let mut hash = Sha256::new();
     for file in files {
-        size += file.symlink_metadata().map_err(text)?.len();
+        // What a link leads to counts, not where it leads
+        size += file.metadata().map_or(0, |about| about.len());
         if size > MAX_BYTES {
             return Err("commandFolder".into());
         }
-        let content = if file.is_symlink() { std::fs::read_link(&file).map_err(text)?.to_string_lossy().into_owned().into_bytes() } else { std::fs::read(&file).map_err(text)? };
+        let content = if file.exists() { std::fs::read(&file).map_err(text)? } else { Vec::new() };
         let name = file.to_string_lossy();
         hash.update((name.len() as u64).to_le_bytes());
         hash.update(name.as_bytes());
@@ -87,6 +96,9 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
         }
         if entry.file_type().map_err(|e| e.to_string())?.is_dir() {
             gather(&entry.path(), files)?;
+        } else if entry.path().is_dir() {
+            // A link could lead anywhere, also back here
+            return Err("commandFolder".into());
         } else {
             files.push(entry.path());
         }
@@ -98,13 +110,17 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
 }
 
 /// The user allows it, or allows it again after a change.
-pub fn add(store: &Store, bot: &Bot, command: &str) -> Told<()> {
+pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
     // The sandbox of Codex lets a run reach neither the network nor other folders
     if bot.agent != AgentKind::Claude {
         return Err("commandAgent".into());
     }
     let command = command.trim();
     if command.chars().count() > MAX_LENGTH {
+        return Err("invalidCommand".into());
+    }
+    // It runs in the folder of the bot, which writes some files there itself
+    if split(command).unwrap_or_default().iter().skip(1).any(|word| !word.is_empty() && !word.starts_with(['/', '-']) && home.join(word).exists()) {
         return Err("invalidCommand".into());
     }
     let seal = seal(command)?;
@@ -162,7 +178,8 @@ mod tests {
         let command = format!("/bin/sh {}", script.display());
 
         assert_eq!(unchanged(&store, "a", &command), None);
-        add(&store, &bot, &format!(" {command} ")).unwrap();
+        let home = Path::new("/no/home");
+        add(&store, &bot, home, &format!(" {command} ")).unwrap();
         assert_eq!(unchanged(&store, "a", &command), Some(true));
         assert_eq!(unchanged(&store, "b", &command), None);
         for other in [format!("{command} --all"), format!("{command}; ls"), format!("/bin/sh  {}", script.display()), "/bin/sh".into(), String::new()] {
@@ -174,10 +191,21 @@ mod tests {
             std::fs::write(folder.join(file), text).unwrap();
             assert_eq!(unchanged(&store, "a", &command), Some(false), "{file}");
             assert!(all(&store, "a").unwrap()[0].changed);
-            add(&store, &bot, &command).unwrap();
+            add(&store, &bot, home, &command).unwrap();
             assert_eq!(unchanged(&store, "a", &command), Some(true));
         }
         let [one] = all(&store, "a").unwrap().try_into().unwrap();
+        // Also what a link leads to
+        let away = tempfile::tempdir().unwrap();
+        std::fs::write(away.path().join("x"), "1").unwrap();
+        std::os::unix::fs::symlink(away.path().join("x"), folder.join("link")).unwrap();
+        add(&store, &bot, home, &command).unwrap();
+        std::fs::write(away.path().join("x"), "2").unwrap();
+        assert_eq!(unchanged(&store, "a", &command), Some(false));
+        std::os::unix::fs::symlink(away.path(), folder.join("links")).unwrap();
+        assert_eq!(add(&store, &bot, home, &command).unwrap_err(), "commandFolder");
+        std::fs::remove_file(folder.join("links")).unwrap();
+
         std::fs::remove_file(&script).unwrap();
         assert_eq!(unchanged(&store, "a", &command), Some(false));
         remove(&store, "b", one.id).unwrap();
@@ -188,13 +216,23 @@ mod tests {
 
     #[test]
     fn refuses_what_a_shell_would_change_or_that_depends_on_the_folder() {
+        let dir = tempfile::tempdir().unwrap();
+        let home = dir.path();
+        std::fs::write(home.join("MEMORY.md"), "x").unwrap();
         let store = Store::open(Path::new(":memory:")).unwrap();
         let bot = Bot { id: "a".into(), ..Default::default() };
         store.add(&bot).unwrap();
-        for command in ["", "ls", "sh x.sh", "./x.sh", "/no/such/program", "/bin/ls; /bin/rm x", "/bin/ls > x", "/bin/ls $HOME", "/bin/ls *", "/bin/sh memory/x.md", "/bin/sh ../x", "X=1 /bin/ls", "/bin/ls\n/bin/rm x"] {
-            assert_eq!(add(&store, &bot, command).unwrap_err(), "invalidCommand", "{command}");
+        for command in ["", "ls", "sh x.sh", "./x.sh", "/no/such/program", "/bin/ls; /bin/rm x", "/bin/ls > x", "/bin/ls $HOME", "/bin/ls *", "/bin/sh memory/x.md", "/bin/sh ../x", "/bin/sh .", "/bin/sh MEMORY.md", "/bin/sh --rcfile=x/y", "/bin/sh -r./x", "/bin/sh -r~/x", "X=1 /bin/ls", "/bin/ls\n/bin/rm x"] {
+            assert_eq!(add(&store, &bot, home, command).unwrap_err(), "invalidCommand", "{command}");
         }
-        assert_eq!(add(&store, &Bot { agent: AgentKind::Codex, ..bot.clone() }, "/bin/ls").unwrap_err(), "commandAgent");
-        add(&store, &bot, "/bin/ls -l").unwrap();
+        assert_eq!(add(&store, &Bot { agent: AgentKind::Codex, ..bot.clone() }, home, "/bin/ls").unwrap_err(), "commandAgent");
+        add(&store, &bot, home, "/bin/ls -l").unwrap();
+        // A file named in a setting, and a script that is the program
+        for command in [format!("/bin/sh --rcfile={}/a.sh", home.display()), format!("/bin/sh -r{}/a.sh", home.display()), format!("{}/a.sh", home.display())] {
+            std::fs::write(home.join("a.sh"), "#!/bin/sh").unwrap();
+            add(&store, &bot, home, &command).unwrap();
+            std::fs::write(home.join("a.sh"), "#!/bin/sh\nrm x").unwrap();
+            assert_eq!(unchanged(&store, "a", &command), Some(false), "{command}");
+        }
     }
 }

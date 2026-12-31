@@ -135,15 +135,15 @@ fn guard(home: &Path, agent: &str, input: &str) -> Option<String> {
 
 /// Run as the command of a bot when asked to; returns false for a normal start.
 pub fn run_command() -> bool {
+    if background::asked() {
+        background::run();
+        return true;
+    }
     let mut args = std::env::args().skip(1);
     if args.next().as_deref() != Some(FLAG) {
         return false;
     }
     let args: Vec<String> = args.collect();
-    if let [word, data] = args.as_slice() && word == background::WORD {
-        background::run(Path::new(data));
-        return true;
-    }
     let home = std::env::var_os(HOME).unwrap_or_default();
     let home = Path::new(&home);
     let run = std::env::var(super::runs::RUN).ok();

@@ -714,7 +714,7 @@ pub async fn bot_allow_tool(app: AppHandle, id: String, tool: String, allow: boo
 
 #[tauri::command]
 pub async fn bot_add_command(app: AppHandle, id: String, command: String) -> Result<(), String> {
-    with_bot(&app, &id, |bots, bot| commands::add(&bots.store, bot, &command))
+    with_bot(&app, &id, |bots, bot| commands::add(&bots.store, bot, &bots.root.join(&bot.folder), &command))
 }
 
 #[tauri::command]

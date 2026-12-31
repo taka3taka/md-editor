@@ -1086,7 +1086,7 @@
     "disallow": "Do not allow any more",
     "commands": "Commands it may start",
     "command": "Command (with an absolute path)",
-    "commandsNote": "Runs may start exactly this line and nothing else. When a file next to a script it names changes, it stops until you allow it again.",
+    "commandsNote": "Runs may start exactly this line and nothing else. When a file next to a script it names changes (node_modules aside), it stops until you allow it again.",
     "commandChanged": "Stopped, because it changed after you allowed it.",
     "commandAdd": "Register",
     "commandAgain": "Allow the changed one",

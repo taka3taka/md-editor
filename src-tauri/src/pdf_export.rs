@@ -38,7 +38,7 @@ pub struct PdfPageOptions {
 }
 
 /// Label of the transient hidden window used to render the export document.
-const EXPORT_WINDOW_LABEL: &str = "bokuchi-pdf-export";
+const EXPORT_WINDOW_LABEL: &str = "md-editor-pdf-export";
 
 /// Pixels-per-inch the webview assumes for CSS lengths; used to size the hidden
 /// render window so the document lays out at its intended dimensions.
@@ -54,7 +54,7 @@ pub async fn export_pdf(
 ) -> Result<(), String> {
     // Load the document via a temp file: it is fully self-contained (inline CSS,
     // data-URI fonts, inline SVG), so a file:// URL renders identically.
-    let tmp_path = std::env::temp_dir().join(format!("bokuchi-pdf-export-{}.html", std::process::id()));
+    let tmp_path = std::env::temp_dir().join(format!("md-editor-pdf-export-{}.html", std::process::id()));
     std::fs::write(&tmp_path, html).map_err(|e| format!("failed to write temp HTML: {e}"))?;
     let file_url = url::Url::from_file_path(&tmp_path).map_err(|_| "invalid temp file path".to_string())?;
 
