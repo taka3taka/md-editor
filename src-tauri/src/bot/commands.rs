@@ -30,7 +30,8 @@ type Told<T> = std::result::Result<T, String>;
 
 /// What a command would run now: the files it names, with all that lies next to
 /// them, as a script brings others along. A program counts only when it is a
-/// script itself, as an update of node must not stop everything.
+/// script itself, as an update of node must not stop everything. What cannot be
+/// looked at is refused.
 fn seal(command: &str) -> Told<String> {
     let words = split(command).ok_or("invalidCommand")?;
     let (program, args) = words.split_first().ok_or("invalidCommand")?;
@@ -40,26 +41,23 @@ fn seal(command: &str) -> Told<String> {
     }
     let mut files = Vec::new();
     let text = |e: std::io::Error| e.to_string();
-    if starts_as_script(program) {
+    if !is_built(program) {
         gather(program.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?, &mut files)?;
     }
     for arg in args {
-        // As in --import=/a/b.js and -r/a/b.js
-        let named = match arg.split_once('=') {
-            Some((_, value)) if arg.starts_with('-') => value,
-            _ if arg.starts_with('-') => arg.find(['/', '.', '~']).map_or("", |at| &arg[at..]),
-            _ => arg,
-        };
-        let path = Path::new(named);
-        // Where that is depends on the folder it runs in
-        if path.is_relative() && (named.contains(['/', '~']) || named.starts_with('.')) {
-            return Err("invalidCommand".into());
-        }
-        if path.is_absolute() && path.is_dir() {
+        let path = Path::new(arg);
+        if !path.is_absolute() {
+            // Anything else could name a file, which depends on the folder it runs in
+            if arg.is_empty() || !arg.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '=' | ',' | ':')) {
+                return Err("invalidCommand".into());
+            }
+        } else if path.is_dir() {
             gather(&path.canonicalize().map_err(text)?, &mut files)?;
-        } else if path.is_absolute() && path.is_file() {
+        } else if path.is_file() {
             let folder = path.canonicalize().map_err(text)?.parent().ok_or("invalidCommand")?.to_path_buf();
             gather(&folder, &mut files)?;
+        } else {
+            return Err("invalidCommand".into());
         }
     }
     files.sort();
@@ -82,9 +80,11 @@ fn seal(command: &str) -> Told<String> {
     Ok(hash.finalize().iter().map(|byte| format!("{byte:02x}")).collect())
 }
 
-fn starts_as_script(program: &Path) -> bool {
-    let mut start = [0; 2];
-    std::fs::File::open(program).is_ok_and(|mut file| std::io::Read::read_exact(&mut file, &mut start).is_ok()) && &start == b"#!"
+/// A program for the machine itself. Everything else is read by a shell or the like.
+fn is_built(program: &Path) -> bool {
+    const STARTS: [[u8; 4]; 3] = [[0xcf, 0xfa, 0xed, 0xfe], [0xca, 0xfe, 0xba, 0xbe], *b"\x7fELF"];
+    let mut start = [0; 4];
+    std::fs::File::open(program).is_ok_and(|mut file| std::io::Read::read_exact(&mut file, &mut start).is_ok()) && STARTS.contains(&start)
 }
 
 fn gather(folder: &Path, files: &mut Vec<PathBuf>) -> Told<()> {
@@ -120,7 +120,7 @@ pub fn add(store: &Store, bot: &Bot, home: &Path, command: &str) -> Told<()> {
         return Err("invalidCommand".into());
     }
     // It runs in the folder of the bot, which writes some files there itself
-    if split(command).unwrap_or_default().iter().skip(1).any(|word| !word.is_empty() && !word.starts_with(['/', '-']) && home.join(word).exists()) {
+    if split(command).unwrap_or_default().iter().skip(1).any(|word| !word.starts_with('/') && home.join(word).exists()) {
         return Err("invalidCommand".into());
     }
     let seal = seal(command)?;
@@ -219,17 +219,18 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let home = dir.path();
         std::fs::write(home.join("MEMORY.md"), "x").unwrap();
+        std::fs::create_dir(home.join("memory")).unwrap();
         let store = Store::open(Path::new(":memory:")).unwrap();
         let bot = Bot { id: "a".into(), ..Default::default() };
         store.add(&bot).unwrap();
-        for command in ["", "ls", "sh x.sh", "./x.sh", "/no/such/program", "/bin/ls; /bin/rm x", "/bin/ls > x", "/bin/ls $HOME", "/bin/ls *", "/bin/sh memory/x.md", "/bin/sh ../x", "/bin/sh .", "/bin/sh MEMORY.md", "/bin/sh --rcfile=x/y", "/bin/sh -r./x", "/bin/sh -r~/x", "X=1 /bin/ls", "/bin/ls\n/bin/rm x"] {
+        for command in ["", "ls", "sh x.sh", "./x.sh", "/no/such/program", "/bin/ls; /bin/rm x", "/bin/ls > x", "/bin/ls $HOME", "/bin/ls *", "/bin/sh memory/x.md", "/bin/sh ../x", "/bin/sh .", "/bin/sh MEMORY.md", "/bin/sh --rcfile=x/y", "/bin/sh -r./x", "/bin/sh -r~/x", "/bin/sh x.sh", "/bin/sh --rcfile=MEMORY.md", "/bin/sh -r/bin/ls", "/bin/sh /no/such/file", "/bin/sh '/bin/ls x'", "/bin/sh memory", "/bin/sh ''", "X=1 /bin/ls", "/bin/ls\n/bin/rm x"] {
             assert_eq!(add(&store, &bot, home, command).unwrap_err(), "invalidCommand", "{command}");
         }
         assert_eq!(add(&store, &Bot { agent: AgentKind::Codex, ..bot.clone() }, home, "/bin/ls").unwrap_err(), "commandAgent");
         add(&store, &bot, home, "/bin/ls -l").unwrap();
-        // A file named in a setting, and a script that is the program
-        for command in [format!("/bin/sh --rcfile={}/a.sh", home.display()), format!("/bin/sh -r{}/a.sh", home.display()), format!("{}/a.sh", home.display())] {
-            std::fs::write(home.join("a.sh"), "#!/bin/sh").unwrap();
+        // A folder, and a script that is the program, also one that does not tell so
+        for (command, text) in [(format!("/bin/sh -x {} --all=1", home.display()), ""), (format!("{}/a.sh", home.display()), "#!/bin/sh"), (format!("{}/a.sh now", home.display()), "echo a")] {
+            std::fs::write(home.join("a.sh"), text).unwrap();
             add(&store, &bot, home, &command).unwrap();
             std::fs::write(home.join("a.sh"), "#!/bin/sh\nrm x").unwrap();
             assert_eq!(unchanged(&store, "a", &command), Some(false), "{command}");
