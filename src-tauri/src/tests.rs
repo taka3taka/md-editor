@@ -477,14 +477,17 @@ fn test_read_file_unsupported_ext() {
 #[test]
 fn test_env_files_are_edited_but_their_keys_not_searched() {
     let dir = TempDir::new().unwrap();
-    for name in [".env", ".env.local", "server.env", "SERVER.ENV"] {
+    for name in [".env", ".env.local", ".env.production.local", "server.env", "SERVER.ENV"] {
         let path = dir.path().join(name).to_string_lossy().to_string();
         pollster::block_on(save_file(path.clone(), "A=1".to_string())).unwrap();
         assert_eq!(pollster::block_on(read_file(path)).unwrap(), "A=1", "{name}");
     }
     assert!(!is_text_extension(std::ffi::OsStr::new("env")));
-    let hidden = dir.path().join(".environment").to_string_lossy().to_string();
-    assert!(pollster::block_on(save_file(hidden, "A=1".to_string())).is_err());
+    for name in [".environment", ".env.bat", ".env.cmd", ".env.local.ps1", ".env.sh", ".env.", ".env.command"] {
+        let path = dir.path().join(name);
+        assert!(pollster::block_on(save_file(path.to_string_lossy().to_string(), "A=1".to_string())).is_err(), "{name}");
+        assert!(!path.exists());
+    }
 }
 
 // R-CMD-04

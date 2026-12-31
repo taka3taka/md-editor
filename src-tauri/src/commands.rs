@@ -157,11 +157,19 @@ pub(crate) fn is_text_extension(ext: &std::ffi::OsStr) -> bool {
     TEXT_EXTENSIONS.contains(&ext.as_str())
 }
 
+/// Also combined, as in `.env.production.local`.
+const ENV_NAMES: &[&str] = &[
+    "local", "development", "dev", "production", "prod", "staging", "test", "example", "sample",
+    "template", "defaults",
+];
+
 /// `.env`, `.env.local` and `server.env`. Not among the extensions above, so
-/// that the search does not show the keys in them.
+/// that the search does not show the keys in them. What follows `.env.` is
+/// checked, as `.env.bat` would run.
 pub(crate) fn is_env_file(path: &Path) -> bool {
     let name = path.file_name().map(|name| name.to_string_lossy().to_lowercase()).unwrap_or_default();
-    name == ".env" || name.starts_with(".env.") || name.ends_with(".env")
+    let is_known = |part: &str| ENV_NAMES.contains(&part);
+    name.ends_with(".env") || name.strip_prefix(".env.").is_some_and(|rest| rest.split('.').all(is_known))
 }
 
 const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
