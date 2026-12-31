@@ -41,7 +41,7 @@ const BotMenuButton: React.FC<{ size?: 'small' | 'medium' }> = ({ size = 'medium
   return (
     <>
       <Tooltip title={label}>
-        <IconButton size={size} color="inherit" aria-label={label} aria-haspopup="menu" onClick={(e) => setMenu(e.currentTarget)}>
+        <IconButton size={size} color="inherit" aria-label={label} aria-haspopup="menu" onClick={(e) => { setMenu(e.currentTarget); void botStore.load(); }}>
           <Badge
             badgeContent={attention}
             color="warning"

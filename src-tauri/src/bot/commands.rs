@@ -136,6 +136,11 @@ fn gather(folder: &Path, files: &mut Vec<PathBuf>, skipped: &mut bool) -> Told<(
     Ok(())
 }
 
+/// It runs in the folder of the bot, which writes some files there itself.
+pub fn names_own_file(home: &Path, command: &str) -> bool {
+    split(command).unwrap_or_default().iter().skip(1).any(|word| !word.starts_with('/') && home.join(word).exists())
+}
+
 /// Whether the user could allow it for this bot. Tells what its scripts are now.
 pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<Seal> {
     // The sandbox of Codex lets a run reach neither the network nor other folders
@@ -146,8 +151,7 @@ pub fn check(bot: &Bot, home: &Path, command: &str) -> Told<Seal> {
     if command.chars().count() > MAX_LENGTH {
         return Err("invalidCommand".into());
     }
-    // It runs in the folder of the bot, which writes some files there itself
-    if split(command).unwrap_or_default().iter().skip(1).any(|word| !word.starts_with('/') && home.join(word).exists()) {
+    if names_own_file(home, command) {
         return Err("invalidCommand".into());
     }
     seal(command)

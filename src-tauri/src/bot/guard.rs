@@ -278,7 +278,7 @@ pub fn decide(store: &Store, root: &Path, bot: &Bot, own: &Path, wanted: &Use) -
     let cwd = home.join(&wanted.cwd);
     let places = readable(bot, &home);
     let allowed = || allowed(store, &bot.id, tool).unwrap_or_default();
-    let registered = if tool == "Bash" && bot.agent == AgentKind::Claude { commands::unchanged(store, &bot.id, &wanted.command) } else { None };
+    let registered = if tool == "Bash" && bot.agent == AgentKind::Claude { commands::unchanged(store, &bot.id, &wanted.command).map(|same| same && !commands::names_own_file(&home, &wanted.command)) } else { None };
     match registered {
         Some(true) if wanted.background => return Decision::Refuse("登録したコマンドは、バックグラウンドにせず、終わるまで待つ形で動かしてください。".into()),
         Some(true) => return Decision::Allow,
@@ -389,6 +389,19 @@ mod tests {
         ] {
             assert!(!mcp_reads(tool), "{tool}");
         }
+    }
+
+    #[test]
+    fn a_run_proposes_nothing() {
+        let store = Store::open(Path::new(":memory:")).unwrap();
+        let bot = Bot { id: "a".into(), folder: "a".into(), ..Default::default() };
+        for tool in ["list_bots", "get_bot", "propose_bot", "propose_for_bot", "get_proposal"] {
+            let wanted = Use { tool: format!("mcp__md-e__{tool}"), command: "{}".into(), ..Default::default() };
+            for agent in [AgentKind::Claude, AgentKind::Codex] {
+                assert!(matches!(decide(&store, Path::new("/r"), &Bot { agent, ..bot.clone() }, Path::new("/x"), &wanted), Decision::Refuse(_)), "{tool}");
+            }
+        }
+        assert!(!can_be_allowed("mcp__md-e__propose_bot") && !can_be_allowed("mcp__md-e__propose_for_bot"));
     }
 
     #[cfg(unix)]

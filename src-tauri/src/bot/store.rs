@@ -175,6 +175,11 @@ impl Store {
         self.0.unchecked_transaction()
     }
 
+    /// The same, when it reads first: another process that writes meanwhile would make it fail.
+    pub fn change_alone(&self) -> Result<rusqlite::Transaction<'_>> {
+        rusqlite::Transaction::new_unchecked(&self.0, rusqlite::TransactionBehavior::Immediate)
+    }
+
     /// The conversation of the bot has to hear `body`.
     pub fn tell(&self, bot: &str, kind: &str, item: Option<i64>, body: &str) -> Result<()> {
         self.0.execute("INSERT INTO outbox (bot_id, kind, item_id, body) VALUES (?1, ?2, ?3, ?4)", params![bot, kind, item, body])?;

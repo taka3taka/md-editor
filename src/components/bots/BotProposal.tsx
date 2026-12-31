@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Typography } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { declineProposal, type BotProposal as Proposal } from '../../api/botApi';
@@ -14,15 +14,27 @@ const Row: React.FC<{ name: string; children: React.ReactNode }> = ({ name, chil
 );
 
 /** All that would happen, as the user has to know it before allowing it. */
-const Content: React.FC<{ proposal: Proposal }> = ({ proposal: { id, plan, botName, before } }) => {
+const Content: React.FC<{ proposal: Proposal }> = ({ proposal: { id, plan, botName, before, known } }) => {
   const { t } = useTranslation();
   const when = useWhen();
   const { act, waiting, problem } = useAct();
+  // Nothing may be allowed that was out of sight
+  const [seen, setSeen] = useState(false);
+  const content = useRef<HTMLDivElement>(null);
+  const look = useCallback(() => {
+    const box = content.current;
+    if (box && box.scrollTop + box.clientHeight >= box.scrollHeight - 4) setSeen(true);
+  }, []);
+  useEffect(() => {
+    // Not before it has its size
+    const frame = requestAnimationFrame(look);
+    window.addEventListener('resize', look);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener('resize', look); };
+  }, [look]);
   return (
     <>
       <DialogTitle>{botName === null ? t('bots.proposalNew') : t('bots.proposalFor', { name: botName })}</DialogTitle>
-      <DialogContent>
-        <Section title={t('bots.proposalReason')}><Lines>{plan.reason}</Lines></Section>
+      <DialogContent dividers ref={content} onScroll={look}>
         {botName === null && (
           <Section title={t('bots.settings')}>
             <Row name={t('bots.name')}>{plan.name}</Row>
@@ -34,7 +46,12 @@ const Content: React.FC<{ proposal: Proposal }> = ({ proposal: { id, plan, botNa
         )}
         {plan.commands.length > 0 && (
           <Section title={t('bots.commands')}>
-            {plan.commands.map((command) => <Box key={command} component="code" sx={{ display: 'block', fontSize: '0.75rem', overflowWrap: 'anywhere', whiteSpace: 'pre-wrap', py: 0.5 }}>{command}</Box>)}
+            {plan.commands.map((command, at) => (
+              <Box key={at} sx={{ py: 0.5, fontSize: '0.75rem' }}>
+                <Box component="code" sx={{ overflowWrap: 'anywhere', whiteSpace: 'pre-wrap' }}>{command}</Box>
+                {known[at] !== null && <Box sx={{ color: known[at] ? 'text.secondary' : 'error.main' }}>{t(known[at] ? 'bots.proposalKnown' : 'bots.proposalKnownChanged')}</Box>}
+              </Box>
+            ))}
             <Alert severity="warning" sx={{ py: 0, mt: 0.5, fontSize: '0.75rem' }}>{t('bots.proposalCommands')}</Alert>
           </Section>
         )}
@@ -46,13 +63,15 @@ const Content: React.FC<{ proposal: Proposal }> = ({ proposal: { id, plan, botNa
             <Row name={t('bots.schedulePrompt')}>{schedule.prompt}</Row>
           </Section>
         ))}
+        <Section title={t('bots.proposalReason')}><Lines>{plan.reason}</Lines></Section>
         <Typography color="text.secondary" sx={{ fontSize: '0.75rem' }}>{t('bots.proposalNote')}</Typography>
         {problem}
       </DialogContent>
       <DialogActions>
         <Button color="error" disabled={waiting} sx={{ mr: 'auto' }} onClick={() => void act(async () => { await declineProposal(id); botStore.look(null); await botStore.load(); })}>{t('bots.proposalDecline')}</Button>
+        {!seen && <Typography color="text.secondary" sx={{ fontSize: '0.75rem' }}>{t('bots.proposalRead')}</Typography>}
         <Button onClick={() => botStore.look(null)}>{t('bots.proposalLater')}</Button>
-        <Button variant="contained" disabled={waiting} onClick={() => void act(() => botStore.allow(id))}>{t('bots.proposalAllow')}</Button>
+        <Button variant="contained" disabled={waiting || !seen} onClick={() => void act(() => botStore.allow(id))}>{t('bots.proposalAllow')}</Button>
       </DialogActions>
     </>
   );

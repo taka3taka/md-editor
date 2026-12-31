@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { invoke } from '@tauri-apps/api/core';
 import type { Bot, BotItem, BotPage, BotProposal, BotSchedule } from '../../../api/botApi';
@@ -268,8 +268,8 @@ describe('bots', () => {
     const plan = { bot: '', name: '台帳', role: '更新する', agent: 'claude' as const, model: 'sonnet', effort: '', workDirs: '/work', reason: '毎朝のため', commands: ['/bin/a b'], schedules: [{ id: null, title: '朝', prompt: '動かす', cron: '5 9 * * *' }] };
     const old: BotSchedule = { id: 4, title: '前の題名', prompt: '前の頼み', cron: '0 8 * * *', enabled: true, byBot: false, nextAt: null, failures: 0 };
     proposals = [
-      { id: 1, plan, botName: null, before: [null], at: 0 },
-      { id: 2, plan: { ...plan, bot: 'mina', commands: [], schedules: [{ ...plan.schedules[0], id: 4 }] }, botName: 'ミナ', before: [old], at: 0 },
+      { id: 1, plan, botName: null, before: [null], known: [null], at: 0 },
+      { id: 2, plan: { ...plan, bot: 'mina', commands: [], schedules: [{ ...plan.schedules[0], id: 4 }] }, botName: 'ミナ', before: [old], known: [], at: 0 },
     ];
     await open();
     expect(screen.getByLabelText('bots.title (bots.attention)')).toHaveTextContent('2');
@@ -281,7 +281,8 @@ describe('bots', () => {
     expect(calls('bot_allow_proposal')).toEqual([]);
 
     act(() => botStore.look(1));
-    await userEvent.dblClick(await screen.findByText('bots.proposalAllow'));
+    await waitFor(() => expect(screen.getByText('bots.proposalAllow')).toBeEnabled());
+    await userEvent.dblClick(screen.getByText('bots.proposalAllow'));
     await waitFor(() => expect(botStore.get().selected).toBe('mina'));
     // A second click must not allow the next one
     expect(calls('bot_allow_proposal')).toEqual([{ proposal: 1, id: expect.any(String) }]);
@@ -291,5 +292,27 @@ describe('bots', () => {
     expect(await screen.findByText(/前の頼み/)).toBeInTheDocument();
     await userEvent.click(screen.getByText('bots.proposalDecline'));
     expect(calls('bot_decline_proposal')).toEqual([{ proposal: 2 }]);
+  });
+
+  it('does not let a proposal be allowed before all of it was in sight', async () => {
+    proposals = [{ id: 1, plan: { bot: 'mina', name: '', role: '', agent: 'claude', model: '', effort: '', workDirs: '', reason: 'r', commands: ['/bin/a', '/bin/b'], schedules: [] }, botName: 'ミナ', before: [], known: [true, false], at: 0 }];
+    const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    await open();
+    act(() => botStore.look(1));
+    const allow = await screen.findByText('bots.proposalAllow');
+    await act(() => new Promise((done) => { requestAnimationFrame(() => done(undefined)); }));
+    expect(allow).toBeDisabled();
+    expect(screen.getByText('bots.proposalKnown')).toBeInTheDocument();
+    expect(screen.getByText('bots.proposalKnownChanged')).toBeInTheDocument();
+    const box = screen.getByText('/bin/a').closest('.MuiDialogContent-root') as HTMLElement;
+    box.scrollTop = 300;
+    fireEvent.scroll(box);
+    expect(allow).toBeDisabled();
+    box.scrollTop = 600;
+    fireEvent.scroll(box);
+    expect(allow).toBeEnabled();
+    height.mockRestore();
+    vi.restoreAllMocks();
   });
 });

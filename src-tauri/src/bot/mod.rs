@@ -621,6 +621,7 @@ fn update(bots: &Bots, change: Bot) -> Result<(), String> {
 pub async fn bot_delete(app: AppHandle, id: String) -> Result<(), String> {
     let bots = bots(&app)?;
     runs::stop(&bots.store, &id, None);
+    let _ = proposals::forget(&bots, &id);
     bots.store.delete(&id).map_err(|e| e.to_string())?;
     drop(bots);
     changed();

@@ -99,6 +99,8 @@ export interface BotProposal {
   botName: string | null;
   /** For each schedule, the one it takes the place of. */
   before: (BotSchedule | null)[];
+  /** For each command, whether it is allowed already, and whether its scripts are the same as then. */
+  known: (boolean | null)[];
   at: number;
 }
 

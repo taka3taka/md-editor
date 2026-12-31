@@ -51,6 +51,8 @@ pub struct Proposal {
     pub bot_name: Option<String>,
     /// For each schedule, the one it takes the place of.
     pub before: Vec<Option<runs::Schedule>>,
+    /// For each command, whether it is allowed already, and whether its scripts are the same as then.
+    pub known: Vec<Option<bool>>,
     pub at: i64,
 }
 
@@ -88,6 +90,10 @@ fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
     if one_line.clone().any(|text| text.contains(['\n', '\t'])) || !one_line.chain(long).all(|text| is_visible(text)) {
         return Err("invalidText".into());
     }
+    // Empty lines would push the rest out of sight
+    if [&plan.role, &plan.reason].into_iter().chain(plan.schedules.iter().map(|wish| &wish.prompt)).any(|text| text.split('\n').map(str::trim).collect::<Vec<_>>().join("\n").contains("\n\n\n")) {
+        return Err("invalidText".into());
+    }
     if plan.role.chars().count() > MAX_ROLE || plan.reason.chars().count() > MAX_REASON || plan.commands.len() > MAX_EACH || plan.schedules.len() > MAX_EACH || [&plan.model, &plan.effort].iter().any(|text| text.len() > 100) {
         return Err("proposalTooLong".into());
     }
@@ -95,13 +101,18 @@ fn check(bots: &Bots, plan: &Plan) -> Told<Vec<String>> {
         return Err("emptyProposal".into());
     }
     let bot = bot_of(bots, plan, "")?;
-    let home = bots.root.join(if plan.bot.is_empty() { "." } else { &bot.folder });
+    let home = if plan.bot.is_empty() { "/dev/null".into() } else { bots.root.join(&bot.folder) };
     // These it will have in its folder
     if plan.commands.iter().any(|command| command.split_whitespace().any(|word| ["memory", "skills"].contains(&word))) {
         return Err("invalidCommand".into());
     }
     let seals = plan.commands.iter().map(|command| looked_at(&bot, &home, command)).collect::<Told<_>>()?;
     let there = if plan.bot.is_empty() { Vec::new() } else { runs::schedules(&bots.store, &bot.id).map_err(sql)? };
+    let mut replaced: Vec<i64> = plan.schedules.iter().filter_map(|wish| wish.id).collect();
+    replaced.sort_unstable();
+    if replaced.windows(2).any(|two| two[0] == two[1]) {
+        return Err("sameSchedule".into());
+    }
     for wish in &plan.schedules {
         runs::check(&wish.title, &wish.prompt, &wish.cron)?;
         if wish.id.is_some_and(|id| !there.iter().any(|one| one.id == id)) {
@@ -148,7 +159,8 @@ pub fn waiting(bots: &Bots) -> Result<Vec<Proposal>> {
         }
         let mut there = if bot.is_some() { runs::schedules(&bots.store, &plan.bot)? } else { Vec::new() };
         let before = plan.schedules.iter().map(|wish| there.iter().position(|one| Some(one.id) == wish.id).map(|at| there.swap_remove(at))).collect();
-        proposals.push(Proposal { id, bot_name: bot.map(|bot| bot.name), before, plan, at });
+        let known = plan.commands.iter().map(|command| bot.as_ref().and_then(|bot| commands::unchanged(&bots.store, &bot.id, command))).collect();
+        proposals.push(Proposal { id, known, bot_name: bot.map(|bot| bot.name), before, plan, at });
     }
     Ok(proposals)
 }
@@ -156,7 +168,7 @@ pub fn waiting(bots: &Bots) -> Result<Vec<Proposal>> {
 /// The user allows it. All of it happens, or nothing. `new` is the id for a new bot.
 pub fn allow(bots: &Bots, id: i64, new: &str) -> Told<String> {
     let store = &bots.store;
-    let change = store.change().map_err(sql)?;
+    let change = store.change_alone().map_err(sql)?;
     let kept: Option<(String, String)> = change.query_row("SELECT body, seals FROM proposals WHERE id = ?1 AND status = 'waiting'", [id], |row| Ok((row.get(0)?, row.get(1)?))).optional().map_err(sql)?;
     let (body, seals) = kept.ok_or("noProposal")?;
     let plan: Plan = serde_json::from_str(&body).map_err(|e| e.to_string())?;
@@ -167,19 +179,36 @@ pub fn allow(bots: &Bots, id: i64, new: &str) -> Told<String> {
         return Err("proposalChanged".into());
     }
     let bot = if plan.bot.is_empty() { create(bots, bot, &plan.role)? } else { bot };
-    for (command, seal) in plan.commands.iter().zip(&now) {
+    let done = fill(bots, &plan, &bot, &now).and_then(|()| {
+        change.execute("UPDATE proposals SET status = 'allowed', bot_id = ?2, answered_at = unixepoch() WHERE id = ?1", params![id, bot.id]).map_err(sql)?;
+        change.commit().map_err(sql)
+    });
+    if done.is_err() && plan.bot.is_empty() && !bot.folder.is_empty() {
+        // Made just now, for a bot that is not there after all
+        let _ = std::fs::remove_dir_all(bots.root.join(&bot.folder));
+    }
+    done.map(|()| bot.id)
+}
+
+/// Give the bot what was allowed.
+fn fill(bots: &Bots, plan: &Plan, bot: &Bot, now: &[String]) -> Told<()> {
+    let store = &bots.store;
+    for (command, seal) in plan.commands.iter().zip(now) {
         // Now that the bot has a folder
-        if looked_at(&bot, &bots.root.join(&bot.folder), command)? != *seal {
+        if looked_at(bot, &bots.root.join(&bot.folder), command)? != *seal {
             return Err("proposalChanged".into());
         }
-        commands::keep(store, &bot, command, seal)?;
+        commands::keep(store, bot, command, seal)?;
     }
     for wish in &plan.schedules {
-        runs::save(store, &bot, wish.id, &wish.title, &wish.prompt, &wish.cron, true, false)?;
+        runs::save(store, bot, wish.id, &wish.title, &wish.prompt, &wish.cron, true, false)?;
     }
-    change.execute("UPDATE proposals SET status = 'allowed', bot_id = ?2, answered_at = unixepoch() WHERE id = ?1", params![id, bot.id]).map_err(sql)?;
-    change.commit().map_err(sql)?;
-    Ok(bot.id)
+    Ok(())
+}
+
+/// Nobody can answer for a bot that is gone.
+pub fn forget(bots: &Bots, bot: &str) -> Result<()> {
+    bots.store.db().execute("UPDATE proposals SET status = 'declined', answered_at = unixepoch() WHERE status = 'waiting' AND json_extract(body, '$.bot') = ?1", [bot]).map(|_| ())
 }
 
 pub fn decline(bots: &Bots, id: i64) -> Told<()> {
@@ -238,7 +267,15 @@ mod tests {
         assert_eq!((shown.bot_name.as_deref(), shown.before[0].as_ref().map(|one| one.title.as_str()), shown.before[1].is_none()), (Some("台帳"), Some("朝"), true));
         allow(&bots, id, "").unwrap();
         assert_eq!(runs::schedules(&bots.store, ID).unwrap().into_iter().map(|one| one.title).collect::<Vec<_>>(), ["昼", "夜"]);
+        let id = propose(&bots, &Plan { bot: ID.into(), commands: vec!["/bin/ls".into(), "/bin/ls -l".into()], ..Default::default() }).unwrap();
+        assert_eq!(waiting(&bots).unwrap()[0].known, [None, Some(true)]);
+        forget(&bots, "other").unwrap();
+        assert_eq!(status(&bots, id).unwrap().0, "waiting");
+        forget(&bots, ID).unwrap();
+        assert_eq!(status(&bots, id).unwrap().0, "declined");
         let id = propose(&bots, &Plan { bot: ID.into(), commands: vec!["/bin/ls".into()], ..Default::default() }).unwrap();
+        // A word that only is the folder of another bot
+        propose(&bots, &Plan { name: "b".into(), commands: vec![format!("/bin/ls {}", bot.folder)], ..Default::default() }).unwrap();
         decline(&bots, id).unwrap();
         assert_eq!(commands::unchanged(&bots.store, ID, "/bin/ls"), None);
     }
@@ -282,6 +319,9 @@ mod tests {
             (Plan { work_dirs: "/no/such".into(), ..new.clone() }, "invalidFolder"),
             (Plan { schedules: vec![Wish { cron: "* * * * *".into(), ..wish(None, "a") }], ..new.clone() }, "tooOften"),
             (Plan { schedules: vec![wish(Some(1), "a")], ..new.clone() }, "noSchedule"),
+            (Plan { schedules: vec![wish(Some(1), "a"), wish(Some(1), "b")], ..new.clone() }, "sameSchedule"),
+            (Plan { reason: "a\n \n\u{3000}\nb".into(), ..new.clone() }, "invalidText"),
+            (Plan { commands: vec!["/usr/bin/python3 memory".into()], ..new.clone() }, "invalidCommand"),
             (Plan { role: "a".repeat(8_001), ..new.clone() }, "proposalTooLong"),
             (Plan { bot: "gone".into(), commands: vec!["/bin/ls".into()], ..Default::default() }, "deleted"),
             (Plan { bot: "gone".into(), ..Default::default() }, "emptyProposal"),
