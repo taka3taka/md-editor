@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "파일이 성공적으로 로드되었습니다",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "파일 로드에 실패했습니다",
     "fileSaved": "파일이 성공적으로 저장되었습니다",
     "fileSaveFailed": "파일 저장에 실패했습니다",

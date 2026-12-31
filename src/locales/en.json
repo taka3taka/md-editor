@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "File loaded successfully",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "Failed to load file (only UTF-8 or Shift_JIS text is supported)",
     "fileSaved": "File saved successfully",
     "fileSaveFailed": "Failed to save file (a Shift_JIS file cannot hold emoji and other characters outside Shift_JIS)",

@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "Tải tệp thành công",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "Không thể tải tệp",
     "fileSaved": "Lưu tệp thành công",
     "fileSaveFailed": "Không thể lưu tệp",

@@ -3,6 +3,7 @@ import { AppState } from '../types/tab';
 import { ThemeId } from '../themes';
 import { CustomTheme, validateCustomTheme } from '../themes/customTheme';
 import { AppSettings, DEFAULT_APP_SETTINGS } from '../types/settings';
+import { holdsSecrets } from '../utils/fileTypes';
 import { RecentFile } from '../types/recentFiles';
 import { StarPromptState, normalizeStarPromptState } from '../utils/starPrompt';
 
@@ -24,7 +25,9 @@ export const storeApi = {
   async saveState(state: AppState): Promise<void> {
     try {
       const storeInstance = await getStore();
-      await storeInstance.set('appState', state);
+      // Read from the file again at the next start
+      const tabs = state.tabs.map((tab) => (holdsSecrets(tab.filePath) ? { ...tab, content: '' } : tab));
+      await storeInstance.set('appState', { ...state, tabs });
       await storeInstance.save();
     } catch (error) {
       console.error('Failed to save state:', error);
@@ -354,7 +357,7 @@ export const storeApi = {
       const existingIndex = recentFiles.findIndex(file => file.filePath === filePath);
 
       const now = Date.now();
-      const preview = content.substring(0, settings.previewLength);
+      const preview = holdsSecrets(filePath) ? '' : content.substring(0, settings.previewLength);
 
       if (existingIndex >= 0) {
         // Update existing file

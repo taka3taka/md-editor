@@ -157,6 +157,13 @@ pub(crate) fn is_text_extension(ext: &std::ffi::OsStr) -> bool {
     TEXT_EXTENSIONS.contains(&ext.as_str())
 }
 
+/// `.env`, `.env.local` and `server.env`. Not among the extensions above, so
+/// that the search does not show the keys in them.
+pub(crate) fn is_env_file(path: &Path) -> bool {
+    let name = path.file_name().map(|name| name.to_string_lossy().to_lowercase()).unwrap_or_default();
+    name == ".env" || name.starts_with(".env.") || name.ends_with(".env")
+}
+
 const UTF8_BOM: &[u8] = b"\xEF\xBB\xBF";
 
 /// Decode Shift_JIS (CP932) bytes, but only when the text survives being
@@ -191,7 +198,7 @@ pub fn allow_image(app_handle: tauri::AppHandle, path: String) -> Result<(), Str
 pub async fn read_file(path: String) -> Result<String, String> {
     // File extension check
     if let Some(ext) = Path::new(&path).extension() {
-        if !is_text_extension(ext) {
+        if !is_text_extension(ext) && !is_env_file(Path::new(&path)) {
             return Err("Unsupported file type".to_string());
         }
     }
@@ -230,6 +237,9 @@ pub(crate) fn read_text(path: &Path) -> Result<String, String> {
 }
 
 fn check_saved_name(path_ref: &Path) -> Result<(), String> {
+    if is_env_file(path_ref) {
+        return Ok(());
+    }
     // File extension check. Files with an extension must be .md/.txt.
     // Extension-less files are a legitimate case — the folder tree's
     // "all files" mode opens them via `read_file` (which deliberately allows
@@ -496,7 +506,8 @@ pub(crate) fn directory_entries(dir_path: &Path, show_all_files: bool, hidden: b
             // Filter files based on show_all_files flag
             if !show_all_files {
                 // The default filter lists what the app can open.
-                if !Path::new(&file_name).extension().is_some_and(is_openable_extension) {
+                let name = Path::new(&file_name);
+                if !name.extension().is_some_and(is_openable_extension) && !is_env_file(name) {
                     continue;
                 }
             }

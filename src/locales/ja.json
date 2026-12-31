@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "ファイルが正常に読み込まれました",
+    "unsupportedType": "この種類のファイルは開けません",
     "fileLoadFailed": "ファイルの読み込みに失敗しました（UTF-8かShift_JISのテキストのみ開けます）",
     "fileSaved": "ファイルが正常に保存されました",
     "fileSaveFailed": "ファイルの保存に失敗しました（Shift_JISのファイルは、絵文字などShift_JISにない文字があると保存できません）",

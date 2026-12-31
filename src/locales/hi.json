@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "फ़ाइल सफलतापूर्वक लोड की गई",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "फ़ाइल लोड करने में विफल",
     "fileSaved": "फ़ाइल सफलतापूर्वक सहेजी गई",
     "fileSaveFailed": "फ़ाइल सहेजने में विफल",

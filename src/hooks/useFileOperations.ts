@@ -1,4 +1,4 @@
-import { getFileKind } from '../utils/fileTypes';
+import { getFileKind, loadFailedKey } from '../utils/fileTypes';
 import { useState, useCallback } from 'react';
 import { Tab } from '../types/tab';
 import { desktopApi } from '../api/desktopApi';
@@ -53,8 +53,8 @@ export const useFileOperations = ({
       if (opened === null) return; // キャンセル
       setSnackbar({ open: true, message: t('fileOperations.fileLoaded'), severity: 'success' });
       requestEditorFocus();
-    } catch {
-      setSnackbar({ open: true, message: t('fileOperations.fileLoadFailed'), severity: 'error' });
+    } catch (error) {
+      setSnackbar({ open: true, message: t(loadFailedKey(error)), severity: 'error' });
     }
   };
 

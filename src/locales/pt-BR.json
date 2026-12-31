@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "Arquivo carregado com sucesso",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "Falha ao carregar arquivo",
     "fileSaved": "Arquivo salvo com sucesso",
     "fileSaveFailed": "Falha ao salvar arquivo",

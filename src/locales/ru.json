@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "Файл успешно загружен",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "Не удалось загрузить файл",
     "fileSaved": "Файл успешно сохранен",
     "fileSaveFailed": "Не удалось сохранить файл",

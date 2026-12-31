@@ -29,6 +29,16 @@ describe('storeApi.saveState', () => {
     expect(mockStore.save).toHaveBeenCalled();
   });
 
+  it('does not keep the content of env files', async () => {
+    const tab = (filePath: string) => ({ id: filePath, title: filePath, filePath, content: 'KEY=secret', isModified: false, isNew: false });
+    await storeApi.saveState({ tabs: [tab('/a/.env'), tab('/a/server.env'), tab('/a/b.md')], activeTabId: null, lastOpenedAt: 0 });
+    const saved = mockStore.set.mock.calls.find(([key]: unknown[]) => key === 'appState')?.[1] as { tabs: { content: string }[] };
+    expect(saved.tabs.map(({ content }) => content)).toEqual(['', '', 'KEY=secret']);
+    mockStore.get.mockResolvedValueOnce([]).mockResolvedValueOnce(DEFAULT_APP_SETTINGS);
+    await storeApi.addRecentFile('/a/server.env', 'server.env', 'KEY=secret');
+    expect(mockStore.set).toHaveBeenCalledWith('recentFiles', [expect.objectContaining({ filePath: '/a/server.env', preview: '' })]);
+  });
+
   it('throws on store error', async () => {
     mockStore.set.mockRejectedValue(new Error('write fail'));
     await expect(storeApi.saveState({ tabs: [], activeTabId: null, lastOpenedAt: 0 }))

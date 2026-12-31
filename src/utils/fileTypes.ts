@@ -5,6 +5,7 @@
  *
  * Keep TEXT_EXTENSIONS in sync with `TEXT_EXTENSIONS` in
  * src-tauri/src/commands.rs, which enforces the same list on read and save.
+ * `env` has a check of its own there.
  */
 const LANGUAGES: Record<string, string> = {
   md: 'markdown', markdown: 'markdown',
@@ -20,6 +21,7 @@ const LANGUAGES: Record<string, string> = {
   csv: 'plaintext', tsv: 'plaintext', log: 'plaintext',
   py: 'python', rs: 'rust', go: 'go', java: 'java', kt: 'kotlin', swift: 'swift',
   c: 'cpp', h: 'cpp', cpp: 'cpp', hpp: 'cpp', cs: 'csharp',
+  env: 'ini',
   rb: 'ruby', php: 'php', sql: 'sql',
 };
 
@@ -32,9 +34,17 @@ export type FileKind = 'markdown' | 'html' | 'text' | 'image';
 
 const extensionOf = (path: string): string => {
   const name = path.split(/[\\/]/).pop() ?? '';
+  if (/^\.env(\.|$)/i.test(name)) return 'env';
   const dot = name.lastIndexOf('.');
   return dot > 0 ? name.slice(dot + 1).toLowerCase() : '';
 };
+
+/** What to tell when a file could not be opened. */
+export const loadFailedKey = (error: unknown) =>
+  String(error).includes('Unsupported file type') ? 'fileOperations.unsupportedType' : 'fileOperations.fileLoadFailed';
+
+/** Its content must not be kept anywhere else. See `is_env_file` in commands.rs. */
+export const holdsSecrets = (path: string | undefined) => path !== undefined && extensionOf(path) === 'env';
 
 /** Untitled and extension-less documents are treated as Markdown, as before. */
 export const getEditorLanguage = (path: string | undefined): string => {

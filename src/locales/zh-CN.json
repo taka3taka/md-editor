@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "文件加载成功",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "文件加载失败",
     "fileSaved": "文件保存成功",
     "fileSaveFailed": "文件保存失败",

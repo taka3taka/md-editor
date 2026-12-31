@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { loadFailedKey } from '../utils/fileTypes';
 import { isImageFilePath } from '../utils/imageInsertion';
 import { isSupportedDocumentFile } from '../utils/fileDropFilters';
 
@@ -138,10 +139,10 @@ export function useDesktopEventListeners(handlers: DesktopEventHandlers): boolea
         try {
           await handlersRef.current.openFile(currentFilePath);
           handlersRef.current.requestEditorFocus();
-        } catch {
+        } catch (error) {
           handlersRef.current.setSnackbar({
             open: true,
-            message: handlersRef.current.t('fileOperations.fileLoadFailed'),
+            message: handlersRef.current.t(loadFailedKey(error)),
             severity: 'error',
           });
         }
@@ -184,10 +185,10 @@ export function useDesktopEventListeners(handlers: DesktopEventHandlers): boolea
           try {
             await handlersRef.current.openFile(supportedPaths[0]);
             handlersRef.current.requestEditorFocus();
-          } catch {
+          } catch (error) {
             handlersRef.current.setSnackbar({
               open: true,
-              message: handlersRef.current.t('fileOperations.fileLoadFailed'),
+              message: handlersRef.current.t(loadFailedKey(error)),
               severity: 'error',
             });
           }

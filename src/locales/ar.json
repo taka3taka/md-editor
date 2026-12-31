@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "تم تحميل الملف بنجاح",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "فشل في تحميل الملف",
     "fileSaved": "تم حفظ الملف بنجاح",
     "fileSaveFailed": "فشل في حفظ الملف",

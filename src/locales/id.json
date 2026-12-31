@@ -515,6 +515,7 @@
   },
   "fileOperations": {
     "fileLoaded": "File berhasil dimuat",
+    "unsupportedType": "This type of file cannot be opened",
     "fileLoadFailed": "Gagal memuat file",
     "fileSaved": "File berhasil disimpan",
     "fileSaveFailed": "Gagal menyimpan file",

@@ -1,4 +1,5 @@
 import { desktopApi } from '../api/desktopApi';
+import { loadFailedKey } from '../utils/fileTypes';
 import { baseName, isSameOrInside, joinPath, movablePaths } from '../utils/folderTreeUtils';
 import { storeApi } from '../api/storeApi';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -306,7 +307,7 @@ export const useAppState = () => {
       requestEditorFocus();
     } catch (error) {
       console.error('Failed to open recent file:', error);
-      setSnackbar({ open: true, message: t('fileOperations.fileLoadFailed'), severity: 'error' });
+      setSnackbar({ open: true, message: t(loadFailedKey(error)), severity: 'error' });
     }
   };
 
@@ -500,7 +501,7 @@ export const useAppState = () => {
       requestEditorFocus();
     } catch (error) {
       console.error('Failed to open file from folder tree:', error);
-      setSnackbar({ open: true, message: t('fileOperations.fileLoadFailed'), severity: 'error' });
+      setSnackbar({ open: true, message: t(loadFailedKey(error)), severity: 'error' });
     }
   }, [openFile, requestEditorFocus, t]);
 
@@ -578,7 +579,7 @@ export const useAppState = () => {
       await folderTreeReveal(filePath);
     } catch (error) {
       console.error('Failed to show file:', error);
-      setSnackbar({ open: true, message: t('fileOperations.fileLoadFailed'), severity: 'error' });
+      setSnackbar({ open: true, message: t(loadFailedKey(error)), severity: 'error' });
     }
   }, [tabs, openFile, reloadTabContent, updateTabFileHash, rinActive, folderTreeReveal, t]);
 

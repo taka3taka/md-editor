@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getEditorLanguage, getFileKind } from '../fileTypes';
+import { getEditorLanguage, getFileKind, holdsSecrets, loadFailedKey } from '../fileTypes';
 import { isSupportedDocumentFile } from '../fileDropFilters';
 
 describe('fileTypes', () => {
@@ -16,6 +16,19 @@ describe('fileTypes', () => {
     expect(getEditorLanguage('a.txt')).toBe('plaintext');
     expect(getEditorLanguage('data.json')).toBe('json');
     expect(getEditorLanguage('app.tsx')).toBe('typescript');
+  });
+
+  it('knows env files in all their names', () => {
+    for (const path of ['/a/.env', '/a/.env.local', 'server.env', 'C:\\a\\SERVER.ENV']) {
+      expect(holdsSecrets(path)).toBe(true);
+      expect(getFileKind(path)).toBe('text');
+    }
+    for (const path of [undefined, '/a.env/b.md', 'environment', '.environment']) expect(holdsSecrets(path)).toBe(false);
+  });
+
+  it('tells a type it does not open from a file it cannot read', () => {
+    expect(loadFailedKey(new Error('Unsupported file type'))).toBe('fileOperations.unsupportedType');
+    expect(loadFailedKey(new Error('File not found'))).toBe('fileOperations.fileLoadFailed');
   });
 
   it('accepts text documents on drop but leaves images to the editor', () => {
