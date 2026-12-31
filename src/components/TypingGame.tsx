@@ -24,7 +24,7 @@ interface FallingWord {
 
 const WORDS: Array<readonly [string, WordClass]> = [
   // brand
-  ['bokuchi', 'brand'], ['markdown', 'brand'],
+  ['editor', 'brand'], ['markdown', 'brand'],
   // syntax
   ['heading', 'syntax'], ['bold', 'syntax'], ['italic', 'syntax'],
   ['list', 'syntax'], ['table', 'syntax'], ['link', 'syntax'],
@@ -460,7 +460,7 @@ const TypingGame: React.FC<Props> = ({ mode }) => {
       {phase === 'title' && (
         <div className="tg-overlay">
           <div className="tg-title-screen">
-            <h1>BOKUCHI TYPING</h1>
+            <h1>MD-E TYPING</h1>
             <div className="tg-sub">{t('game.tagline')}</div>
             <div className="tg-start">PRESS ANY KEY TO START</div>
           </div>

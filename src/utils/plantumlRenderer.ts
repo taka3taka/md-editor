@@ -81,7 +81,7 @@ type PlantUmlEngine = typeof import('@plantuml/core');
  * `<script>` tag to <head> on every render and wait for its `onerror`.
  */
 const stdlibLoader: NonNullable<typeof globalThis.PLANTUML_STDLIB_LOADER> = (name, _onLoad, onError) => {
-  onError(`${name} is not bundled with Bokuchi`);
+  onError(`${name} is not bundled with MD-E`);
 };
 
 // Lazy-loaded engine (≈4 MB of JS); only documents that use PlantUML pay for it.

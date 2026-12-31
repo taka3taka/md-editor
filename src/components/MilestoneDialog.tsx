@@ -45,7 +45,7 @@ const MilestoneDialog: React.FC<MilestoneDialogProps> = ({ open, onClose }) => {
 
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
           <Chip
-            label={`Bokuchi ${milestoneContent.versionLabel}`}
+            label={`MD-E ${milestoneContent.versionLabel}`}
             color="primary"
             variant="outlined"
           />

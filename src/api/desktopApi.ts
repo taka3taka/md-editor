@@ -374,7 +374,7 @@ export const desktopApi = {
   },
 
   // Export settings file
-  async exportSettingsFile(settingsJson: string, fileName = 'bokuchi-settings.json'): Promise<SaveResponse> {
+  async exportSettingsFile(settingsJson: string, fileName = 'md-e-settings.json'): Promise<SaveResponse> {
     try {
 
       const selected = await save({
