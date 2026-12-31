@@ -17,7 +17,7 @@ use super::folder::Folder;
 use super::guard::{self, Decision, Use};
 use super::memory::{self, Cause};
 use super::runs::working_bots;
-use super::{BOTS, Bot, Bots, Phase, changed, chats, context, lock, orders};
+use super::{BOTS, Bot, Bots, Phase, background, changed, chats, context, lock, orders};
 use crate::agent::is_uuid;
 
 pub const FLAG: &str = "--mde-bot";
@@ -140,6 +140,10 @@ pub fn run_command() -> bool {
         return false;
     }
     let args: Vec<String> = args.collect();
+    if let [word, data] = args.as_slice() && word == background::WORD {
+        background::run(Path::new(data));
+        return true;
+    }
     let home = std::env::var_os(HOME).unwrap_or_default();
     let home = Path::new(&home);
     let run = std::env::var(super::runs::RUN).ok();
@@ -267,11 +271,16 @@ fn serve(bots: &Bots, id: &str) -> bool {
     for name in names.into_iter().take(MAX_AT_ONCE) {
         let fresh = age(&inbox, &name).is_some_and(|age| age < TOO_OLD);
         let json = if fresh { inbox.read(&name, MAX_BYTES).ok() } else { None };
+        let question = json.and_then(|json| serde_json::from_slice::<Question>(&json).ok());
+        // Conversations are open in the app, which has to know what they do
+        if background::is_here() && matches!(question, Some(Question::Hook { .. })) {
+            continue;
+        }
         // What cannot be removed would be answered again and again
         if inbox.remove(&name).is_err() {
             continue;
         }
-        let Some(question) = json.and_then(|json| serde_json::from_slice::<Question>(&json).ok()).filter(|question| !matches!(question, Question::Hook { session, .. } if !is_uuid(session))) else { continue };
+        let Some(question) = question.filter(|question| !matches!(question, Question::Hook { session, .. } if !is_uuid(session))) else { continue };
         any = true;
         // An order before this one may have changed the bot
         let Ok(Some(bot)) = bots.store.bot(id) else { return any };

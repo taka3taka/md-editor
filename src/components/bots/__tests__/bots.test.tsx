@@ -18,7 +18,7 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 const mina: Bot = {
   id: 'mina', name: 'ミナ', agent: 'claude', model: '', effort: '', permission: 'ask', workDirs: '', dir: '/home/bots/mina', memoryLines: 2, chatSessionId: 'session', chat: 'closed', attention: 0, running: false,
 };
-const nothing: BotPage = { items: [], schedules: [], runs: [], history: [], allowed: [] };
+const nothing: BotPage = { items: [], schedules: [], runs: [], history: [], allowed: [], commands: [] };
 let page: BotPage;
 let bots: Bot[];
 let refuse: string | undefined;
@@ -242,5 +242,17 @@ describe('bots', () => {
   it('leaves bots out of a file for another computer', () => {
     terminalStore.openBot(mina);
     expect(JSON.parse(exportTerminals(terminalStore.get().tabs)).terminals).toEqual([]);
+  });
+
+  it('registers commands for the runs, and allows a changed one again', async () => {
+    page = { ...nothing, commands: [{ id: 1, command: '/bin/a', changed: false }, { id: 2, command: '/bin/b', changed: true }] };
+    await open();
+    await choose();
+    await userEvent.click(await screen.findByText('bots.commandAgain'));
+    await userEvent.type(screen.getByLabelText(/^bots\.command/, { selector: 'input' }), '/bin/c x');
+    await userEvent.click(screen.getByText('bots.commandAdd'));
+    expect(calls('bot_add_command')).toEqual([{ id: 'mina', command: '/bin/b' }, { id: 'mina', command: '/bin/c x' }]);
+    await userEvent.click(screen.getAllByText('bots.disallow')[0]);
+    expect(calls('bot_remove_command')).toEqual([{ id: 'mina', command: 1 }]);
   });
 });

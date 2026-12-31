@@ -5,6 +5,8 @@
 //! Hooks of the agent ask this app what to add to the conversation; `mailbox`
 //! carries the questions and answers.
 
+mod background;
+mod commands;
 mod context;
 mod cron;
 mod folder;
@@ -201,6 +203,9 @@ fn nudge(bot: &str) {
 
 /// Told by the system, unless the user looks at the app anyway.
 fn notify(title: &str, body: &str) {
+    if background::is_here() {
+        return background::notify(title, body);
+    }
     use tauri_plugin_notification::NotificationExt;
     let Some(app) = APP.get() else { return };
     let (app, title, body) = (app.clone(), title.to_string(), body.to_string());
@@ -225,18 +230,22 @@ fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|poisoned| poisoned.into_inner())
 }
 
+fn open(data: &Path) -> Result<Bots, String> {
+    let root = agent::home_dir().ok_or("No home folder")?.join(".md-e").join("bots");
+    let store = Store::open(&data.join("bots.sqlite")).map_err(|e| e.to_string())?;
+    Ok(Bots { root, store })
+}
+
 /// Opened when it is first needed, so that nothing is made for those who have no bots.
 fn bots(app: &AppHandle) -> Result<MutexGuard<'static, Bots>, String> {
     static OPENING: Mutex<()> = Mutex::new(());
     let opening = lock(&OPENING);
     if BOTS.get().is_none() {
-        let root = agent::home_dir().ok_or("No home folder")?.join(".md-e").join("bots");
         let data = app.path().app_data_dir().map_err(|e| e.to_string())?;
         std::fs::create_dir_all(&data).map_err(|e| e.to_string())?;
-        let store = Store::open(&data.join("bots.sqlite")).map_err(|e| e.to_string())?;
-        let _ = BOTS.set(Mutex::new(Bots { root, store }));
+        let _ = BOTS.set(Mutex::new(open(&data)?));
         let _ = APP.set(app.clone());
-        runs::watch();
+        runs::watch(data);
     }
     drop(opening);
     Ok(lock(BOTS.get().ok_or("No bots")?))
@@ -589,6 +598,7 @@ pub async fn bot_delete(app: AppHandle, id: String) -> Result<(), String> {
     bots.store.delete(&id).map_err(|e| e.to_string())?;
     drop(bots);
     changed();
+    runs::look();
     Ok(())
 }
 
@@ -616,6 +626,7 @@ pub struct BotPage {
     runs: Vec<runs::Run>,
     history: Vec<memory::Change>,
     allowed: Vec<String>,
+    commands: Vec<commands::Registered>,
 }
 
 #[tauri::command]
@@ -629,6 +640,7 @@ pub async fn bot_page(app: AppHandle, id: String) -> Result<BotPage, String> {
             runs: runs::runs(store, &id, 50)?,
             history: memory::history(store, &id, 100)?,
             allowed: guard::all_allowed(store, &id)?,
+            commands: commands::all(store, &id)?,
         })
     };
     page().map_err(|e| e.to_string())
@@ -664,17 +676,23 @@ pub async fn bot_undo_memory(app: AppHandle, id: String, change: i64) -> Result<
 
 #[tauri::command]
 pub async fn bot_save_schedule(app: AppHandle, id: String, schedule: Option<i64>, title: String, prompt: String, cron: String, enabled: bool) -> Result<(), String> {
-    with_bot(&app, &id, |bots, bot| runs::save(&bots.store, bot, schedule, &title, &prompt, &cron, enabled, false).map(|_| ()))
+    with_bot(&app, &id, |bots, bot| runs::save(&bots.store, bot, schedule, &title, &prompt, &cron, enabled, false).map(|_| ()))?;
+    runs::look();
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn bot_enable_schedule(app: AppHandle, id: String, schedule: i64, enabled: bool) -> Result<(), String> {
-    with_bot(&app, &id, |bots, bot| runs::enable(&bots.store, bot, schedule, enabled))
+    with_bot(&app, &id, |bots, bot| runs::enable(&bots.store, bot, schedule, enabled))?;
+    runs::look();
+    Ok(())
 }
 
 #[tauri::command]
 pub async fn bot_remove_schedule(app: AppHandle, id: String, schedule: i64) -> Result<(), String> {
-    with_bot(&app, &id, |bots, bot| runs::remove(&bots.store, &bot.id, schedule))
+    with_bot(&app, &id, |bots, bot| runs::remove(&bots.store, &bot.id, schedule))?;
+    runs::look();
+    Ok(())
 }
 
 #[tauri::command]
@@ -692,6 +710,16 @@ pub async fn bot_stop_run(app: AppHandle, id: String, run: i64) -> Result<(), St
 #[tauri::command]
 pub async fn bot_allow_tool(app: AppHandle, id: String, tool: String, allow: bool) -> Result<(), String> {
     with_bot(&app, &id, |bots, bot| guard::allow(&bots.store, &bot.id, &tool, allow))
+}
+
+#[tauri::command]
+pub async fn bot_add_command(app: AppHandle, id: String, command: String) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| commands::add(&bots.store, bot, &command))
+}
+
+#[tauri::command]
+pub async fn bot_remove_command(app: AppHandle, id: String, command: i64) -> Result<(), String> {
+    with_bot(&app, &id, |bots, bot| commands::remove(&bots.store, &bot.id, command))
 }
 
 #[cfg(all(test, unix))]

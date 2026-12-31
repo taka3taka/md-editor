@@ -163,6 +163,8 @@ pub fn run() {
             bot::bot_run_now,
             bot::bot_stop_run,
             bot::bot_allow_tool,
+            bot::bot_add_command,
+            bot::bot_remove_command,
             terminal::terminal_open,
             terminal::terminal_shell_name,
             terminal::agent_sessions,

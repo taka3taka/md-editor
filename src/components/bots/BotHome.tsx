@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import type { Bot } from '../../api/botApi';
 import { AGENTS } from '../../utils/agents';
 import { botStore, useBotState } from '../../utils/botStore';
+import BotCommands from './BotCommands';
 import BotItems from './BotItems';
 import BotMemory from './BotMemory';
 import BotSchedules from './BotSchedules';
@@ -34,6 +35,7 @@ const Page: React.FC<{ bot: Bot; onOpenFile: OpenFile }> = ({ bot, onOpenFile })
       {bot.chat === 'silent' && <Alert severity="warning" sx={{ mb: 2, fontSize: '0.8125rem' }}>{t(`bots.silent_${bot.agent}`)}</Alert>}
       {page && <BotItems bot={bot} items={page.items} />}
       {page && <BotSchedules bot={bot} schedules={page.schedules} runs={page.runs} allowed={page.allowed} />}
+      {page && bot.agent === 'claude' && <BotCommands bot={bot} commands={page.commands} />}
       <BotMemory bot={bot} history={page?.history ?? []} onOpenFile={onOpenFile} />
     </Box>
   );

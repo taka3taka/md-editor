@@ -85,6 +85,12 @@ export interface MemoryChange {
   at: number;
 }
 
+export interface BotCommand {
+  id: number;
+  command: string;
+  changed: boolean;
+}
+
 export interface BotPage {
   items: BotItem[];
   schedules: BotSchedule[];
@@ -92,6 +98,8 @@ export interface BotPage {
   history: MemoryChange[];
   /** Tools the user allowed for runs. */
   allowed: string[];
+  /** Commands that runs may start, word for word. `changed` when their scripts are not the same any more. */
+  commands: BotCommand[];
 }
 
 export const listBots = () => invoke<Bot[]>('bots_list');
@@ -110,4 +118,6 @@ export const removeSchedule = (id: string, schedule: number) => invoke<void>('bo
 export const runNow = (id: string, schedule: number) => invoke<void>('bot_run_now', { id, schedule });
 export const stopRun = (id: string, run: number) => invoke<void>('bot_stop_run', { id, run });
 export const allowTool = (id: string, tool: string, allow: boolean) => invoke<void>('bot_allow_tool', { id, tool, allow });
+export const addCommand = (id: string, command: string) => invoke<void>('bot_add_command', { id, command });
+export const removeCommand = (id: string, command: number) => invoke<void>('bot_remove_command', { id, command });
 export const onBotsChanged = (handler: () => void) => listen('bots-changed', handler);

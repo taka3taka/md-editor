@@ -1,5 +1,6 @@
-//! What a run may use. Nobody is there to ask, so it only reads. The agent asks
-//! before each tool, and what is not known to read is refused.
+//! What a run may use. Nobody is there to ask, so it only reads, and starts the
+//! commands that the user registered. The agent asks before each tool, and what
+//! is not known to read is refused.
 
 use std::path::{Component, Path, PathBuf};
 
@@ -7,7 +8,7 @@ use rusqlite::{Result, params};
 use serde::{Deserialize, Serialize};
 
 use super::store::Store;
-use super::{Bot, check_saved_in};
+use super::{commands, Bot, check_saved_in};
 use crate::agent::{self, AgentKind};
 
 /// What an agent wants to use, as its hook tells.
@@ -88,7 +89,7 @@ fn mcp_reads(tool: &str) -> bool {
 }
 
 /// The words of a command, or none when a shell would do more than run one program.
-fn split(command: &str) -> Option<Vec<String>> {
+pub fn split(command: &str) -> Option<Vec<String>> {
     let mut words = Vec::new();
     let mut word: Option<String> = None;
     let mut quote = None;
@@ -274,6 +275,12 @@ pub fn decide(store: &Store, root: &Path, bot: &Bot, own: &Path, wanted: &Use) -
     let cwd = home.join(&wanted.cwd);
     let places = readable(bot, &home);
     let allowed = || allowed(store, &bot.id, tool).unwrap_or_default();
+    let registered = if tool == "Bash" && bot.agent == AgentKind::Claude { commands::unchanged(store, &bot.id, &wanted.command) } else { None };
+    match registered {
+        Some(true) => return Decision::Allow,
+        Some(false) => return Decision::Refuse("このコマンドは、持ち主が登録したあとに中身が変わったため、使えません。やり直さず、持ち主の確認が要ることを結果に書いてください。".into()),
+        None => {}
+    }
     let fine = match tool {
         // A skill can bring commands and hooks of its own, which only the agent can judge
         "Skill" => return Decision::Leave,
@@ -293,7 +300,7 @@ pub fn decide(store: &Store, root: &Path, bot: &Bot, own: &Path, wanted: &Use) -
         return Decision::Allow;
     }
     Decision::Refuse(
-        "予定の実行では、読む操作だけができます。読めるのは、自分のフォルダと作業フォルダの中です。やり直さず、必要なら結果に「何をしたかったか」を書いてください。".into(),
+        "予定の実行では、読む操作と、持ち主が登録したコマンドだけができます。読めるのは、自分のフォルダと作業フォルダの中です。やり直さず、必要なら結果に「何をしたかったか」を書いてください。".into(),
     )
 }
 

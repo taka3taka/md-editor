@@ -19,7 +19,7 @@ pub const HELP: &str = "使い方:
   mde-bot schedule list
   mde-bot schedule remove <番号>
   mde-bot run show <番号>
-予定は止まった状態で入り、持ち主が有効にすると動きます。予定の実行でできるのは、読むことだけです。";
+予定は止まった状態で入り、持ち主が有効にすると動きます。予定の実行でできるのは、読むことと、持ち主が画面で登録したコマンドを動かすことだけです。";
 
 struct Order<'a> {
     words: Vec<&'a str>,

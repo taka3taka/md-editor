@@ -9,7 +9,7 @@ use super::Bot;
 pub struct Store(Connection);
 
 /// Each entry brings the database from its number to the next.
-const STEPS: [&str; 1] = ["
+const STEPS: [&str; 2] = ["
     CREATE TABLE bots (
         id TEXT PRIMARY KEY,
         record TEXT NOT NULL,
@@ -124,6 +124,18 @@ const STEPS: [&str; 1] = ["
         tool TEXT NOT NULL,
         PRIMARY KEY (bot_id, tool)
     );
+", "
+    -- What the user lets the runs of a bot start, word for word
+    CREATE TABLE commands (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        bot_id TEXT NOT NULL REFERENCES bots (id) ON DELETE CASCADE,
+        command TEXT NOT NULL,
+        -- Of its scripts as they were then
+        seal TEXT NOT NULL,
+        UNIQUE (bot_id, command)
+    );
+    -- The user wants it to stop, whichever process runs it
+    ALTER TABLE runs ADD COLUMN stop INTEGER NOT NULL DEFAULT 0;
 "];
 
 impl Store {
