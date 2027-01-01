@@ -205,6 +205,18 @@ export function buildPreviewStyles(
               tableHeader,
             )}
 
+            /* A table wider than the pane scrolls inside its own box
+               (usePreviewTableScroll). The box carries the margin so it still
+               collapses with the paragraphs around it. */
+            .markdown-preview .table-scroll {
+              overflow-x: auto;
+              margin: 1em 0;
+            }
+
+            .markdown-preview .table-scroll > table {
+              margin: 0;
+            }
+
             .markdown-preview a {
               color: ${palette.primary.main};
               text-decoration: none;

@@ -86,6 +86,8 @@ export function useTablePreviewEditing({
     const col = Number(cellEl.getAttribute('data-bk-col'));
     if (Number.isNaN(ti) || Number.isNaN(row) || Number.isNaN(col)) return;
     const value = getCellText(contentRef.current, ti, row, col) ?? '';
+    // The table may be scrolled sideways in its own box: bring the cell into sight first.
+    cellEl.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
     const cRect = container.getBoundingClientRect();
     const r = cellEl.getBoundingClientRect();
     setEditing({
@@ -208,7 +210,10 @@ export function useTablePreviewEditing({
         const cRect = scroller.getBoundingClientRect();
         const tRect = tableEl.getBoundingClientRect();
         const top = tRect.top - cRect.top + scroller.scrollTop + 2;
-        const left = tRect.right - cRect.left + scroller.scrollLeft - 34;
+        // A table wider than the pane is cut at its box; keep the button inside that.
+        const box = tableEl.closest('.table-scroll')?.getBoundingClientRect();
+        const right = box ? Math.min(tRect.right, box.right) : tRect.right;
+        const left = right - cRect.left + scroller.scrollLeft - 34;
         cancelHoverHide();
         // Bail out of a re-render while hovering within the same table.
         setTableHover((prev) =>
