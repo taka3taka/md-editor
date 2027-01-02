@@ -34,6 +34,7 @@ mod file_operations;
 mod file_association;
 mod commands;
 mod create;
+mod project_notes;
 mod file_search;
 pub mod pdf_compress;
 mod pdf_export;
@@ -183,6 +184,9 @@ pub fn run() {
             bot::made_open,
             create::create_settings,
             create::create_folder,
+            project_notes::project_notes,
+            project_notes::notes_folder,
+            project_notes::set_notes_folder,
             tray::tray_tell,
             tray::tray_leave,
             terminal::terminal_open,

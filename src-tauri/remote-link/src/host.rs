@@ -16,7 +16,7 @@ use crate::code::{Code, Secret};
 use crate::input::{Input, Outcome, Typist};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
-use crate::proto::{Answer, Ask, FromMac, FromPhone, Kind, MAX_PICTURE, MAX_SAVED, MAX_WISH, MacMessage, Shown, Terminal, Why, pack_answer, read_picture_part, read_text_part};
+use crate::proto::{Answer, Ask, FromMac, FromPhone, Kind, MAX_PICTURE, MAX_SAVED, MAX_WISH, MacMessage, Place, Shown, Terminal, Why, pack_answer, read_picture_part, read_text_part};
 use crate::relay::{self, Alert, FromRelay, ID_BYTES, Refusal, ToRelay};
 use crate::tap::{Next, Terminals, Watch};
 
@@ -147,6 +147,11 @@ pub trait Editor: Send + Sync {
     /// be saved. Returns the content of the file as well. May take a while, and is to stop
     /// as soon as `go_on` says no: the phone has moved on, or may not save any more.
     fn file(&self, root: Option<&str>, ask: &Ask, text: &[u8], go_on: &dyn Fn() -> bool) -> (Answer, Vec<u8>);
+    /// Whether there is a note about what is worked on there. Asked for again and again, so it
+    /// must not wait for the disk.
+    fn has_note(&self, place: &Place) -> bool;
+    /// That note, and nothing else. May take a while.
+    fn note(&self, place: &Place) -> (Answer, Vec<u8>);
     /// What was shown lately of the folder that is open, the latest first. Asked for again and
     /// again, so it must not wait for the disk.
     fn shown(&self) -> Vec<Shown>;
@@ -890,6 +895,11 @@ impl Session<'_> {
             return Ok(answer);
         };
         let editor = self.host.editor.clone();
+        // The numbers of an editor that was started again mean other terminals
+        let place = match &ask {
+            Ask::Note { run, id } if *run == self.host.run => self.host.terminals.list().into_iter().find(|terminal| terminal.id == *id).and_then(|terminal| terminal.place),
+            _ => None,
+        };
         tokio::task::spawn_blocking(move || {
             let _permit = permit;
             let is_save = matches!(ask, Ask::Save { .. });
@@ -899,6 +909,7 @@ impl Session<'_> {
                 // Whoever may not type into a terminal cannot change files there either
                 Ask::Save { .. } if !go_on() => (Answer::Failed { why: Why::Refused }, Vec::new()),
                 Ask::Save { size, .. } if size != text.len() => (Answer::Failed { why: Why::Failed }, Vec::new()),
+                Ask::Note { .. } => place.map_or((Answer::Failed { why: Why::Missing }, Vec::new()), |place| editor.note(&place)),
                 _ => editor.file(root.as_deref(), &ask, &text, &go_on),
             };
             *lock(&ready) = Some(pack_answer(&answer, &content));
@@ -967,7 +978,10 @@ impl Session<'_> {
     fn send_list(&mut self, id: u32) -> Result<(), Error> {
         let mut terminals = self.host.terminals.list();
         // The list is sent again whenever it changes, so not by the second
-        terminals.iter_mut().for_each(|terminal| terminal.updated = self.host.editor.updated(terminal.id) / 60_000 * 60_000);
+        for terminal in &mut terminals {
+            terminal.updated = self.host.editor.updated(terminal.id) / 60_000 * 60_000;
+            terminal.note = terminal.place.as_ref().is_some_and(|place| self.host.editor.has_note(place));
+        }
         let Some(mut peer) = self.peers.remove(&id) else { return Ok(()) };
         let may_type = self.host.may_type(peer.relay.as_ref());
         let list = Some((terminals, may_type, self.host.editor.shown(), self.host.editor.restarts()));

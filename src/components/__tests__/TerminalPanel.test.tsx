@@ -9,6 +9,8 @@ import { agentOptionsOf, initialState, terminalStore, type TerminalTab } from '.
 
 vi.mock('@tauri-apps/api/core', () => ({ invoke: vi.fn(() => Promise.resolve('bash')) }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'ja' } }) }));
+const { emit } = vi.hoisted(() => ({ emit: vi.fn(() => Promise.resolve()) }));
+vi.mock('@tauri-apps/api/event', () => ({ emit, listen: vi.fn(() => Promise.resolve(() => {})) }));
 vi.mock('../TerminalView', () => ({ default: () => null }));
 vi.mock('../AgentLaunchDialog', () => ({ default: () => null }));
 
@@ -228,4 +230,24 @@ it('asks before it ends a terminal', async () => {
   fireEvent.click(screen.getByLabelText('terminal.close'));
   fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'terminal.close' }));
   expect(terminalStore.get().tabs).toHaveLength(0);
+});
+
+it('opens the note of the project of a terminal', async () => {
+  const mock = vi.mocked(invoke);
+  mock.mockImplementation(async (command, args) => (command === 'project_notes'
+    ? (args as { terminals: string[][] }).terminals.map((dirs) => (dirs.includes('/dev/a') ? '/notes/a.md' : null)) : 'bash'));
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  terminalStore.open('/dev/b');
+  await act(async () => { render(<TerminalPanel />); });
+  // The terminal in front has none, so the button is only in the row of the other
+  const buttons = () => screen.getAllByRole('button', { name: 'terminal.note' });
+  expect(buttons()).toHaveLength(1);
+  fireEvent.click(buttons()[0]);
+  expect(emit).toHaveBeenCalledWith('open-file', { file_path: '/notes/a.md', show: true });
+  expect(terminalStore.get().activeKey).toBe(terminalStore.get().tabs[1].key);
+  act(() => terminalStore.select(terminalStore.get().tabs[0].key));
+  expect(buttons()).toHaveLength(2);
+  act(() => terminalStore.reset());
+  mock.mockImplementation(() => Promise.resolve('bash'));
 });

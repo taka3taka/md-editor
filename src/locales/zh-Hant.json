@@ -525,6 +525,11 @@
       "mayType": "Allow typing",
       "mayTypeTitle": "Let “{{name}}” type?",
       "mayTypeDescription": "This phone will be able to type into every terminal and save files in the open folder. Whoever can type can read and change the files of this computer, with commands or by telling an AI to. Only allow this for your own phone. Turning the switch off takes it back at once."
+    },
+    "notes": {
+      "title": "專案筆記",
+      "description": "選擇存放筆記的資料夾。在筆記開頭寫明儲存庫名稱（如 “repos: [my-app]”），即可從該儲存庫的終端機開啟。",
+      "empty": "沒有寫明儲存庫名稱的筆記。"
     }
   },
   "fileOperations": {
@@ -902,7 +907,8 @@
     "hideViewer": "Hide File View",
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
-    "phoneSize": "In the size of a phone. Press a key to go back."
+    "phoneSize": "In the size of a phone. Press a key to go back.",
+    "note": "開啟專案筆記"
   },
   "claude": {
     "choose": "開啟 AI 終端機",

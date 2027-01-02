@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
+import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, StickyNote2Outlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -13,6 +13,7 @@ import CreateButton from './CreateButton';
 import Spinner from './Spinner';
 import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
+import { openProjectNote, useProjectNotes } from '../api/projectNotesApi';
 import { AGENTS } from '../utils/agents';
 import { botStore, useBotState } from '../utils/botStore';
 import { SPLITS, isOnLeft, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
@@ -226,6 +227,7 @@ const TerminalPanel: React.FC<{
   const groups = groupBy === 'none' ? [] : groupTabs(tabs, groupBy).filter((group) => !group.bots);
   const { bots = [] } = useBotState();
   const botTabs = latestFirst(tabs).filter(({ tab }) => tab.agent?.bot);
+  const notes = useProjectNotes(tabs);
   const closedBots = bots.filter(({ id }) => !botTabs.some(({ tab }) => tab.agent?.bot === id));
   const [sizes, setSizes] = useState(() => ({ bottom: storedSize('bottom'), right: storedSize('right') }));
   const size = sizes[position];
@@ -327,6 +329,20 @@ const TerminalPanel: React.FC<{
         )}
       </Box>
       {phone && <PhoneIphone titleAccess={t('terminal.phone')} sx={{ fontSize: 14, color: 'primary.main' }} />}
+      {notes[tab.key] && (
+        <IconButton
+          className="terminal-action"
+          size="small"
+          color="inherit"
+          aria-label={t('terminal.note')}
+          title={t('terminal.note')}
+          onClick={(e) => { e.stopPropagation(); void openProjectNote(notes[tab.key]); }}
+          onKeyDown={(e) => e.stopPropagation()}
+          sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
+        >
+          <StickyNote2Outlined sx={{ fontSize: 14 }} />
+        </IconButton>
+      )}
       {tab.agent && (
         <IconButton
           className="terminal-action"
@@ -379,6 +395,13 @@ const TerminalPanel: React.FC<{
         {active?.cwd ? <HeadingDir label={t('terminal.startDir')} icon={FolderOutlined} dir={active.cwd} /> : t('terminal.title')}
         {addedDir && <HeadingDir label={t('terminal.addedDir')} icon={CreateNewFolderOutlined} dir={addedDir} />}
       </Box>
+      {active && notes[active.key] && (
+        <Tooltip title={t('terminal.note')}>
+          <IconButton size="small" color="inherit" aria-label={t('terminal.note')} onClick={() => void openProjectNote(notes[active.key])}>
+            <StickyNote2Outlined fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      )}
       <CreateButton size="small" />
       <BotMenuButton size="small" />
       <AgentMenuButton size="small" />

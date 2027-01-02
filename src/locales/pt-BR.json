@@ -525,6 +525,11 @@
       "mayType": "Allow typing",
       "mayTypeTitle": "Let “{{name}}” type?",
       "mayTypeDescription": "This phone will be able to type into every terminal and save files in the open folder. Whoever can type can read and change the files of this computer, with commands or by telling an AI to. Only allow this for your own phone. Turning the switch off takes it back at once."
+    },
+    "notes": {
+      "title": "Notas de projeto",
+      "description": "Escolha uma pasta com notas. Um terminal mostra a nota que cita seu repositório no início, por exemplo “repos: [my-app]”.",
+      "empty": "Nenhuma nota cita um repositório."
     }
   },
   "fileOperations": {
@@ -902,7 +907,8 @@
     "hideViewer": "Hide File View",
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
-    "phoneSize": "In the size of a phone. Press a key to go back."
+    "phoneSize": "In the size of a phone. Press a key to go back.",
+    "note": "Abrir a nota do projeto"
   },
   "claude": {
     "choose": "Abrir um terminal de IA",

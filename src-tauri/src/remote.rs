@@ -14,7 +14,7 @@ use remote_link::accounts::{self, Kind as DeviceKind, Login, Me};
 use remote_link::host::{clean_name, Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 pub use remote_link::proto::Place;
-use remote_link::proto::{Answer, Ask, Kind, Shown};
+use remote_link::proto::{Answer, Ask, Kind, Shown, Why};
 use remote_link::tap::{Label, Terminals};
 use security_framework::passwords::{get_generic_password, set_generic_password};
 use serde::{Deserialize, Serialize};
@@ -23,7 +23,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_store::StoreExt;
 
 use crate::agent::{AgentKind, AgentLaunch};
-use crate::{remote_files, restart, terminal};
+use crate::{project_notes, remote_files, restart, terminal};
 
 const CHANGED: &str = "remote-changed";
 /// With the number of a terminal, and the size a phone gave it or nothing.
@@ -304,6 +304,11 @@ fn keep_picture(folder: &Path, picture: &[u8]) -> Result<String, remote_link::Er
     Ok(file.to_str().ok_or("The name is not text")?.into())
 }
 
+/// What an agent was given besides says more about the project than where it was started.
+fn note_folders(place: &Place) -> Vec<&str> {
+    place.add_dirs.iter().chain([&place.cwd]).map(String::as_str).collect()
+}
+
 struct ThisEditor(AppHandle);
 
 impl Editor for ThisEditor {
@@ -325,6 +330,14 @@ impl Editor for ThisEditor {
 
     fn file(&self, root: Option<&str>, ask: &Ask, text: &[u8], go_on: &dyn Fn() -> bool) -> (Answer, Vec<u8>) {
         remote_files::answer(open_folder(&self.0).as_deref().map(Path::new), root, ask, text, go_on)
+    }
+
+    fn has_note(&self, place: &Place) -> bool {
+        project_notes::has(&self.0, &note_folders(place))
+    }
+
+    fn note(&self, place: &Place) -> (Answer, Vec<u8>) {
+        project_notes::of(&self.0, &note_folders(place)).map_or((Answer::Failed { why: Why::Missing }, Vec::new()), |path| remote_files::note(&path))
     }
 
     fn shown(&self) -> Vec<Shown> {

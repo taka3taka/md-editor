@@ -119,6 +119,15 @@ fn read(path: &Path) -> Result<(Answer, Vec<u8>), Why> {
     Ok((Answer::Text { hash }, decode_text(bytes).map_err(|_| Why::Unsuitable)?.into_bytes()))
 }
 
+/// Chosen by this Mac and not by a phone, so it can be outside of the folder that is open.
+pub fn note(path: &Path) -> (Answer, Vec<u8>) {
+    match read(path) {
+        Ok((Answer::Text { .. }, text)) => (Answer::Note { name: path.file_name().unwrap_or_default().to_string_lossy().into_owned() }, text),
+        Ok(_) => (Answer::Failed { why: Why::Unsuitable }, Vec::new()),
+        Err(why) => (Answer::Failed { why }, Vec::new()),
+    }
+}
+
 fn save(path: &Path, seen: &str, text: &[u8], go_on: &dyn Fn() -> bool) -> Result<Answer, Why> {
     // Nothing of this app comes between looking and writing
     static SAVING: Mutex<()> = Mutex::new(());
@@ -152,6 +161,8 @@ pub fn answer(open: Option<&Path>, asked: Option<&str>, ask: &Ask, text: &[u8], 
             return Err(Why::OtherFolder);
         }
         Ok(match ask {
+            // Not about this folder
+            Ask::Note { .. } => return Err(Why::Unsuitable),
             Ask::Folder { path } => {
                 let listed = directory_entries(&inside(root, path)?, false, false).map_err(|_| Why::Missing)?;
                 (entries(root, shown, listed.into_iter().map(|entry| (entry.name, entry.is_directory)), false), Vec::new())

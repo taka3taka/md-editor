@@ -23,6 +23,9 @@ pub struct Terminal {
     /// What the list can be grouped by besides the project. Missing from an editor of before.
     #[serde(default)]
     pub place: Option<Place>,
+    /// Its project has a note, which `Ask::Note` brings.
+    #[serde(default)]
+    pub note: bool,
 }
 
 /// Where a terminal works, with whole paths: folders of the same name are not the same.
@@ -181,6 +184,9 @@ pub enum Ask {
     /// Replace the text of a file, if it is still the one with this `hash`. The new
     /// text, of `size` bytes, was sent before.
     Save { path: String, hash: String, size: usize },
+    /// The note of the project this terminal works on, wherever that is: only the Mac knows.
+    /// `run` is the one of the list. Only for a terminal with a `note`.
+    Note { run: String, id: u32 },
 }
 
 /// A file in the folder that is open, which a script has put on the screen of the Mac.
@@ -209,6 +215,8 @@ pub enum Answer {
     Text { hash: String },
     /// Followed by the picture.
     Picture,
+    /// Followed by the text. `name` is the one of its file.
+    Note { name: String },
     Saved { hash: String },
     Failed { why: Why },
 }

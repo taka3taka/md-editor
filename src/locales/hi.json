@@ -525,6 +525,11 @@
       "mayType": "Allow typing",
       "mayTypeTitle": "Let “{{name}}” type?",
       "mayTypeDescription": "This phone will be able to type into every terminal and save files in the open folder. Whoever can type can read and change the files of this computer, with commands or by telling an AI to. Only allow this for your own phone. Turning the switch off takes it back at once."
+    },
+    "notes": {
+      "title": "प्रोजेक्ट नोट",
+      "description": "नोट वाला फ़ोल्डर चुनें। टर्मिनल वह नोट दिखाता है जिसकी शुरुआत में उसकी रिपॉज़िटरी का नाम हो, जैसे “repos: [my-app]”।",
+      "empty": "किसी नोट में रिपॉज़िटरी का नाम नहीं है।"
     }
   },
   "fileOperations": {
@@ -902,7 +907,8 @@
     "hideViewer": "Hide File View",
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
-    "phoneSize": "In the size of a phone. Press a key to go back."
+    "phoneSize": "In the size of a phone. Press a key to go back.",
+    "note": "प्रोजेक्ट नोट खोलें"
   },
   "claude": {
     "choose": "AI टर्मिनल खोलें",
