@@ -28,6 +28,7 @@ vi.mock('../TabBar', () => ({
 
 vi.mock('../TerminalPanel', () => ({
   default: () => <div data-testid="terminal-panel">Terminal</div>,
+  focusTerminal: () => {},
 }));
 
 vi.mock('../OutlinePanel', () => ({

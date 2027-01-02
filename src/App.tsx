@@ -207,7 +207,6 @@ function AppDesktop() {
 
   // Whether the outline is currently showing — drives the header button's lit/dimmed
   // state. `outlineEnabled` is the master switch in the settings.
-  const outlineActive = appSettings.interface.outlineEnabled && outlinePanelOpen;
 
   // Register menu / file-association / drag-drop listeners once and learn when
   // they are ready. Handlers are read via a live ref inside the hook.
@@ -288,20 +287,14 @@ function AppDesktop() {
       >
         {!rinActive && (
           <AppHeader
-            viewMode={viewMode}
             tabs={tabs}
             activeTab={activeTab}
-            outlineActive={outlineActive}
-            addressOpen={addressOpen}
-            onAddressToggle={toggleAddress}
-            onRefreshFile={handleRefreshFile}
             folderTreePanelOpen={folderTreePanelOpen}
             folderTreeDisplayMode={appSettings.interface.folderTreeDisplayMode}
             rinActive={rinActive}
             tabSlotRef={setTabSlot}
             terminalSlotRef={setTerminalSlot}
             leftWidth={tabLayout === 'horizontal' && folderTreePanelOpen && appSettings.interface.folderTreeDisplayMode === 'persistent' ? tabSidebarWidth : 0}
-            onViewModeChange={setViewMode}
             onRinToggle={toggleRin}
             onCloseAllTabs={handleCloseAllTabs}
             onCloseSavedTabs={handleCloseSavedTabs}
@@ -312,7 +305,6 @@ function AppDesktop() {
             onSaveFileAs={handleSaveFileAs}
             onSaveWithVariables={handleSaveWithVariables}
             onRecentFileSelect={handleRecentFileSelect}
-            onOutlineToggle={handleOutlineToggle}
             onFolderTreeToggle={() => setFolderTreePanelOpen(prev => !prev)}
             t={translate}
           />
@@ -379,6 +371,10 @@ function AppDesktop() {
           onFolderTreeOpenFolder={handleOpenFolder}
           onOpenFolderAt={handleOpenFolderAt}
           addressOpen={addressOpen}
+          onAddressToggle={toggleAddress}
+          onRefreshFile={handleRefreshFile}
+          onViewModeChange={setViewMode}
+          onOutlineToggle={handleOutlineToggle}
           onFolderTreeCloseFolder={folderTreeCloseFolder}
           onFolderTreeRefresh={folderTreeRefreshTree}
           onFolderTreeToggleAll={folderTreeToggleAll}

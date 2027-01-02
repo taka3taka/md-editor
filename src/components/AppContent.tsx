@@ -9,6 +9,7 @@ import FolderTreePanel from './FolderTreePanel';
 import ZoomControl, { type ZoomControlProps } from './ZoomControl';
 import { useZoomGestures } from '../hooks/useZoomGestures';
 import AddressBar from './AddressBar';
+import FileToolbar, { RefreshButton } from './FileToolbar';
 import FileTextSearchDialog from './search/FileTextSearchDialog';
 import EmptyState from './EmptyState';
 import { Tab } from '../types/tab';
@@ -21,7 +22,7 @@ import { useOutlineHeadings } from '../hooks/useOutlineHeadings';
 import { getFileKind } from '../utils/fileTypes';
 import HtmlPreview from './HtmlPreview';
 import ImageView from './ImageView';
-import TerminalPanel from './TerminalPanel';
+import TerminalPanel, { focusTerminal } from './TerminalPanel';
 import { useBots } from './bots/BotMenu';
 import BotHome from './bots/BotHome';
 import BotDialog from './bots/BotDialog';
@@ -35,6 +36,9 @@ import { dirnameOf } from '../utils/imagePathResolver';
 import { useResizableSidebar, useSidebarWidthDrag } from '../hooks/useResizableSidebar';
 import { DRAWER_WIDTH_PX, LAYOUT_SETTLE_DELAY_MS, SIDEBAR_DIVIDER_HEIGHT_PX } from '../constants/layout';
 import { isDarkTheme, ThemeName } from '../themes';
+
+/** After everything else that takes the keyboard at the start. */
+const TERMINAL_FOCUS_DELAY_MS = 400;
 
 interface AppContentProps {
   // State
@@ -110,6 +114,11 @@ interface AppContentProps {
   onFolderTreeToggleExpand: (nodePath: string) => void;
   /** The address bar is shown. */
   addressOpen?: boolean;
+  onAddressToggle?: () => void;
+  /** Reads the file on screen again. */
+  onRefreshFile?: () => Promise<void>;
+  onViewModeChange?: (mode: 'split' | 'editor' | 'preview') => void;
+  onOutlineToggle?: () => void;
   onOpenFolderAt?: (path: string) => void;
   onFolderTreeOpenFolder: () => void;
   onFolderTreeCloseFolder: () => void;
@@ -192,6 +201,10 @@ const AppContent: React.FC<AppContentProps> = ({
   onFolderTreeFileClick,
   onFolderTreeToggleExpand,
   addressOpen = false,
+  onAddressToggle,
+  onRefreshFile,
+  onViewModeChange,
+  onOutlineToggle,
   onOpenFolderAt,
   onFolderTreeOpenFolder,
   onFolderTreeCloseFolder,
@@ -392,6 +405,13 @@ const AppContent: React.FC<AppContentProps> = ({
     onWidthChange: onTabSidebarWidthChange,
   });
 
+  // The terminals that came back are what one goes on with
+  useEffect(() => {
+    if (!isInitialized || !isSettingsLoaded) return undefined;
+    const timer = setTimeout(focusTerminal, TERMINAL_FOCUS_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isInitialized, isSettingsLoaded]);
+
   // New terminals start in the open folder, else next to the active file
   const activePath = activeTab?.filePath;
   useEffect(() => {
@@ -424,6 +444,7 @@ const AppContent: React.FC<AppContentProps> = ({
     terminalStore.setViewerHidden(false);
     onTabChange(tabId);
   };
+  const refreshButton = <RefreshButton disabled={!activePath || Boolean(activeTab?.isNew)} onClick={onRefreshFile} />;
   const tabBar = tabLayout === 'horizontal' && !rinActive && (
     <TabBar
       tabs={tabs}
@@ -685,7 +706,6 @@ const AppContent: React.FC<AppContentProps> = ({
             onToggleAll={onFolderTreeToggleAll}
             onSearchText={() => setTextSearchOpen(true)}
             onCreate={onFolderTreeCreate}
-            onClose={onFolderTreePanelClose}
             width={tabSidebarWidth}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
@@ -721,6 +741,20 @@ const AppContent: React.FC<AppContentProps> = ({
       {tabSlot && createPortal(tabBar, tabSlot)}
       <Box data-testid="file-view" sx={{ display: viewerHidden ? 'none' : 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0, overflow: 'hidden' }}>
         {!tabSlot && tabBar}
+        {!rinActive && (
+          <FileToolbar
+            viewMode={viewMode}
+            onViewModeChange={onViewModeChange}
+            searchable={Boolean(activeTab) && effectiveViewMode !== 'preview' && !botShown}
+            addressOpen={addressOpen}
+            onAddressToggle={onAddressToggle}
+            outlineActive={outlineEnabled && outlinePanelOpen}
+            onOutlineToggle={onOutlineToggle}
+          >
+            {/* Without the row below it has its place here */}
+            {!addressOpen && refreshButton}
+          </FileToolbar>
+        )}
         {addressOpen && !rinActive && !botShown && (
           <AddressBar
             path={activePath}
@@ -730,7 +764,9 @@ const AppContent: React.FC<AppContentProps> = ({
               openFromTree(path);
               setLineToShow(line === null ? null : { path, line });
             }}
-          />
+          >
+            {refreshButton}
+          </AddressBar>
         )}
         {botShown && <BotHome onOpenFile={openFromTree} />}
         <Box ref={contentRef} sx={{ display: botShown ? 'none' : 'flex', flex: 1, overflow: 'hidden' }}>

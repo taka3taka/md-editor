@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Box, InputBase } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { PANEL_ROW_SX } from '../constants/layout';
 
 interface Address { path: string; isDirectory: boolean; line: number | null }
 
@@ -15,7 +16,9 @@ const AddressBar: React.FC<{
   onResolve: (text: string) => Promise<Address | null>;
   onOpenFile: (path: string, line: number | null) => void;
   onOpenFolder?: (path: string) => void;
-}> = ({ path = '', onResolve, onOpenFile, onOpenFolder }) => {
+  /** Buttons behind the field. */
+  children?: React.ReactNode;
+}> = ({ path = '', onResolve, onOpenFile, onOpenFolder, children }) => {
   const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
   /** What was typed and not opened yet. */
@@ -54,7 +57,7 @@ const AddressBar: React.FC<{
   };
 
   return (
-    <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, px: 1, py: '3px', gap: 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
+    <Box sx={{ ...PANEL_ROW_SX, gap: 1, borderBottom: 1, borderColor: 'divider', bgcolor: 'background.paper' }}>
       <InputBase
         fullWidth
         id={ID}
@@ -83,6 +86,7 @@ const AddressBar: React.FC<{
         }}
       />
       {missing && <Box role="alert" sx={{ flexShrink: 0, fontSize: '0.75rem', color: 'error.main' }}>{t('address.missing')}</Box>}
+      {children}
     </Box>
   );
 };

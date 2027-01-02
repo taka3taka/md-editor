@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Box, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, CloseFullscreen, AccountTreeOutlined, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, StickyNote2Outlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
+import { Box, Button, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
+import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, StickyNote2Outlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -11,6 +11,7 @@ import AgentMenuButton, { AgentIcon } from './AgentMenu';
 import BotMenuButton from './bots/BotMenu';
 import CreateButton from './CreateButton';
 import Spinner from './Spinner';
+import { PANEL_ROW_SX } from '../constants/layout';
 import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
 import { openProjectNote, useProjectNotes } from '../api/projectNotesApi';
@@ -76,9 +77,17 @@ const GroupingButton: React.FC<{ groupBy: TerminalGrouping }> = ({ groupBy }) =>
   return (
     <>
       <Tooltip title={t('terminal.groupBy')}>
-        <IconButton size="small" color="inherit" aria-label={t('terminal.groupBy')} onClick={(e) => setMenu(e.currentTarget)}>
-          <AccountTreeOutlined sx={{ fontSize: 18 }} />
-        </IconButton>
+        <Button
+          size="small"
+          color="inherit"
+          aria-label={t('terminal.groupBy')}
+          aria-haspopup="menu"
+          onClick={(e) => setMenu(e.currentTarget)}
+          endIcon={<KeyboardArrowDown />}
+          sx={{ flex: 1, minWidth: 0, justifyContent: 'flex-start', px: 0.5, py: '1px', fontSize: '0.75rem', fontWeight: 400, textTransform: 'none', '& .MuiButton-endIcon': { ml: 0, mr: 0 }, '& .MuiSvgIcon-root': { fontSize: '16px !important' } }}
+        >
+          <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t(`terminal.${groupingKey('groupBy', groupBy)}`)}</Box>
+        </Button>
       </Tooltip>
       <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
         {GROUPINGS.map((by) => (
@@ -172,7 +181,7 @@ const trackDrag = (event: React.MouseEvent, onMove: (ev: MouseEvent) => void, on
 };
 
 /** The terminal list, made wider or narrower by dragging its left edge. What is `below` stays in view. */
-const TerminalList: React.FC<{ children: React.ReactNode; below?: React.ReactNode }> = ({ children, below }) => {
+const TerminalList: React.FC<{ children: React.ReactNode; toolbar: React.ReactNode; below?: React.ReactNode }> = ({ children, toolbar, below }) => {
   const colors = useColors();
   const [width, setWidth] = useState(() => Number(localStorage.getItem(LIST.key)) || LIST.initial);
   const listRef = useRef<HTMLDivElement>(null);
@@ -197,6 +206,7 @@ const TerminalList: React.FC<{ children: React.ReactNode; below?: React.ReactNod
         sx={{ width: 4, flexShrink: 0, cursor: 'col-resize', bgcolor: colors.line, '&:hover': { bgcolor: 'primary.main' } }}
       />
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
+        {toolbar}
         <Box role="tablist" aria-orientation="vertical" sx={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
           {children}
         </Box>
@@ -204,6 +214,15 @@ const TerminalList: React.FC<{ children: React.ReactNode; below?: React.ReactNod
       </Box>
     </Box>
   );
+};
+
+/** Gives the keyboard to the terminal in front, unless something else is being typed into. */
+export const focusTerminal = () => {
+  const typing = document.activeElement?.closest('input, textarea, [contenteditable]');
+  if (typing && !typing.closest('.monaco-editor')) return;
+  if (document.querySelector('[role="dialog"]')) return;
+  const input = document.querySelector<HTMLElement>('.terminal-panel [data-active] textarea');
+  if (input?.offsetParent) input.focus();
 };
 
 /**
@@ -391,20 +410,17 @@ const TerminalPanel: React.FC<{
           : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }),
       }}
     >
-      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', gap: 1.5, fontSize: '0.75rem' }}>
+      <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '0.75rem' }}>
         {active?.cwd ? <HeadingDir label={t('terminal.startDir')} icon={FolderOutlined} dir={active.cwd} /> : t('terminal.title')}
         {addedDir && <HeadingDir label={t('terminal.addedDir')} icon={CreateNewFolderOutlined} dir={addedDir} />}
+        {active && notes[active.key] && (
+          <Tooltip title={t('terminal.note')}>
+            <IconButton size="small" color="inherit" sx={{ p: 0.25, my: -0.25 }} aria-label={t('terminal.note')} onClick={() => void openProjectNote(notes[active.key])}>
+              <StickyNote2Outlined sx={{ fontSize: 18 }} />
+            </IconButton>
+          </Tooltip>
+        )}
       </Box>
-      {active && notes[active.key] && (
-        <Tooltip title={t('terminal.note')}>
-          <IconButton size="small" color="inherit" aria-label={t('terminal.note')} onClick={() => void openProjectNote(notes[active.key])}>
-            <StickyNote2Outlined fontSize="small" />
-          </IconButton>
-        </Tooltip>
-      )}
-      <CreateButton size="small" />
-      <BotMenuButton size="small" />
-      <AgentMenuButton size="small" />
       <Tooltip title={t('terminal.split')}>
         <IconButton size="small" color="inherit" aria-label={t('terminal.split')} onClick={(e) => setSplitMenu(e.currentTarget)}>
           <GridView fontSize="small" />
@@ -417,21 +433,6 @@ const TerminalPanel: React.FC<{
           </MenuItem>
         ))}
       </Menu>
-      <GroupingButton groupBy={groupBy} />
-      {groups.length > 0 && <FoldButtons ids={groups.map((group) => group.id)} folded={folded} />}
-      <Tooltip title={t('terminal.new')}>
-        <IconButton size="small" color="inherit" onClick={() => terminalStore.open()}>
-          <Add fontSize="small" />
-        </IconButton>
-      </Tooltip>
-      {/* Hiding it is up to the button above the file view */}
-      {viewerHidden && (
-        <Tooltip title={t('terminal.showViewer')}>
-          <IconButton size="small" color="inherit" aria-label={t('terminal.showViewer')} onClick={() => terminalStore.setViewerHidden(false)}>
-            <CloseFullscreen sx={{ fontSize: 16 }} />
-          </IconButton>
-        </Tooltip>
-      )}
       {right && (
         <Tooltip title={t('terminal.swap')}>
           <IconButton size="small" color="inherit" aria-label={t('terminal.swap')} onClick={() => terminalStore.swap()}>
@@ -455,6 +456,27 @@ const TerminalPanel: React.FC<{
         </IconButton>
       </Tooltip>
     </Box>
+  );
+
+  const listToolbar = (
+    <>
+      {/* To start something new */}
+      <Box role="toolbar" aria-label={t('terminal.new')} sx={{ ...PANEL_ROW_SX, flexWrap: 'wrap', gap: 0.5, borderBottom: `1px solid ${colors.line}` }}>
+        <Tooltip title={t('terminal.new')}>
+          <IconButton size="small" color="inherit" aria-label={t('terminal.new')} onClick={() => terminalStore.open()}>
+            <Add fontSize="small" />
+          </IconButton>
+        </Tooltip>
+        <AgentMenuButton size="small" />
+        <CreateButton size="small" />
+        <BotMenuButton size="small" />
+      </Box>
+      {/* How the list is arranged */}
+      <Box role="toolbar" aria-label={t('terminal.groupBy')} sx={{ ...PANEL_ROW_SX, px: 0.5, borderBottom: `1px solid ${colors.line}` }}>
+        <GroupingButton groupBy={groupBy} />
+        {groups.length > 0 && <FoldButtons ids={groups.map((group) => group.id)} folded={folded} />}
+      </Box>
+    </>
   );
 
   if (!hasTabs) return <><AgentLaunchDialog /><TerminalImportDialog /></>;
@@ -518,6 +540,7 @@ const TerminalPanel: React.FC<{
               <Box
                 key={tab.key}
                 data-testid="terminal-cell"
+                data-active={isActive || undefined}
                 onMouseDown={() => { if (!isActive) terminalStore.select(tab.key); }}
                 sx={{
                   bgcolor: colors.screen.background, minWidth: 0, minHeight: 0, display: 'flex', flexDirection: 'column',
@@ -548,6 +571,7 @@ const TerminalPanel: React.FC<{
           })}
         </Box>
         <TerminalList
+          toolbar={listToolbar}
           below={botTabs.length + closedBots.length > 0 && (
             <GroupSection
               group={{ id: BOTS_ID, label: '', title: '', bots: true, items: botTabs }}

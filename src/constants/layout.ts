@@ -34,6 +34,13 @@ export const LAYOUT_SETTLE_DELAY_MS = 50;
 /** Height of the header, which also is the title bar on macOS. */
 export const HEADER_HEIGHT_PX = 36;
 
+/** A row with buttons below the header. Of one height, so that those of the panels are in line. */
+export const PANEL_ROW_SX = {
+  display: 'flex', alignItems: 'center', flexShrink: 0, minHeight: 32, boxSizing: 'border-box', px: 1,
+  '& .MuiIconButton-root': { p: 0.5 },
+  '& .MuiIconButton-root .MuiSvgIcon-root': { fontSize: 18 },
+} as const;
+
 /** Room for the window buttons of macOS, at the left of whatever reaches the top of the window. */
 export const WINDOW_BUTTONS_PX = 82;
 

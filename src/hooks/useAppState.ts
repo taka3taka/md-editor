@@ -631,8 +631,14 @@ export const useAppState = () => {
   }, [rinActive, enterRin, exitRin]);
 
   // Focus editor when switching to a mode that shows the editor
+  const startedRef = useRef(false);
   useEffect(() => {
-    if (isSettingsLoaded && (viewMode === 'split' || viewMode === 'editor')) {
+    if (!isSettingsLoaded) return;
+    const isStart = !startedRef.current;
+    startedRef.current = true;
+    // The terminals that came back get the keyboard at the start
+    if (isStart && terminalStore.get().visible) return;
+    if (viewMode === 'split' || viewMode === 'editor') {
       const timer = setTimeout(() => {
         requestEditorFocus();
       }, EDITOR_FOCUS_DELAY_MS);

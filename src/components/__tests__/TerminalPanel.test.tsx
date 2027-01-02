@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { invoke } from '@tauri-apps/api/core';
-import TerminalPanel from '../TerminalPanel';
+import TerminalPanel, { focusTerminal } from '../TerminalPanel';
 import type { Bot } from '../../api/botApi';
 import { botStore } from '../../utils/botStore';
 import { GROUPINGS } from '../../utils/terminalGroups';
@@ -194,7 +194,7 @@ describe('TerminalPanel heading', () => {
     expect(screen.getByTestId('terminal-heading')).toHaveStyle({ width: '480px' });
     act(() => { terminalStore.setPosition('bottom'); terminalStore.setViewerHidden(true); });
     expect(headerSlot).toContainElement(screen.getByTestId('terminal-heading'));
-    fireEvent.click(screen.getByLabelText('terminal.showViewer'));
+    act(() => terminalStore.setViewerHidden(false));
     expect(headerSlot).toBeEmptyDOMElement();
     headerSlot.remove();
   });
@@ -250,4 +250,17 @@ it('opens the note of the project of a terminal', async () => {
   expect(buttons()).toHaveLength(2);
   act(() => terminalStore.reset());
   mock.mockImplementation(() => Promise.resolve('bash'));
+});
+
+it('gives the keyboard to the terminal in front, but takes it from no other field', () => {
+  document.body.innerHTML = '<input id="other"><div class="monaco-editor"><textarea id="editor"></textarea></div><div class="terminal-panel"><div><textarea></textarea></div><div data-active="true"><textarea id="front"></textarea></div></div>';
+  const field = (id: string) => document.getElementById(id)!;
+  Object.defineProperty(field('front'), 'offsetParent', { value: document.body });
+  field('other').focus();
+  focusTerminal();
+  expect(document.activeElement).toBe(field('other'));
+  field('editor').focus();
+  focusTerminal();
+  expect(document.activeElement).toBe(field('front'));
+  document.body.innerHTML = '';
 });

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { AppBar, Box, Toolbar, Divider, IconButton, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Search, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight, KeyboardDoubleArrowUp, LinkOutlined, Refresh } from '@mui/icons-material';
+import { AppBar, Box, Toolbar, Divider, IconButton, Menu, MenuItem } from '@mui/material';
+import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Save, SaveAlt, Add, Schedule, ViewSidebarOutlined, KeyboardDoubleArrowDown, KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight, KeyboardDoubleArrowUp } from '@mui/icons-material';
 
 import { RecentFile } from '../types/recentFiles';
 import { storeApi } from '../api/storeApi';
@@ -11,8 +11,6 @@ import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
 import CreateButton from './CreateButton';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
-import { requestSearch } from '../utils/editorSearch';
-import { getFileKind } from '../utils/fileTypes';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import BotMenuButton from './bots/BotMenu';
 import { isOnLeft, reachesHeader, terminalStore, useTerminalState } from '../utils/terminalStore';
@@ -20,13 +18,8 @@ import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
   // State
-  viewMode: 'split' | 'editor' | 'preview';
   tabs: Tab[];
   activeTab: Tab | null;
-  // Whether the outline is currently showing (drives the button's lit/dimmed state).
-  outlineActive: boolean;
-  /** The address bar above the file is shown. */
-  addressOpen?: boolean;
   folderTreePanelOpen: boolean;
   folderTreeDisplayMode: FolderTreeDisplayMode;
   rinActive: boolean;
@@ -38,7 +31,6 @@ interface AppHeaderProps {
   leftWidth?: number;
 
   // Handlers
-  onViewModeChange: (newViewMode: 'split' | 'editor' | 'preview') => void;
   onRinToggle: () => void;
   onCloseAllTabs: () => void;
   onCloseSavedTabs: () => void;
@@ -49,11 +41,7 @@ interface AppHeaderProps {
   onSaveFileAs: () => void;
   onSaveWithVariables: () => void;
   onRecentFileSelect: (filePath: string) => void;
-  onOutlineToggle: () => void;
   onFolderTreeToggle: () => void;
-  onAddressToggle?: () => void;
-  /** Reads the file on screen again. */
-  onRefreshFile?: () => Promise<void>;
 
   // Translation
   t: (key: string, options?: Record<string, string | number>) => string;
@@ -62,60 +50,14 @@ interface AppHeaderProps {
 /** The part of the header above the file view has too little room for the tabs and all buttons. */
 const NARROW = '@container (max-width: 520px)';
 
-const VIEW_MODES = [
-  { mode: 'split', label: 'buttons.splitView', Icon: VerticalSplitOutlined },
-  { mode: 'editor', label: 'buttons.editorOnly', Icon: EditOutlined },
-  { mode: 'preview', label: 'buttons.previewOnly', Icon: VisibilityOutlined },
-] as const;
-
-/** Turns once, so that it can be seen to have worked when the file is the same. */
-const RefreshButton: React.FC<{ disabled: boolean; onClick?: () => Promise<void>; label: string }> = ({ disabled, onClick, label }) => {
-  const [turns, setTurns] = useState(0);
-  return (
-    <Tooltip title={label}>
-      <span>
-        <IconButton color="inherit" aria-label={label} disabled={disabled} onClick={() => { setTurns((count) => count + 1); void onClick?.(); }}>
-          <Refresh sx={{ transform: `rotate(${turns * 360}deg)`, transition: 'transform 0.5s', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }} />
-        </IconButton>
-      </span>
-    </Tooltip>
-  );
-};
-
-/** The view modes behind one button. */
-const ViewModeButton: React.FC<{ viewMode: AppHeaderProps['viewMode']; onChange: AppHeaderProps['onViewModeChange']; t: AppHeaderProps['t'] }> = ({ viewMode, onChange, t }) => {
-  const [menu, setMenu] = useState<HTMLElement | null>(null);
-  const { Icon } = VIEW_MODES.find(({ mode }) => mode === viewMode) ?? VIEW_MODES[1];
-  const label = t('settings.viewMode.title');
-  return (
-    <>
-      <Tooltip title={label}>
-        <IconButton color="inherit" aria-label={label} onClick={(e) => setMenu(e.currentTarget)} sx={{ mr: 0.5 }}><Icon /></IconButton>
-      </Tooltip>
-      <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
-        {VIEW_MODES.map(({ mode, label: name, Icon: ModeIcon }) => (
-          <MenuItem key={mode} dense selected={mode === viewMode} onClick={() => { setMenu(null); onChange(mode); }}>
-            <ModeIcon sx={{ mr: 1, fontSize: 18 }} />
-            {t(name)}
-          </MenuItem>
-        ))}
-      </Menu>
-    </>
-  );
-};
-
 const AppHeader: React.FC<AppHeaderProps> = ({
-  viewMode,
   tabs,
   activeTab,
-  outlineActive,
-  addressOpen = false,
   folderTreePanelOpen,
   folderTreeDisplayMode,
   tabSlotRef,
   terminalSlotRef,
   leftWidth = 0,
-  onViewModeChange,
   onCloseAllTabs,
   onCloseSavedTabs,
   onNewTab,
@@ -125,16 +67,10 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   onSaveFileAs,
   onSaveWithVariables,
   onRecentFileSelect,
-  onOutlineToggle,
   onFolderTreeToggle,
-  onAddressToggle,
-  onRefreshFile,
   t,
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
-  // Plain text has no preview, so it is always shown in the editor
-  const fileKind = getFileKind(activeTab?.filePath);
-  const editorShown = Boolean(activeTab) && fileKind !== 'image' && (viewMode !== 'preview' || fileKind === 'text');
   const [fileMenu, setFileMenu] = useState<HTMLElement | null>(null);
   const closeMenu = () => setFileMenu(null);
   // Pinned tabs stay open, so they do not count as closable
@@ -143,6 +79,10 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const { visible: terminalVisible, position, viewerHidden } = terminal;
   const terminalOnTop = reachesHeader(terminal);
   const terminalOnLeft = isOnLeft(terminal);
+  // The file view folds away from the terminal, and comes back the other way
+  const [HideArrow, ShowArrow] = terminalOnLeft
+    ? [KeyboardDoubleArrowRight, KeyboardDoubleArrowLeft]
+    : position === 'right' ? [KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight] : [KeyboardDoubleArrowUp, KeyboardDoubleArrowDown];
   const overlayTitleBar = useOverlayTitleBar();
   const startPadding = overlayTitleBar ? WINDOW_BUTTONS_PX : leftWidth || terminalOnLeft ? 0 : 12;
   // What is above the folder panel starts at the edge of the window only without the terminal
@@ -181,7 +121,6 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           '--header-start': `${startPadding}px`,
           '& .MuiSvgIcon-root': { fontSize: 18 },
           '& .MuiIconButton-root': { p: 0.5 },
-          '& .MuiToggleButton-root': { py: '2px', px: '6px' },
         }}
       >
         {/* Above the folder panel */}
@@ -220,80 +159,24 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               <MoreHoriz />
             </IconButton>
           </Tooltip>
-          {!viewerHidden && (
-            <>
-              <ToggleButtonGroup
-                value={viewMode}
-                exclusive
-                onChange={(_, newViewMode) => {
-                  if (newViewMode !== null) {
-                    onViewModeChange(newViewMode);
-                  }
-                }}
-                size="small"
-                sx={{
-                  mr: 0.5,
-                  // Where the file view is narrow, one button with a menu takes its place
-                  [NARROW]: { display: 'none' },
-                  '& .MuiToggleButton-root': {
-                    color: 'inherit',
-                    opacity: 0.5,
-                    '&.Mui-selected': {
-                      opacity: 1,
-                      color: 'inherit',
-                    },
-                  },
-                }}
-              >
-                <ToggleButton value="split" aria-label={t('buttons.splitView')}>
-                  <VerticalSplitOutlined />
-                </ToggleButton>
-                <ToggleButton value="editor" aria-label={t('buttons.editorOnly')}>
-                  <EditOutlined />
-                </ToggleButton>
-                <ToggleButton value="preview" aria-label={t('buttons.previewOnly')}>
-                  <VisibilityOutlined />
-                </ToggleButton>
-              </ToggleButtonGroup>
-              <Box sx={{ display: 'none', [NARROW]: { display: 'block' } }}>
-                <ViewModeButton viewMode={viewMode} onChange={onViewModeChange} t={t} />
-              </Box>
-              <RefreshButton label={t('folderTree.refresh')} disabled={!activeTab?.filePath || activeTab.isNew} onClick={onRefreshFile} />
-              <Tooltip title={t('address.toggle')}>
-                <IconButton color="inherit" aria-label={t('address.toggle')} aria-pressed={addressOpen} onClick={onAddressToggle} sx={{ opacity: addressOpen ? 1 : 0.5 }}>
-                  <LinkOutlined />
-                </IconButton>
-              </Tooltip>
-              <Tooltip title={`${t('search.open')} (${formatKeyboardShortcut('F')})`}>
-                <span>
-                  <IconButton color="inherit" aria-label={t('search.open')} disabled={!editorShown} onClick={requestSearch}>
-                    <Search />
-                  </IconButton>
-                </span>
-              </Tooltip>
-              <Tooltip title={t('outline.toggleOutline')}>
-                <IconButton
-                  color="inherit"
-                  onClick={onOutlineToggle}
-                  sx={{
-                    mr: 0.5,
-                    opacity: outlineActive ? 1 : 0.5,
-                  }}
-                >
-                  <TocOutlined />
-                </IconButton>
-              </Tooltip>
-              {terminalVisible && (
-                <Tooltip title={t('terminal.hideViewer')}>
-                  <IconButton color="inherit" aria-label={t('terminal.hideViewer')} onClick={() => terminalStore.setViewerHidden(true)} sx={{ mr: 0.5 }}>
-                    {/* Folds away from the terminal */}
-                    {terminalOnLeft ? <KeyboardDoubleArrowRight /> : position === 'right' ? <KeyboardDoubleArrowLeft /> : <KeyboardDoubleArrowUp />}
-                  </IconButton>
-                </Tooltip>
-              )}
-            </>
+          {terminalVisible && (
+            <Tooltip title={t('terminal.hideViewer')}>
+              <IconButton color="inherit" aria-label={t('terminal.hideViewer')} onClick={() => terminalStore.setViewerHidden(true)} sx={{ mr: 0.5 }}>
+                {/* Folds away from the terminal */}
+                <HideArrow />
+              </IconButton>
+            </Tooltip>
           )}
         </Box>
+
+        {/* In the place of the file view that was folded away */}
+        {viewerHidden && (
+          <Tooltip title={t('terminal.showViewer')}>
+            <IconButton color="inherit" aria-label={t('terminal.showViewer')} onClick={() => terminalStore.setViewerHidden(false)} sx={{ mx: 0.5 }}>
+              <ShowArrow />
+            </IconButton>
+          </Tooltip>
+        )}
 
         {/* Above the terminal, whose panel puts its heading here when it reaches up to the header. */}
         <Box ref={terminalSlotRef} sx={{ order: terminalOnLeft ? -1 : 0, display: 'flex', alignSelf: 'stretch', minWidth: 0, flex: viewerHidden ? 1 : '0 0 auto' }} />

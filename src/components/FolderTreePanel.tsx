@@ -53,6 +53,7 @@ import { terminalStore } from '../utils/terminalStore';
 import { AGENTS, AGENT_KINDS } from '../utils/agents';
 import { AgentIcon } from './AgentMenu';
 import { dirnameOf } from '../utils/imagePathResolver';
+import { PANEL_ROW_SX } from '../constants/layout';
 import { baseName, movablePaths, topmostPaths, filterTree, nameHasWords } from '../utils/folderTreeUtils';
 
 interface FolderTreePanelProps {
@@ -454,15 +455,12 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
         bgcolor: 'background.paper',
       }}
     >
-      {/* Header */}
+      {/* Where it is */}
       <Box
         sx={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          px: 1.5,
-          py: 1,
-          borderBottom: collapsed ? 0 : 1,
+          ...PANEL_ROW_SX,
+          gap: 0.5,
+          borderBottom: 1,
           borderColor: 'divider',
           ...(onHeaderClick && {
             cursor: 'pointer',
@@ -475,60 +473,57 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
           <ExpandMore
             sx={{
               fontSize: 16,
-              mr: 0.5,
               color: 'text.secondary',
               transform: collapsed ? 'rotate(-90deg)' : 'rotate(0deg)',
               transition: 'transform 0.2s',
             }}
           />
         )}
-        <Typography variant="subtitle2" color="text.secondary" noWrap sx={{ flex: 1 }}>
-          {rootFolderName || t('folderTree.explorer')}
+        {/* Short of room it loses its beginning, as the end tells it apart */}
+        <Typography component="div" color="text.secondary" title={rootPath ?? undefined} sx={{ flex: 1, minWidth: 0, fontSize: '0.75rem', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', direction: 'rtl', textAlign: 'left' }}>
+          <bdi dir="ltr">{(rootFolderName && rootPath) || rootFolderName || t('folderTree.explorer')}</bdi>
         </Typography>
-        <Box
-          sx={{ display: 'flex', gap: '2px', '& .MuiIconButton-root': { p: '3px' }, '& .MuiSvgIcon-root': { fontSize: 16 } }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {rootFolderName && !collapsed && (
+        {onClose && (
+          <IconButton size="small" aria-label={t('folderTree.toggleExplorer')} title={t('folderTree.toggleExplorer')} onClick={(e) => { e.stopPropagation(); onClose(); }}>
+            <Close />
+          </IconButton>
+        )}
+      </Box>
+
+      {/* What can be done there */}
+      {rootFolderName && !collapsed && (
+        <Box role="toolbar" aria-label={t('folderTree.explorer')} sx={{ ...PANEL_ROW_SX, flexWrap: 'wrap', gap: '2px', borderBottom: 1, borderColor: 'divider' }}>
+          {onSearchText && (
+            <IconButton size="small" onClick={onSearchText} title={t('textSearch.title')}>
+              <Search />
+            </IconButton>
+          )}
+          <IconButton size="small" onClick={onRefresh} title={t('folderTree.refresh')}>
+            <Refresh />
+          </IconButton>
+          <IconButton size="small" onClick={() => setWords(words === null ? '' : null)} title={t('folderTree.filter')} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
+            <FilterList />
+          </IconButton>
+          {onCreate && (
             <>
-              {onCreate && (
-                <>
-                  <IconButton size="small" onClick={() => startDraft(false)} title={t('folderTree.newFile')}>
-                    <NoteAddOutlined />
-                  </IconButton>
-                  <IconButton size="small" onClick={() => startDraft(true)} title={t('folderTree.newFolder')}>
-                    <CreateNewFolderOutlined />
-                  </IconButton>
-                </>
-              )}
-              <IconButton size="small" onClick={() => setWords(words === null ? '' : null)} title={t('folderTree.filter')} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
-                <FilterList />
+              <IconButton size="small" onClick={() => startDraft(true)} title={t('folderTree.newFolder')}>
+                <CreateNewFolderOutlined />
               </IconButton>
-              {onSearchText && (
-                <IconButton size="small" onClick={onSearchText} title={t('textSearch.title')}>
-                  <Search />
-                </IconButton>
-              )}
-              <IconButton size="small" onClick={onRefresh} title={t('folderTree.refresh')}>
-                <Refresh fontSize="small" />
-              </IconButton>
-              {onToggleAll && !query && (
-                <IconButton size="small" onClick={onToggleAll} title={t(anyExpanded ? 'folderTree.collapseAll' : 'folderTree.expandAll')}>
-                  <ToggleAllIcon open={anyExpanded} />
-                </IconButton>
-              )}
-              <IconButton size="small" onClick={onCloseFolder} title={t('folderTree.closeFolder')}>
-                <FolderOff fontSize="small" />
+              <IconButton size="small" onClick={() => startDraft(false)} title={t('folderTree.newFile')}>
+                <NoteAddOutlined />
               </IconButton>
             </>
           )}
-          {onClose && (
-            <IconButton size="small" onClick={onClose}>
-              <Close fontSize="small" />
+          {onToggleAll && !query && (
+            <IconButton size="small" onClick={onToggleAll} title={t(anyExpanded ? 'folderTree.collapseAll' : 'folderTree.expandAll')}>
+              <ToggleAllIcon open={anyExpanded} />
             </IconButton>
           )}
+          <IconButton size="small" onClick={onCloseFolder} title={t('folderTree.closeFolder')}>
+            <FolderOff />
+          </IconButton>
         </Box>
-      </Box>
+      )}
 
       {rootFolderName && !collapsed && words !== null && (
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.5, borderBottom: 1, borderColor: 'divider' }}>
