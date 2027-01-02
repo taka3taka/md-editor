@@ -67,6 +67,13 @@ pub fn statement(role: &str, relay: &str, host: &str, nonce: &str) -> String {
     format!("md-editor-relay/1\n{role}\n{relay}\n{host}\n{nonce}")
 }
 
+/// Where the relay answers questions that need no proof.
+pub fn page(relay: &str, path: &str) -> Result<String, Error> {
+    let url = url(relay)?;
+    let base = url.strip_suffix("/ws").ok_or("The address of the relay is not valid")?;
+    Ok(format!("http{}{path}", base.strip_prefix("ws").ok_or("The address of the relay is not valid")?))
+}
+
 /// Only a name, always with TLS. `localhost` with a port is for tests.
 pub fn url(relay: &str) -> Result<String, Error> {
     let port = relay.strip_prefix("localhost:").filter(|port| port.parse::<u16>().is_ok());
@@ -132,7 +139,7 @@ pub async fn connect(relay: &str, enter: impl FnOnce(&str) -> Result<Enter, Erro
 /// Without this rustls does not know which one to use. Only the first call counts.
 // The replacement needs a C toolchain on every platform. What passes through is encrypted with Noise as well.
 #[allow(deprecated)]
-fn install_tls() {
+pub(crate) fn install_tls() {
     let _ = rustls::crypto::ring::default_provider().install_default();
 }
 

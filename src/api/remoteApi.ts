@@ -43,6 +43,18 @@ export const cancelRemotePairing = () => invoke<void>('remote_cancel_pairing');
 export const answerRemotePhone = (number: string, allow: boolean) => invoke<void>('remote_answer', { number, allow });
 export const revokeRemotePhone = (key: string) => invoke<void>('remote_revoke', { key });
 export const allowRemoteTyping = (key: string, allow: boolean) => invoke<void>('remote_allow_typing', { key, allow });
+/** Whose devices they are, when the relay has accounts. */
+export interface RemoteAccount {
+  origin: string;
+  /** Of this Mac. */
+  key: string;
+  /** Missing before the login, and after this Mac was stopped. */
+  me: { name: string; devices: { key: string; kind: 'mde' | 'mdr'; name: string; added: number; seen: number | null }[] } | null;
+}
+export const getRemoteAccount = () => invoke<RemoteAccount | null>('remote_account');
+/** Opens the browser, which shows the same code. */
+export const loginRemote = () => invoke<string>('remote_login');
+export const logoutRemote = () => invoke<void>('remote_logout');
 export const onRemoteChanged = (handler: () => void) => listen('remote-changed', handler);
 /** Tells the id of a terminal that a phone has typed into. */
 export const onRemoteTyped = (handler: (id: number) => void) => listen<number>('remote-typed', ({ payload }) => handler(payload));

@@ -20,7 +20,7 @@ use crate::proto::{Answer, Ask, FromMac, FromPhone, Kind, MAX_PICTURE, MAX_SAVED
 use crate::relay::{self, Alert, FromRelay, ID_BYTES, Refusal, ToRelay};
 use crate::tap::{Next, Terminals, Watch};
 
-pub const MAX_DEVICES: usize = 3;
+pub const MAX_DEVICES: usize = 5;
 const PAIRING: Duration = Duration::from_secs(120);
 const PAIRING_FAILURES: u32 = 3;
 const HANDSHAKE: Duration = Duration::from_secs(10);
@@ -304,6 +304,11 @@ impl Host {
         })
     }
 
+    /// Of this Mac.
+    pub fn keys(&self) -> Keys {
+        lock(&self.safe).keys.clone()
+    }
+
     pub fn status(&self) -> Result<Status, Error> {
         let safe = lock(&self.safe).clone();
         let online = lock(&self.online).clone();
@@ -372,6 +377,12 @@ impl Host {
         drop(saving);
         self.editor.changed();
         saved
+    }
+
+    /// The same, for the key the relay knows it by. Nothing when there is no such phone.
+    pub fn revoke_relay(&self, relay: &str) -> Result<(), Error> {
+        let phones: Vec<String> = lock(&self.safe).devices.iter().filter(|device| device.relay == relay).map(|device| device.noise.clone()).collect();
+        phones.iter().try_for_each(|key| self.revoke(key))
     }
 
     /// Let a phone type, or only look again.

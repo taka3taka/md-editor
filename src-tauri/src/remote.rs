@@ -10,6 +10,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
+use remote_link::accounts::{self, Kind as DeviceKind, Login, Me};
 use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 pub use remote_link::proto::Place;
@@ -44,6 +45,8 @@ struct Settings {
     revoked: Vec<String>,
     /// Keys of phones that may only look, whatever the keychain says.
     view_only: Vec<String>,
+    /// Keys of the devices that were in the account of the user last time. None before the first.
+    account_devices: Option<Vec<String>>,
 }
 
 struct Running {
@@ -407,6 +410,7 @@ fn connect(app: &AppHandle, relay: &str, turn: u64) -> Result<(), String> {
 
 /// Connect at the start of the app, when it was left on.
 pub fn start(app: &AppHandle) {
+    watch_account(app);
     let settings = load_settings(app);
     if !settings.enabled {
         return;
@@ -419,6 +423,102 @@ pub fn start(app: &AppHandle) {
         }
         let _ = app.emit(CHANGED, ());
     });
+}
+
+/// How often the account is asked for devices that are new.
+const ACCOUNT_EVERY: Duration = Duration::from_secs(60);
+
+/// Tell the user when a device was added to the account: it could have been somebody else.
+fn watch_account(app: &AppHandle) {
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        loop {
+            tokio_sleep(ACCOUNT_EVERY).await;
+            if let Ok(Some((_, Some(me)))) = account(&app).await {
+                let _ = tell_new_devices(&app, &me);
+            }
+        }
+    });
+}
+
+async fn tokio_sleep(time: Duration) {
+    let _ = tauri::async_runtime::spawn_blocking(move || std::thread::sleep(time)).await;
+}
+
+/// The names of those that are new.
+fn new_devices(before: Option<&[String]>, me: &Me) -> Vec<String> {
+    let Some(before) = before else { return Vec::new() };
+    me.devices.iter().filter(|device| !before.contains(&device.key)).map(|device| device.name.clone()).collect()
+}
+
+fn gone_devices(before: Option<&[String]>, now: &[String]) -> Vec<String> {
+    before.unwrap_or_default().iter().filter(|key| !now.contains(key)).cloned().collect()
+}
+
+fn tell_new_devices(app: &AppHandle, me: &Me) -> Result<(), String> {
+    use tauri_plugin_notification::NotificationExt;
+    let before = load_settings(app).account_devices;
+    let now: Vec<String> = me.devices.iter().map(|device| device.key.clone()).collect();
+    if before.as_ref() == Some(&now) {
+        return Ok(());
+    }
+    // Stopped or removed in the browser: it must not come back without somebody at this Mac.
+    // Noted only after that, so that it is tried again when it fails
+    for key in gone_devices(before.as_deref(), &now) {
+        host()?.revoke_relay(&key).map_err(|e| e.to_string())?;
+    }
+    change_settings(app, |settings| settings.account_devices = Some(now))?;
+    for name in new_devices(before.as_deref(), me) {
+        let _ = app.notification().builder().title("MD-E").body(format!("アカウントに「{name}」が追加されました。心当たりがなければ、ブラウザの画面で止めてください")).show();
+    }
+    Ok(())
+}
+
+/// Where the accounts of the relay are, and whose this Mac is. None when the relay has no accounts.
+async fn account(app: &AppHandle) -> Result<Option<(String, Option<Me>)>, String> {
+    let keys = host()?.keys();
+    let relay = load_settings(app).relay;
+    let Some(origin) = accounts::origin(&relay).await.map_err(|e| e.to_string())? else { return Ok(None) };
+    let me = accounts::me(&origin, &keys).await.map_err(|e| e.to_string())?;
+    Ok(Some((origin, me)))
+}
+
+#[derive(Serialize)]
+pub struct Account {
+    origin: String,
+    me: Option<Me>,
+    /// Which of the devices this is.
+    key: String,
+}
+
+/// Nothing when the relay has no accounts.
+#[tauri::command]
+pub async fn remote_account(app: AppHandle) -> Result<Option<Account>, String> {
+    let Some((origin, me)) = account(&app).await? else { return Ok(None) };
+    if let Some(me) = &me {
+        tell_new_devices(&app, me)?;
+    }
+    Ok(Some(Account { origin, me, key: host()?.keys().relay_public().map_err(|e| e.to_string())? }))
+}
+
+/// Opens the browser. Returns what it has to show as well.
+#[tauri::command]
+pub async fn remote_login(app: AppHandle) -> Result<String, String> {
+    use tauri_plugin_opener::OpenerExt;
+    let keys = host()?.keys();
+    let origin = accounts::origin(&load_settings(&app).relay).await.map_err(|e| e.to_string())?.ok_or("This relay has no accounts")?;
+    let Login { code, url } = accounts::begin(&origin, &keys, DeviceKind::Mde, &computer_name()).await.map_err(|e| e.to_string())?;
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())?;
+    Ok(code)
+}
+
+#[tauri::command]
+pub async fn remote_logout(app: AppHandle) -> Result<(), String> {
+    let keys = host()?.keys();
+    if let Some(origin) = accounts::origin(&load_settings(&app).relay).await.map_err(|e| e.to_string())? {
+        accounts::leave(&origin, &keys).await.map_err(|e| e.to_string())?;
+    }
+    change_settings(&app, |settings| settings.account_devices = None).map(drop)
 }
 
 fn host() -> Result<Arc<Host>, String> {
@@ -523,6 +623,19 @@ pub async fn remote_allow_typing(key: String, allow: bool) -> Result<(), String>
 #[cfg(test)]
 mod tests {
     use super::{Device, Forbidden, PICTURE_AGE, Settings, keep_picture};
+
+    #[test]
+    fn tells_only_of_devices_that_are_new() {
+        use super::{DeviceKind, Me, accounts, gone_devices, new_devices};
+        let keys = |keys: &[&str]| keys.iter().map(|key| key.to_string()).collect::<Vec<_>>();
+        assert!(gone_devices(None, &keys(&["a"])).is_empty());
+        assert_eq!(gone_devices(Some(&keys(&["a", "b"])), &keys(&["b", "c"])), ["a"]);
+        let device = |key: &str| accounts::Device { key: key.into(), kind: DeviceKind::Mdr, name: format!("name {key}"), added: 0, seen: None };
+        let me = Me { name: "a".into(), devices: vec![device("a"), device("b")] };
+        assert!(new_devices(None, &me).is_empty());
+        assert!(new_devices(Some(&["b".into(), "a".into(), "c".into()]), &me).is_empty());
+        assert_eq!(new_devices(Some(&["a".into()]), &me), ["name b"]);
+    }
 
     #[test]
     fn keeps_a_picture_for_a_while() {

@@ -206,7 +206,10 @@ pub fn run() {
             remote::remote_answer,
             remote::remote_revoke,
             remote::remote_allow_typing,
-            remote::remote_unfit
+            remote::remote_unfit,
+            remote::remote_account,
+            remote::remote_login,
+            remote::remote_logout
         ])
         .setup(|app| {
             remote::start(app.handle());

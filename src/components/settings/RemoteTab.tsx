@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
 import { writeText } from '@tauri-apps/plugin-clipboard-manager';
+import RemoteAccountCard from './RemoteAccountCard';
 import {
   allowRemoteTyping,
   answerRemotePhone,
@@ -31,7 +32,7 @@ import {
 } from '../../api/remoteApi';
 
 /** The same as `MAX_DEVICES` on the Rust side. */
-const MAX_PHONES = 3;
+const MAX_PHONES = 5;
 const QR_SIZE_PX = 240;
 /** Empty space around a QR code, in modules. */
 const QUIET = 4;
@@ -131,6 +132,9 @@ const RemoteTab: React.FC = () => {
           )}
         </CardContent>
       </Card>
+
+      {/* Another relay can have other accounts */}
+      {host && <RemoteAccountCard key={status.relay} />}
 
       {host && (
         <Card>

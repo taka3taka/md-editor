@@ -57,3 +57,18 @@ pub async fn remote_allow_typing() -> Result<(), String> {
     Err(UNSUPPORTED.into())
 }
 pub fn answered(_id: u32, _data: &[u8]) {}
+
+#[tauri::command]
+pub async fn remote_account() -> Option<()> {
+    None
+}
+
+#[tauri::command]
+pub async fn remote_login() -> Result<String, String> {
+    Err(UNSUPPORTED.into())
+}
+
+#[tauri::command]
+pub async fn remote_logout() -> Result<(), String> {
+    Err(UNSUPPORTED.into())
+}

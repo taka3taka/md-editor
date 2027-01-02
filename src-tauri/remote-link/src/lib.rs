@@ -4,6 +4,7 @@
 //! everything between the Mac and the phone is encrypted with Noise. A phone
 //! can look, and type only after the user of the Mac has allowed it to.
 
+pub mod accounts;
 pub mod code;
 pub mod input;
 pub mod keys;
