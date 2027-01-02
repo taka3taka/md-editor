@@ -815,7 +815,7 @@
   },
   "tray": {
     "show": "Tampilkan MD-E",
-    "create": "Buat…",
+    "create": "Buat situs atau file dengan AI…",
     "agents": "Terminal AI",
     "busy": "bekerja",
     "waiting": "menunggu jawaban Anda",
@@ -832,7 +832,7 @@
     "askAgents": "Claude Code, Codex, dan Gemini kembali ke percakapan yang sama. Terminal lain akan ditutup."
   },
   "create": {
-    "title": "Buat",
+    "title": "Buat situs atau file dengan AI",
     "what": "Yang ingin dibuat",
     "example": "Contoh: aplikasi untuk mengelola peminjaman alat",
     "kind": "Jenis",

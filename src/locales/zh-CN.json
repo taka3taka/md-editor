@@ -855,7 +855,7 @@
   },
   "tray": {
     "show": "显示 MD-E",
-    "create": "创建…",
+    "create": "用 AI 创建网站或文件…",
     "agents": "AI 终端",
     "busy": "处理中",
     "waiting": "等待您的回复",
@@ -872,7 +872,7 @@
     "askAgents": "Claude Code、Codex 和 Gemini 下次打开时会回到同一对话。其他终端将关闭。"
   },
   "create": {
-    "title": "创建",
+    "title": "用 AI 创建网站或文件",
     "what": "要创建的内容",
     "example": "例如：管理设备借用的应用",
     "kind": "类型",

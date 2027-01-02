@@ -815,7 +815,7 @@
   },
   "tray": {
     "show": "Mostrar MD-E",
-    "create": "Crear…",
+    "create": "Crear un sitio o archivo con IA…",
     "agents": "Terminales de IA",
     "busy": "trabajando",
     "waiting": "espera su respuesta",
@@ -832,7 +832,7 @@
     "askAgents": "Claude Code, Codex y Gemini volverán a la misma conversación. Los demás terminales se cerrarán."
   },
   "create": {
-    "title": "Crear",
+    "title": "Crear un sitio o archivo con IA",
     "what": "Qué crear",
     "example": "Ejemplo: una aplicación para gestionar préstamos de equipos",
     "kind": "Tipo",

@@ -815,7 +815,7 @@
   },
   "tray": {
     "show": "Hiện MD-E",
-    "create": "Tạo…",
+    "create": "Tạo trang web hoặc tệp bằng AI…",
     "agents": "Terminal AI",
     "busy": "đang xử lý",
     "waiting": "đang chờ bạn trả lời",
@@ -832,7 +832,7 @@
     "askAgents": "Claude Code, Codex và Gemini sẽ trở lại cùng cuộc trò chuyện. Các terminal khác sẽ đóng."
   },
   "create": {
-    "title": "Tạo",
+    "title": "Tạo trang web hoặc tệp bằng AI",
     "what": "Nội dung cần tạo",
     "example": "Ví dụ: ứng dụng quản lý mượn thiết bị",
     "kind": "Loại",

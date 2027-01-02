@@ -20,7 +20,7 @@ export const folderNameOf = (request: string, now = new Date()) => {
   return `${now.getFullYear()}${two(now.getMonth() + 1)}${two(now.getDate())}-${titleOf(request)}`;
 };
 
-export const promptOf = (kind: MakeKind, request: string, rules: string) => `MD-E の「作る」から頼みます。次のものを作ってください。
+export const promptOf = (kind: MakeKind, request: string, rules: string) => `MD-E の「AI でサイト・ファイルを作成」から頼みます。次のものを作ってください。
 
 種類: ${KIND_WORDS[kind]}
 

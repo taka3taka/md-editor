@@ -815,7 +815,7 @@
   },
   "tray": {
     "show": "MD-E anzeigen",
-    "create": "Erstellen…",
+    "create": "Website oder Datei mit KI erstellen…",
     "agents": "KI-Terminals",
     "busy": "arbeitet",
     "waiting": "wartet auf Sie",
@@ -832,7 +832,7 @@
     "askAgents": "Claude Code, Codex und Gemini kehren beim nächsten Start zur selben Unterhaltung zurück. Andere Terminals werden geschlossen."
   },
   "create": {
-    "title": "Erstellen",
+    "title": "Website oder Datei mit KI erstellen",
     "what": "Was erstellt werden soll",
     "example": "Beispiel: eine App zur Verwaltung von Geräteausleihen",
     "kind": "Art",

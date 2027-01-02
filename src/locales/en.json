@@ -1000,7 +1000,7 @@
   },
   "tray": {
     "show": "Show MD-E",
-    "create": "Create…",
+    "create": "Create a site or file with AI…",
     "agents": "AI terminals",
     "busy": "working",
     "waiting": "waiting for you",
@@ -1017,7 +1017,7 @@
     "askAgents": "Claude Code, Codex and Gemini come back to the same conversation the next time. Other terminals are closed."
   },
   "create": {
-    "title": "Create",
+    "title": "Create a site or file with AI",
     "what": "What to make",
     "example": "Example: an app to manage equipment loans",
     "kind": "Kind",

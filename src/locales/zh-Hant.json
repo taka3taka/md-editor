@@ -815,7 +815,7 @@
   },
   "tray": {
     "show": "顯示 MD-E",
-    "create": "建立…",
+    "create": "用 AI 建立網站或檔案…",
     "agents": "AI 終端機",
     "busy": "處理中",
     "waiting": "等待您的回覆",
@@ -832,7 +832,7 @@
     "askAgents": "Claude Code、Codex 和 Gemini 下次開啟時會回到同一對話。其他終端機將關閉。"
   },
   "create": {
-    "title": "建立",
+    "title": "用 AI 建立網站或檔案",
     "what": "要建立的內容",
     "example": "例如：管理設備借用的應用程式",
     "kind": "類型",

@@ -815,7 +815,7 @@
   },
   "tray": {
     "show": "MD-E 표시",
-    "create": "만들기…",
+    "create": "AI로 사이트·파일 만들기…",
     "agents": "AI 터미널",
     "busy": "작업 중",
     "waiting": "답변을 기다리는 중",
@@ -832,7 +832,7 @@
     "askAgents": "Claude Code, Codex, Gemini는 다음에 열 때 같은 대화로 돌아옵니다. 다른 터미널은 닫힙니다."
   },
   "create": {
-    "title": "만들기",
+    "title": "AI로 사이트·파일 만들기",
     "what": "만들 것",
     "example": "예: 비품 대여를 관리하는 앱",
     "kind": "종류",
