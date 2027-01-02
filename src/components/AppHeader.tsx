@@ -124,7 +124,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
         }}
       >
         {/* Above the folder panel */}
-        <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', minWidth: `${Math.max(0, leftWidth - folderStart)}px`, pl: terminalOnLeft ? 1 : 0, pr: 0.5 }}>
+        <Box data-testid="header-folder" sx={{ order: terminalOnLeft ? 1 : 0, display: 'flex', alignItems: 'center', flexShrink: 0, boxSizing: 'border-box', minWidth: `${Math.max(0, leftWidth - folderStart)}px`, pl: terminalOnLeft ? 1 : 0, pr: 0.5 }}>
           {/* The title that the window no longer shows */}
           <Box sx={{ flex: 1, pr: overlayTitleBar ? 1 : 0, whiteSpace: 'nowrap', cursor: 'default', userSelect: 'none', typography: 'body2', fontSize: '0.8125rem', fontWeight: 600 }}>
             {overlayTitleBar && t('app.title')}
@@ -133,7 +133,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
             <Tooltip title={t('folderTree.toggleExplorer')}>
               <IconButton color="inherit" aria-label={t('folderTree.toggleExplorer')} onClick={onFolderTreeToggle} sx={{ mr: 0.5, opacity: folderTreePanelOpen ? 1 : 0.5 }}>
                 {/* Drawn with the panel on the right */}
-                <ViewSidebarOutlined sx={{ transform: 'scaleX(-1)' }} />
+                <ViewSidebarOutlined sx={{ transform: terminalOnLeft ? 'none' : 'scaleX(-1)' }} />
               </IconButton>
             </Tooltip>
           )}

@@ -77,6 +77,8 @@ interface FolderTreePanelProps {
   onHeaderClick?: () => void;
   collapsed?: boolean;
   width?: number;
+  /** At the right edge of the window. */
+  onRight?: boolean;
   onRenameRequest?: (filePath: string) => void;
   onRevealRequest?: (filePath: string) => void;
   onCopyPaths?: (paths: string[]) => void;
@@ -319,6 +321,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
   onHeaderClick,
   collapsed = false,
   width = 280,
+  onRight = false,
   onRenameRequest,
   onRevealRequest,
   onCopyPaths,
@@ -450,7 +453,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
         display: 'flex',
         flexDirection: 'column',
         height: '100%',
-        borderRight: 1,
+        [onRight ? 'borderLeft' : 'borderRight']: 1,
         borderColor: 'divider',
         bgcolor: 'background.paper',
       }}

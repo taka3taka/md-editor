@@ -112,6 +112,8 @@ interface UseSidebarWidthDragParams {
    * Without it the drag simply stops at the minimum width.
    */
   onCollapse?: () => void;
+  /** It is at the right edge of the window, and grows to the left. */
+  onRight?: boolean;
 }
 
 interface UseSidebarWidthDragResult {
@@ -123,7 +125,7 @@ interface UseSidebarWidthDragResult {
  * Horizontal drag on the vertical-tab sidebar's right edge (Arc-style):
  * free resize between the min/max bounds, collapse (unpin) below the threshold.
  */
-export function useSidebarWidthDrag({ width, onWidthChange, onCollapse }: UseSidebarWidthDragParams): UseSidebarWidthDragResult {
+export function useSidebarWidthDrag({ width, onWidthChange, onCollapse, onRight = false }: UseSidebarWidthDragParams): UseSidebarWidthDragResult {
   const [isResizingWidth, setIsResizingWidth] = useState(false);
 
   const handleWidthResizeMouseDown = useCallback((event: React.MouseEvent) => {
@@ -147,7 +149,7 @@ export function useSidebarWidthDrag({ width, onWidthChange, onCollapse }: UseSid
     };
 
     const onMouseMove = (ev: MouseEvent) => {
-      const rawWidth = startWidth + (ev.clientX - startX);
+      const rawWidth = startWidth + (ev.clientX - startX) * (onRight ? -1 : 1);
       if (onCollapse && rawWidth < SIDEBAR_COLLAPSE_THRESHOLD_PX) {
         cleanup();
         onCollapse();
@@ -162,7 +164,7 @@ export function useSidebarWidthDrag({ width, onWidthChange, onCollapse }: UseSid
     document.body.style.userSelect = 'none';
     document.addEventListener('mousemove', onMouseMove);
     document.addEventListener('mouseup', onMouseUp);
-  }, [width, onWidthChange, onCollapse]);
+  }, [width, onWidthChange, onCollapse, onRight]);
 
   return { isResizingWidth, handleWidthResizeMouseDown };
 }

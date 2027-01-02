@@ -180,8 +180,8 @@ const trackDrag = (event: React.MouseEvent, onMove: (ev: MouseEvent) => void, on
   document.addEventListener('mouseup', onUp);
 };
 
-/** The terminal list, made wider or narrower by dragging its left edge. What is `below` stays in view. */
-const TerminalList: React.FC<{ children: React.ReactNode; toolbar: React.ReactNode; below?: React.ReactNode }> = ({ children, toolbar, below }) => {
+/** The terminal list, made wider or narrower by dragging the edge towards the terminals. What is `below` stays in view. */
+const TerminalList: React.FC<{ children: React.ReactNode; toolbar: React.ReactNode; below?: React.ReactNode; onLeft: boolean }> = ({ children, toolbar, below, onLeft }) => {
   const colors = useColors();
   const [width, setWidth] = useState(() => Number(localStorage.getItem(LIST.key)) || LIST.initial);
   const listRef = useRef<HTMLDivElement>(null);
@@ -193,13 +193,13 @@ const TerminalList: React.FC<{ children: React.ReactNode; toolbar: React.ReactNo
     let next = from;
     trackDrag(event, (ev) => {
       const max = Math.max(LIST.min, (listRef.current?.parentElement?.clientWidth ?? 0) - TERMINAL_RESERVE);
-      next = Math.min(max, Math.max(LIST.min, from + start - ev.clientX));
+      next = Math.min(max, Math.max(LIST.min, from + (ev.clientX - start) * (onLeft ? 1 : -1)));
       setWidth(next);
     }, () => localStorage.setItem(LIST.key, String(next)));
   };
 
   return (
-    <Box ref={listRef} sx={{ width, maxWidth: `max(${LIST.min}px, calc(100% - ${TERMINAL_RESERVE}px))`, flexShrink: 0, display: 'flex' }}>
+    <Box ref={listRef} sx={{ width, maxWidth: `max(${LIST.min}px, calc(100% - ${TERMINAL_RESERVE}px))`, flexShrink: 0, display: 'flex', flexDirection: onLeft ? 'row-reverse' : 'row' }}>
       <Box
         data-testid="terminal-list-resize-handle"
         onMouseDown={startResize}
@@ -522,7 +522,8 @@ const TerminalPanel: React.FC<{
       />
       <Box sx={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, minHeight: 0 }}>
       {!inHeader && heading}
-      <Box sx={{ flex: 1, display: 'flex', minHeight: 0 }}>
+      {/* The list is on the outside */}
+      <Box sx={{ flex: 1, display: 'flex', flexDirection: onLeft ? 'row-reverse' : 'row', minHeight: 0 }}>
         {/* One cell per terminal. Splitting only restyles the cells, so the shells keep running. */}
         <Box
           sx={{
@@ -572,6 +573,7 @@ const TerminalPanel: React.FC<{
         </Box>
         <TerminalList
           toolbar={listToolbar}
+          onLeft={onLeft}
           below={botTabs.length + closedBots.length > 0 && (
             <GroupSection
               group={{ id: BOTS_ID, label: '', title: '', bots: true, items: botTabs }}

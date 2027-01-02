@@ -375,6 +375,7 @@ const AppContent: React.FC<AppContentProps> = ({
     width: tabSidebarWidth,
     onWidthChange: onTabSidebarWidthChange,
     onCollapse: onToggleSidebarPinned,
+    onRight: terminalOnLeft,
   });
 
   // Right-edge drag handle overlaid on the pinned sidebar (not shown in the
@@ -387,7 +388,7 @@ const AppContent: React.FC<AppContentProps> = ({
         position: 'absolute',
         top: 0,
         bottom: 0,
-        right: 0,
+        [terminalOnLeft ? 'left' : 'right']: 0,
         width: 5,
         cursor: 'col-resize',
         zIndex: 10,
@@ -403,7 +404,10 @@ const AppContent: React.FC<AppContentProps> = ({
   const folderPanelResize = useSidebarWidthDrag({
     width: tabSidebarWidth,
     onWidthChange: onTabSidebarWidthChange,
+    onRight: terminalOnLeft,
   });
+  // The lists are on the outside: with the terminal on the left, the folder goes to the right
+  const folderSide = { order: terminalOnLeft ? 1 : 0 };
 
   // The terminals that came back are what one goes on with
   useEffect(() => {
@@ -555,6 +559,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onHeaderClick={handleExplorerHeaderClick}
             collapsed={explorerCollapsed}
             width={tabSidebarWidth}
+            onRight={terminalOnLeft}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
             onCopyPaths={onCopyPaths}
@@ -590,13 +595,14 @@ const AppContent: React.FC<AppContentProps> = ({
         <Box
           ref={sidebarRef}
           sx={{
+            ...folderSide,
             position: 'relative',
             width: tabSidebarWidth,
             minWidth: tabSidebarWidth,
             display: 'flex',
             flexDirection: 'column',
             height: '100%',
-            borderRight: 1,
+            [terminalOnLeft ? 'borderLeft' : 'borderRight']: 1,
             borderColor: 'divider',
             bgcolor: 'background.paper',
             overflow: 'hidden',
@@ -609,7 +615,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
       {/* Standalone vertical tab bar (pinned/fixed) */}
       {showStandaloneVerticalTabs && (
-        <Box sx={{ position: 'relative', display: 'flex', flexShrink: 0 }}>
+        <Box sx={{ ...folderSide, position: 'relative', display: 'flex', flexShrink: 0 }}>
           <TabBar
             tabs={tabs}
             activeTabId={activeTabId}
@@ -691,7 +697,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
       {/* Standalone persistent folder tree (horizontal tab mode) */}
       {showPersistentFolderTree && tabLayout === 'horizontal' && (
-        <Box sx={{ position: 'relative', display: 'flex', flexShrink: 0 }}>
+        <Box sx={{ ...folderSide, position: 'relative', display: 'flex', flexShrink: 0 }}>
           <FolderTreePanel
             rootFolderName={folderTreeRootFolderName}
             tree={folderTree}
@@ -707,6 +713,7 @@ const AppContent: React.FC<AppContentProps> = ({
             onSearchText={() => setTextSearchOpen(true)}
             onCreate={onFolderTreeCreate}
             width={tabSidebarWidth}
+            onRight={terminalOnLeft}
             onRenameRequest={onRenameRequest}
             onRevealRequest={onRevealRequest}
             onCopyPaths={onCopyPaths}
@@ -721,7 +728,7 @@ const AppContent: React.FC<AppContentProps> = ({
               position: 'absolute',
               top: 0,
               bottom: 0,
-              right: -3,
+              [terminalOnLeft ? 'left' : 'right']: -3,
               width: 6,
               cursor: 'col-resize',
               zIndex: 10,
@@ -735,7 +742,7 @@ const AppContent: React.FC<AppContentProps> = ({
 
       {/* The terminal sits below or beside the editor. Only the direction
           changes, so moving it does not restart the shells. On the left it goes
-          before the folder too, so this box steps out of the way. */}
+          before the files, and the folder after them, so this box steps out of the way. */}
       <Box sx={{ display: terminalOnLeft ? 'contents' : 'flex', flexDirection: terminalPosition === 'right' ? 'row' : 'column', flex: 1, minWidth: 0, overflow: 'hidden' }}>
       {/* Hidden rather than removed, so the editor keeps its state */}
       {tabSlot && createPortal(tabBar, tabSlot)}

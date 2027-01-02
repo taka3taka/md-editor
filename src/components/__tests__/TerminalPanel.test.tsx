@@ -132,6 +132,15 @@ it('goes to the left of the files and back', async () => {
   expect(panel).toHaveStyle({ order: '0' });
   fireEvent.click(screen.getByRole('button', { name: 'terminal.swap' }));
   expect(panel).toHaveStyle({ order: '-1', flexDirection: 'row-reverse' });
+  // The list is on the outside, and gets wider to the right
+  const list = screen.getByTestId('terminal-list-resize-handle').parentElement!;
+  expect(list.parentElement).toHaveStyle({ flexDirection: 'row-reverse' });
+  Object.defineProperty(list.parentElement!, 'clientWidth', { value: 600 });
+  fireEvent.mouseDown(screen.getByTestId('terminal-list-resize-handle'), { clientX: 200 });
+  fireEvent.mouseMove(document, { clientX: 250 });
+  fireEvent.mouseUp(document);
+  expect(list).toHaveStyle({ width: '250px' });
+  localStorage.removeItem('mdviewer.terminalListWidth');
   expect(initialState().swapped).toBe(true);
   fireEvent.click(screen.getByRole('button', { name: 'terminal.swap' }));
   expect(panel).toHaveStyle({ order: '0' });
