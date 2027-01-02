@@ -226,12 +226,16 @@ fn note(list: &mut Vec<String>, key: &str) {
 }
 
 impl Settings {
-    /// Removals are never undone: a phone that is added again comes with a new key.
+    /// Only `readmit` undoes a removal, when the user lets the phone in once more at this Mac.
     fn forbid(&mut self, key: &str, what: Forbidden) {
         note(match what {
             Forbidden::Everything => &mut self.revoked,
             Forbidden::Typing => &mut self.view_only,
         }, key);
+    }
+
+    fn readmit(&mut self, key: &str) {
+        self.revoked.retain(|other| other != key);
     }
 
     /// What is left of what the keychain says.
@@ -360,6 +364,11 @@ impl Editor for ThisEditor {
 
     fn forbid(&self, key: &str, what: Forbidden) -> Result<(), remote_link::Error> {
         change_settings(&self.0, |settings| settings.forbid(key, what))?;
+        Ok(())
+    }
+
+    fn readmit(&self, key: &str) -> Result<(), remote_link::Error> {
+        change_settings(&self.0, |settings| settings.readmit(key))?;
         Ok(())
     }
 
@@ -668,10 +677,14 @@ mod tests {
         let mut settings = Settings::default();
         settings.forbid("a", Forbidden::Typing);
         settings.forbid("c", Forbidden::Everything);
-        let settings: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
+        let mut settings: Settings = serde_json::from_str(&serde_json::to_string(&settings).unwrap()).unwrap();
         let mut devices = vec![phone("a", true), phone("b", true), phone("c", true)];
         settings.restrict(&mut devices);
         assert_eq!(devices, [phone("a", false), phone("b", true)]);
+        settings.readmit("c");
+        let mut devices = vec![phone("c", false)];
+        settings.restrict(&mut devices);
+        assert_eq!(devices, [phone("c", false)]);
     }
 
     #[test]

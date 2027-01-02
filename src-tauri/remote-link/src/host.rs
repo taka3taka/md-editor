@@ -168,6 +168,8 @@ pub trait Editor: Send + Sync {
     /// Notes at once what the phone with this key lost, so that it stays that
     /// way when `save` fails or the editor ends before it.
     fn forbid(&self, key: &str, what: Forbidden) -> Result<(), Error>;
+    /// The user has let this phone in once more, and this was saved.
+    fn readmit(&self, key: &str) -> Result<(), Error>;
     /// It may type, and this was saved.
     fn permit_typing(&self, key: &str) -> Result<(), Error>;
     /// The status is another one.
@@ -1134,8 +1136,11 @@ impl Session<'_> {
             let mut changed = safe.clone();
             changed.devices.retain(|other| other.noise != device.noise && other.relay != device.relay);
             if changed.devices.len() < MAX_DEVICES {
+                let key = device.noise.clone();
                 changed.devices.push(device);
-                if self.host.editor.save(&changed).is_ok() {
+                // It may have been removed before. Without the second part it would be gone after the next start
+                if self.host.editor.save(&changed).and_then(|()| self.host.editor.readmit(&key)).is_ok() {
+                    lock(&self.host.unsaved).retain(|other| other.noise != key);
                     *safe = changed;
                     drop(safe);
                     self.say(id, &mut sealed, FromMac::Paired { mac: self.host.name.clone() })?;
