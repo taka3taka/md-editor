@@ -483,7 +483,7 @@
     "remote": {
       "title": "Phone",
       "enable": "Show the terminals on a phone",
-      "enableDescription": "The iPhone app can look at the open terminals, also from outside. Only the phones you allow below can type. What is sent is encrypted between this Mac and the phone; the relay server cannot read it.",
+      "enableDescription": "The iPhone app can look at the open terminals, also from outside. They also see the files in the folder that is open in the folder panel, even while the panel is hidden. Only the phones you allow below can type. What is sent is encrypted between this Mac and the phone; the relay server cannot read it.",
       "relay": "Relay server",
       "relayDescription": "Turn this off to change it.",
       "number": "Add this number to the relay server so that it lets this Mac in:",
@@ -493,8 +493,8 @@
       "added": "Added {{date}}",
       "add": "Add an iPhone",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
-      "askTitle": "Let \"{{name}}\" see the terminals?",
-      "askDescription": "Only allow this when your iPhone shows the same number.",
+      "askTitle": "Let \"{{name}}\" see the terminals and files?",
+      "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
       "allow": "Allow",
       "deny": "Do not allow",
       "remove": "Remove",
@@ -510,7 +510,7 @@
       "unsaved": "The removal could not be saved. Remove it once more",
       "mayType": "Allow typing",
       "mayTypeTitle": "Let “{{name}}” type?",
-      "mayTypeDescription": "This phone will be able to type into every terminal. Whoever can type can read and change the files of this computer, with commands or by telling an AI to. Only allow this for your own phone. Turning the switch off takes it back at once."
+      "mayTypeDescription": "This phone will be able to type into every terminal and save files in the open folder. Whoever can type can read and change the files of this computer, with commands or by telling an AI to. Only allow this for your own phone. Turning the switch off takes it back at once."
     }
   },
   "fileOperations": {

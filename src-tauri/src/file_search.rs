@@ -238,6 +238,32 @@ fn list(dir: &Path, scope: &Scope, over: &dyn Fn() -> bool, files: &mut Vec<(Str
     }
 }
 
+/// Files the app can open, and folders, with all words in their name. Those near `root` come
+/// first. Returns whether there may be more as well.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn find_names(root: &Path, text: &str, patience: Duration, go_on: &dyn Fn() -> bool) -> (Vec<(String, bool)>, bool) {
+    let (words, start) = (words(text, false), Instant::now());
+    let mut found = Vec::new();
+    let mut folders = std::collections::VecDeque::from([root.to_path_buf()]);
+    while !words.is_empty() && let Some(folder) = folders.pop_front() {
+        if start.elapsed() > patience || !go_on() {
+            return (found, true);
+        }
+        for entry in directory_entries(&folder, false, false).unwrap_or_default() {
+            if has_name(&entry.name, &words) {
+                if found.len() == MAX_FOUND {
+                    return (found, true);
+                }
+                found.push((entry.path.clone(), entry.is_directory));
+            }
+            if entry.is_directory && entry.name != SKIPPED && !Path::new(&entry.path).is_symlink() {
+                folders.push_back(entry.path.into());
+            }
+        }
+    }
+    (found, false)
+}
+
 fn search(query: &TextQuery, turn: u64) -> Result<Found, String> {
     let wanted = TextSearch::new(query)?;
     let root = Path::new(&query.folder);

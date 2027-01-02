@@ -7,7 +7,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use futures_util::{SinkExt, StreamExt};
 use serde::{Deserialize, Serialize};
-use tokio::sync::{Notify, mpsc};
+use tokio::sync::{Notify, Semaphore, mpsc};
 use tokio_tungstenite::tungstenite::Message;
 
 use crate::Error;
@@ -16,7 +16,7 @@ use crate::code::{Code, Secret};
 use crate::input::{Input, Outcome, Typist};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
-use crate::proto::{FromMac, FromPhone, MAX_PICTURE, MacMessage, Terminal, read_picture_part};
+use crate::proto::{Answer, Ask, FromMac, FromPhone, MAX_PICTURE, MAX_SAVED, MacMessage, Terminal, Why, pack_answer, read_picture_part, read_text_part};
 use crate::relay::{self, Alert, FromRelay, ID_BYTES, Refusal, ToRelay};
 use crate::tap::{Next, Terminals, Watch};
 
@@ -35,6 +35,12 @@ const MAX_TOKENS: u32 = 4;
 const FLUSH: Duration = Duration::from_millis(16);
 /// Bytes on the way to a phone, after which the rest waits here.
 const WINDOW: u64 = 256 * 1024;
+/// The same for files. Less, so that the answers to `Ping` are not held up for long.
+const FILE_WINDOW: u64 = 64 * 1024;
+/// A phone gives up when nothing has arrived completely for three seconds.
+const FILE_CHUNK: usize = 16 * 1024;
+/// Questions about files at the same time. A disk that does not answer must not take all threads.
+const FILE_THREADS: usize = 4;
 /// The relay is heard from every 25 seconds.
 const SILENCE: Duration = Duration::from_secs(60);
 const WAIT: Duration = Duration::from_secs(1);
@@ -137,6 +143,10 @@ pub trait Editor: Send + Sync {
     fn write(&self, id: u32, bytes: &[u8]) -> Result<(), Error>;
     /// Keeps a picture from a phone for a while, and returns where. Fails when it is none.
     fn keep_picture(&self, picture: &[u8]) -> Result<String, Error>;
+    /// Answers about the folder that is open, and nothing outside of it. `text` is the one to
+    /// be saved. Returns the content of the file as well. May take a while, and is to stop
+    /// as soon as `go_on` says no: the phone has moved on, or may not save any more.
+    fn file(&self, root: Option<&str>, ask: &Ask, text: &[u8], go_on: &dyn Fn() -> bool) -> (Answer, Vec<u8>);
     /// An agent has asked something since the last time.
     fn asked(&self, id: u32) -> bool;
     /// Gives a terminal the size of a phone, or its own again.
@@ -189,6 +199,7 @@ pub struct Host {
     /// Counts how often typing was forbidden, so that the latest answer of the user counts.
     denials: AtomicU64,
     fits: Arc<Fits>,
+    files: Arc<Semaphore>,
     editor: Arc<dyn Editor>,
 }
 
@@ -278,6 +289,7 @@ impl Host {
             on: Arc::default(),
             denials: AtomicU64::new(0),
             fits: Arc::default(),
+            files: Arc::new(Semaphore::new(FILE_THREADS)),
             editor,
         })
     }
@@ -557,6 +569,22 @@ struct Peer {
     /// Content of terminals, in bytes.
     sent: u64,
     received: u64,
+    /// What has arrived of the text for the `File` with this number.
+    text: (u64, Vec<u8>),
+    file: Option<FileAnswer>,
+    /// Like `sent` and `received`, for files.
+    filed: u64,
+    filed_received: u64,
+}
+
+/// The answer that a phone waits for.
+struct FileAnswer {
+    n: u64,
+    /// Filled by the thread that finds it out.
+    ready: Arc<Mutex<Option<Vec<u8>>>>,
+    /// What is being sent, and how much of it was.
+    body: Vec<u8>,
+    at: usize,
 }
 
 /// The content of `FromPhone::Type`.
@@ -629,7 +657,7 @@ impl Session<'_> {
                 };
                 let Some(stage) = handshake.transpose()? else { return self.tell_relay(&ToRelay::Drop { id }) };
                 let turn = if key.is_none() { lock(&self.host.pairing).as_ref().map(|pairing| pairing.turn) } else { None };
-                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), tokens: 0, relay: key, turn, watch: None, fit: None, list: None, typing: None, picture: Default::default(), sent: 0, received: 0 });
+                self.peers.insert(id, Peer { stage, since: Instant::now(), heard: Instant::now(), tokens: 0, relay: key, turn, watch: None, fit: None, list: None, typing: None, picture: Default::default(), sent: 0, received: 0, text: Default::default(), file: None, filed: 0, filed_received: 0 });
             }
             FromRelay::Close { id } => self.forget(id),
             _ => return Err("Unexpected message of the relay".into()),
@@ -740,6 +768,19 @@ impl Session<'_> {
                     peer.picture.1.extend(data);
                     return Ok(Peer { stage: Stage::Live(sealed), ..peer });
                 }
+                if let Some((n, data)) = read_text_part(&message) {
+                    // Without the permission it is answered when the `File` itself arrives
+                    if self.host.may_type(peer.relay.as_ref()) {
+                        if peer.text.0 != n {
+                            peer.text = (n, Vec::new());
+                        }
+                        if peer.text.1.len() + data.len() > MAX_SAVED {
+                            return Err("The text is too large".into());
+                        }
+                        peer.text.1.extend(data);
+                    }
+                    return Ok(Peer { stage: Stage::Live(sealed), ..peer });
+                }
                 match serde_json::from_slice(&message)? {
                     FromPhone::Watch { id: terminal } => {
                         peer.fit = None;
@@ -776,11 +817,16 @@ impl Session<'_> {
                         self.start_typing(peer.relay.as_ref(), peer.watch.as_ref(), peer.sent, request)?;
                         peer.typing = Some(n);
                     }
-                    FromPhone::Ping { at, received } => {
-                        if received > peer.sent {
+                    FromPhone::File { n, root, ask } => {
+                        let (of, text) = std::mem::take(&mut peer.text);
+                        let text = if of == n { text } else { Vec::new() };
+                        peer.file = Some(self.start_file(peer.relay.as_ref(), n, root, ask, text)?);
+                    }
+                    FromPhone::Ping { at, received, filed } => {
+                        if received > peer.sent || filed > peer.filed {
                             return Err("Received more than was sent".into());
                         }
-                        peer.received = received;
+                        (peer.received, peer.filed_received) = (received, filed);
                         self.say(id, &mut sealed, FromMac::Pong { at, now: now() })?;
                     }
                     FromPhone::Hello | FromPhone::Pair { .. } => return Err("Unexpected message".into()),
@@ -789,6 +835,38 @@ impl Session<'_> {
             }
         };
         Ok(peer)
+    }
+
+    /// Whether this phone may type, also when asked later.
+    fn may(&self, relay: String) -> impl Fn() -> bool + Send + 'static {
+        let (safe, on) = (self.host.safe.clone(), self.host.on.clone());
+        move || on.load(Ordering::SeqCst) && lock(&safe).devices.iter().any(|device| device.relay == relay && device.may_type)
+    }
+
+    /// Not here, because it waits for the disk.
+    fn start_file(&self, relay: Option<&String>, n: u64, root: Option<String>, ask: Ask, text: Vec<u8>) -> Result<FileAnswer, Error> {
+        let may = self.may(relay.ok_or("Not added")?.clone());
+        let ready = Arc::new(Mutex::new(None));
+        let answer = FileAnswer { n, ready: ready.clone(), body: Vec::new(), at: 0 };
+        let Ok(permit) = self.host.files.clone().try_acquire_owned() else {
+            *lock(&ready) = Some(pack_answer(&Answer::Failed { why: Why::Busy }, &[]));
+            return Ok(answer);
+        };
+        let editor = self.host.editor.clone();
+        tokio::task::spawn_blocking(move || {
+            let _permit = permit;
+            let is_save = matches!(ask, Ask::Save { .. });
+            // The other one is with the phone, until it asks for something else or leaves
+            let go_on = || if is_save { may() } else { Arc::strong_count(&ready) > 1 };
+            let (answer, content) = match ask {
+                // Whoever may not type into a terminal cannot change files there either
+                Ask::Save { .. } if !go_on() => (Answer::Failed { why: Why::Refused }, Vec::new()),
+                Ask::Save { size, .. } if size != text.len() => (Answer::Failed { why: Why::Failed }, Vec::new()),
+                _ => editor.file(root.as_deref(), &ask, &text, &go_on),
+            };
+            *lock(&ready) = Some(pack_answer(&answer, &content));
+        });
+        Ok(answer)
     }
 
     /// Begins with the input, unless it was already begun over an earlier connection.
@@ -806,10 +884,7 @@ impl Session<'_> {
                 return Err("Unexpected input".into());
             }
         }
-        let may = {
-            let (safe, on, relay) = (self.host.safe.clone(), self.host.on.clone(), relay.clone());
-            move || on.load(Ordering::SeqCst) && lock(&safe).devices.iter().any(|device| device.relay == relay && device.may_type)
-        };
+        let may = self.may(relay.clone());
         let watch = watch.filter(|watch| watch.id == terminal);
         // What the phone has seen is still all there is. Checked again before it is written
         let seen = *input.seen_mut();
@@ -863,7 +938,7 @@ impl Session<'_> {
             && peer.list != list
         {
             let terminals = list.as_ref().map(|list| list.0.clone()).unwrap_or_default();
-            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true, pictures: true })?;
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true, pictures: true, files: true })?;
             peer.list = list;
         }
         self.peers.insert(id, peer);
@@ -916,6 +991,7 @@ impl Session<'_> {
             let Some(mut peer) = self.peers.remove(&id) else { continue };
             self.answer_typing(id, &mut peer)?;
             self.flush_peer(id, &mut peer)?;
+            self.flush_file(id, &mut peer)?;
             self.peers.insert(id, peer);
         }
         Ok(())
@@ -956,6 +1032,27 @@ impl Session<'_> {
                 for data in data.chunks(CHUNK) {
                     self.send(id, sealed.seal(&MacMessage::Output { id: terminal, data }.encode()?)?)?;
                 }
+            }
+        }
+        Ok(())
+    }
+
+    fn flush_file(&self, id: u32, peer: &mut Peer) -> Result<(), Error> {
+        let (Stage::Live(sealed), Some(file)) = (&mut peer.stage, &mut peer.file) else { return Ok(()) };
+        if file.body.is_empty() {
+            let Some(body) = lock(&file.ready).take() else { return Ok(()) };
+            file.body = body;
+        }
+        while peer.filed - peer.filed_received <= FILE_WINDOW && self.out.capacity() >= QUEUE / 2 {
+            let rest = &file.body[file.at..];
+            let data = &rest[..rest.len().min(FILE_CHUNK)];
+            let last = data.len() == rest.len();
+            self.send(id, sealed.seal(&MacMessage::File { n: file.n, last, data }.encode()?)?)?;
+            file.at += data.len();
+            peer.filed += data.len() as u64;
+            if last {
+                peer.file = None;
+                break;
             }
         }
         Ok(())

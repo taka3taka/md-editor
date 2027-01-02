@@ -44,6 +44,8 @@ mod codex;
 mod gemini;
 #[cfg_attr(not(target_os = "macos"), path = "remote_unsupported.rs")]
 mod remote;
+#[cfg(target_os = "macos")]
+mod remote_files;
 mod history;
 mod session_search;
 mod last_used;

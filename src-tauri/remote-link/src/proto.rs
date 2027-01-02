@@ -80,9 +80,23 @@ pub enum FromPhone {
     },
     /// Where the notifications of this phone go, or that it wants none.
     Notify { token: Option<String> },
+    /// Something about the files of the folder that is open in the editor. Only for a Mac
+    /// with `files`. Asked one at a time, and answered with `MacMessage::File`.
+    File {
+        n: u64,
+        /// The folder an earlier answer was about. Nothing at first.
+        root: Option<String>,
+        ask: Ask,
+    },
     /// Sent every second. `received` counts the bytes of `Screen` and `Output`
     /// so far; the Mac waits when too much of what it sent has not arrived.
-    Ping { at: u64, received: u64 },
+    /// `filed` is the same for `File`.
+    Ping {
+        at: u64,
+        received: u64,
+        #[serde(default)]
+        filed: u64,
+    },
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -107,6 +121,9 @@ pub enum FromMac {
         /// It takes `Input::Picture`.
         #[serde(default)]
         pictures: bool,
+        /// It understands `File`.
+        #[serde(default)]
+        files: bool,
     },
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
@@ -119,12 +136,89 @@ pub enum FromMac {
     },
 }
 
+/// Paths are inside the folder that is open in the editor, with `/` between the names.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Ask {
+    Folder { path: String },
+    /// Files and folders with all of these words in their name.
+    Find { words: String },
+    Read { path: String },
+    /// Replace the text of a file, if it is still the one with this `hash`. The new
+    /// text, of `size` bytes, was sent before.
+    Save { path: String, hash: String, size: usize },
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Entry {
+    /// In what was found, the whole path.
+    pub name: String,
+    pub dir: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "camelCase")]
+pub enum Answer {
+    /// `name` is the one of the folder that is open. `more` were left out.
+    Entries { root: String, name: String, entries: Vec<Entry>, more: bool },
+    /// Followed by the text.
+    Text { hash: String },
+    /// Followed by the picture.
+    Picture,
+    Saved { hash: String },
+    Failed { why: Why },
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Why {
+    /// None is open in the editor.
+    NoFolder,
+    /// Another one is open by now.
+    OtherFolder,
+    Missing,
+    /// Not a kind of file that is shown, or not where a phone may look.
+    Unsuitable,
+    TooLarge,
+    /// The file is not the one any more that the phone has seen.
+    Changed,
+    /// This phone may not type.
+    Refused,
+    Busy,
+    Failed,
+    /// Said by the phone itself: nothing was sent, or no answer came.
+    NotSent,
+    Unknown,
+    TooOld,
+}
+
+/// No text that a phone saves is larger, in bytes.
+pub const MAX_SAVED: usize = 1024 * 1024;
+/// So much of it is sent at once. Less than of a picture, for a slow network.
+pub const TEXT_PART: usize = 16 * 1024;
+/// No answer about files is larger.
+pub const MAX_ANSWER: usize = 11 * 1024 * 1024;
+
+/// An answer, and the content of the file if there is one.
+pub fn pack_answer(answer: &Answer, content: &[u8]) -> Vec<u8> {
+    let head = serde_json::to_vec(answer).unwrap_or_default();
+    [&(head.len() as u32).to_be_bytes()[..], &head, content].concat()
+}
+
+pub fn read_answer(bytes: &[u8]) -> Option<(Answer, &[u8])> {
+    let (size, rest) = bytes.split_first_chunk()?;
+    let (head, content) = rest.split_at_checked(u32::from_be_bytes(*size) as usize)?;
+    Some((serde_json::from_slice(head).ok()?, content))
+}
+
 /// No picture is larger.
 pub const MAX_PICTURE: usize = 4 * 1024 * 1024;
 /// So much of a picture is sent at once.
 pub const PICTURE_PART: usize = 32 * 1024;
 /// Begins a part of a picture. Everything else a phone says is JSON, which cannot begin with it.
 const PICTURE: u8 = 1;
+/// The same for the text of a file.
+const TEXT: u8 = 2;
 
 /// A part of the picture for the input with the number `n`.
 pub fn picture_part(n: u64, data: &[u8]) -> Vec<u8> {
@@ -136,9 +230,20 @@ pub fn read_picture_part(message: &[u8]) -> Option<(u64, &[u8])> {
     Some((u64::from_be_bytes(*n), data))
 }
 
+/// A part of the text for the `Ask::Save` with the number `n`.
+pub fn text_part(n: u64, data: &[u8]) -> Vec<u8> {
+    [&[TEXT][..], &n.to_be_bytes(), data].concat()
+}
+
+pub fn read_text_part(message: &[u8]) -> Option<(u64, &[u8])> {
+    let (n, data) = message.strip_prefix(&[TEXT])?.split_first_chunk()?;
+    Some((u64::from_be_bytes(*n), data))
+}
+
 const JSON: u8 = 0;
 const SCREEN: u8 = 1;
 const OUTPUT: u8 = 2;
+const FILE: u8 = 3;
 
 /// What the Mac sends, with the content of terminals as it is.
 #[derive(Debug, PartialEq)]
@@ -147,6 +252,8 @@ pub enum MacMessage<'a> {
     /// Replaces what was shown. Long ones come in parts.
     Screen { id: u32, last: bool, cols: u16, rows: u16, data: &'a [u8] },
     Output { id: u32, data: &'a [u8] },
+    /// A part of the answer to the `FromPhone::File` with this number, as of `pack_answer`.
+    File { n: u64, last: bool, data: &'a [u8] },
 }
 
 impl MacMessage<'_> {
@@ -156,6 +263,7 @@ impl MacMessage<'_> {
             Self::Screen { id, last, cols, rows, data } => {
                 [&[SCREEN][..], &id.to_be_bytes(), &[*last as u8], &cols.to_be_bytes(), &rows.to_be_bytes(), data].concat()
             }
+            Self::File { n, last, data } => [&[FILE][..], &n.to_be_bytes(), &[*last as u8], data].concat(),
             Self::Output { id, data } => [&[OUTPUT][..], &id.to_be_bytes(), data].concat(),
         })
     }
@@ -171,6 +279,10 @@ impl MacMessage<'_> {
                 data,
             },
             [OUTPUT, a, b, c, d, data @ ..] => MacMessage::Output { id: u32::from_be_bytes([*a, *b, *c, *d]), data },
+            [FILE, rest @ ..] => match rest.split_first_chunk() {
+                Some((n, [last, data @ ..])) => MacMessage::File { n: u64::from_be_bytes(*n), last: *last != 0, data },
+                _ => return Err("Unknown message".into()),
+            },
             _ => return Err("Unknown message".into()),
         })
     }
@@ -189,7 +301,7 @@ mod tests {
     #[test]
     fn does_not_expect_an_editor_of_before_to_scroll_or_erase() {
         let old = br#"{"type":"list","run":"a","terminals":[],"may_type":true}"#;
-        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, pictures: false, may_type: true, .. }));
+        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, pictures: false, files: false, may_type: true, .. }));
     }
 
     #[test]
@@ -208,7 +320,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true, files: true }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {

@@ -13,14 +13,16 @@ use std::time::Duration;
 use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 pub use remote_link::proto::Place;
+use remote_link::proto::{Answer, Ask};
 use remote_link::tap::{Label, Terminals};
 use security_framework::passwords::{get_generic_password, set_generic_password};
 use serde::{Deserialize, Serialize};
 use tauri::async_runtime::JoinHandle;
 use tauri::{AppHandle, Emitter, Manager};
+use tauri_plugin_store::StoreExt;
 
 use crate::agent::{AgentKind, AgentLaunch};
-use crate::terminal;
+use crate::{remote_files, terminal};
 
 const CHANGED: &str = "remote-changed";
 /// With the number of a terminal, and the size a phone gave it or nothing.
@@ -248,6 +250,12 @@ impl Editor for ThisEditor {
 
     fn keep_picture(&self, picture: &[u8]) -> Result<String, remote_link::Error> {
         keep_picture(&self.0.path().app_cache_dir()?.join("phone-pictures"), picture)
+    }
+
+    fn file(&self, root: Option<&str>, ask: &Ask, text: &[u8], go_on: &dyn Fn() -> bool) -> (Answer, Vec<u8>) {
+        // The one the window has loaded: opened here first, it would be saved by itself
+        let open = self.0.get_store(".app-state.dat").and_then(|store| store.get("folderTreeRoot"));
+        remote_files::answer(open.as_ref().and_then(|folder| folder.as_str()).map(Path::new), root, ask, text, go_on)
     }
 
     fn asked(&self, id: u32) -> bool {

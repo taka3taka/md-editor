@@ -217,7 +217,11 @@ pub async fn read_file(path: String) -> Result<String, String> {
 /// UTF-8 first, then Shift_JIS. Anything else is refused rather than decoded
 /// lossily, because saving it back would destroy the original.
 pub(crate) fn read_text(path: &Path) -> Result<String, String> {
-    // File size check (10MB limit)
+    decode_text(read_bytes(path)?)
+}
+
+/// Not more than 10MB.
+pub(crate) fn read_bytes(path: &Path) -> Result<Vec<u8>, String> {
     const MAX: u64 = 10 * 1024 * 1024;
     let metadata = fs::metadata(path).map_err(|_| "File not found".to_string())?;
     // Reading a pipe or a device, also through a link, might never end
@@ -233,6 +237,10 @@ pub(crate) fn read_text(path: &Path) -> Result<String, String> {
     if metadata.len() > MAX || bytes.len() as u64 > MAX {
         return Err("File too large (max 10MB)".to_string());
     }
+    Ok(bytes)
+}
+
+pub(crate) fn decode_text(bytes: Vec<u8>) -> Result<String, String> {
     match String::from_utf8(bytes) {
         Ok(content) => Ok(content
             .strip_prefix('\u{feff}')
@@ -279,17 +287,21 @@ fn check_saved_name(path_ref: &Path) -> Result<(), String> {
 // Tauri command: Save file
 #[tauri::command]
 pub async fn save_file(path: String, content: String) -> Result<(), String> {
-    check_saved_name(Path::new(&path))?;
-    crate::bot::check_saved(Path::new(&path))?;
+    save_text(&path, content)
+}
+
+pub(crate) fn save_text(path: &str, content: String) -> Result<(), String> {
+    check_saved_name(Path::new(path))?;
+    crate::bot::check_saved(Path::new(path))?;
     // A link must not lead to what could not be saved under its own name. One
     // to a file that is not there would make that file, wherever it is.
-    if fs::symlink_metadata(&path).is_ok_and(|data| data.is_symlink()) {
-        let target = fs::canonicalize(&path).map_err(|_| "Failed to save file: the link leads nowhere".to_string())?;
+    if fs::symlink_metadata(path).is_ok_and(|data| data.is_symlink()) {
+        let target = fs::canonicalize(path).map_err(|_| "Failed to save file: the link leads nowhere".to_string())?;
         check_saved_name(&target)?;
     }
 
     // Create directory
-    if let Some(parent) = Path::new(&path).parent() {
+    if let Some(parent) = Path::new(path).parent() {
         fs::create_dir_all(parent).map_err(|_| "Failed to create directory".to_string())?;
     }
 
@@ -298,7 +310,7 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
     // cloud drive, etc.) rather than a generic "Failed to save file".
     // Keep the existing file's encoding: Shift_JIS stays Shift_JIS, and a
     // UTF-8 BOM is preserved (Excel needs it to read Japanese CSV).
-    let existing = fs::read(&path).unwrap_or_default();
+    let existing = fs::read(path).unwrap_or_default();
     let was_shift_jis =
         std::str::from_utf8(&existing).is_err() && decode_shift_jis(&existing).is_some();
     let bytes = if was_shift_jis {
@@ -318,10 +330,10 @@ pub async fn save_file(path: String, content: String) -> Result<(), String> {
     };
 
     // The folders above may have been made only now
-    crate::bot::check_saved(Path::new(&path))?;
-    fs::write(&path, &bytes)
+    crate::bot::check_saved(Path::new(path))?;
+    fs::write(path, &bytes)
         .map_err(|e| format!("Failed to save file: {} ({:?})", e, e.kind()))?;
-    crate::bot::saved(Path::new(&path), &existing, &bytes);
+    crate::bot::saved(Path::new(path), &existing, &bytes);
     Ok(())
 }
 
