@@ -23,7 +23,6 @@ import {
   type SettingChangeHandler,
 } from './SettingControls';
 import MarpThemeFolderCard from './MarpThemeFolderCard';
-import NotesFolderCard from './NotesFolderCard';
 
 interface RenderingToggleRowProps {
   target: SettingsFocusTarget;
@@ -216,7 +215,6 @@ const AdvancedTab: React.FC<AdvancedTabProps> = ({
         />
       )}
 
-      <NotesFolderCard />
 
       <Card>
         <CardContent>

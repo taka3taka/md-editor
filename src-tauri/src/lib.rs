@@ -34,6 +34,8 @@ mod file_operations;
 mod file_association;
 mod commands;
 mod create;
+#[cfg_attr(not(target_os = "macos"), path = "links_unsupported.rs")]
+mod links;
 mod project_notes;
 mod file_search;
 pub mod pdf_compress;
@@ -184,6 +186,13 @@ pub fn run() {
             bot::made_open,
             create::create_settings,
             create::create_folder,
+            links::links,
+            links::links_check,
+            links::link_start,
+            links::link_poll,
+            links::link_remove,
+            links::library_sites,
+            links::library_files,
             project_notes::project_notes,
             project_notes::notes_folder,
             project_notes::set_notes_folder,

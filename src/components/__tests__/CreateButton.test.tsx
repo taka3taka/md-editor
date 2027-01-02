@@ -66,7 +66,7 @@ describe('CreateButton', () => {
   it('tells once what was made, and opens it', async () => {
     render(<MadeNotice />);
     await act(async () => { changed.tell(); });
-    made = [{ id: 3, title: 'Slides', url: '', path: '/works/a/s.html', at: 0 }];
+    made = [{ id: 3, title: 'Slides', url: '', path: '/works/a/s.html', at: 0, folder: '/works/a' }];
     await act(async () => { changed.tell(); });
     expect(await screen.findByText('create.done Slides')).toBeInTheDocument();
     fireEvent.click(screen.getByText('create.open'));

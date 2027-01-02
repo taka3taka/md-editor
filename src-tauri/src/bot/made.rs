@@ -25,6 +25,9 @@ pub struct Made {
     /// Seconds since 1970.
     #[serde(skip_deserializing)]
     pub at: i64,
+    /// Where to work on it: `path`, or the folder it is in. Empty when that is gone.
+    #[serde(skip_deserializing)]
+    pub folder: String,
 }
 
 fn is_line(text: &str) -> bool {
@@ -53,7 +56,15 @@ pub fn report(bots: &Bots, made: &Made) -> std::result::Result<i64, String> {
 }
 
 fn read(row: &Row) -> Result<Made> {
-    Ok(Made { id: row.get(0)?, title: row.get(1)?, url: row.get(2)?, path: row.get(3)?, at: row.get(4)? })
+    let path: String = row.get(3)?;
+    let folder = folder_of(&path);
+    Ok(Made { id: row.get(0)?, title: row.get(1)?, url: row.get(2)?, path, at: row.get(4)?, folder })
+}
+
+fn folder_of(path: &str) -> String {
+    let path = Path::new(path);
+    let folder = if path.is_dir() { Some(path) } else { path.parent().filter(|folder| path.exists() && folder.is_dir()) };
+    folder.map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 /// The newest first.
@@ -88,5 +99,7 @@ mod tests {
         let all = latest(&bots).unwrap();
         assert_eq!(all.iter().map(|one| one.title.as_str()).collect::<Vec<_>>(), ["資料", "備品"]);
         assert_eq!(get(&bots, 2).unwrap(), all[0]);
+        assert_eq!((all[0].folder.as_str(), all[1].folder.as_str()), (here.as_str(), ""));
+        assert_eq!(folder_of(&dir.path().join("bots.sqlite").to_string_lossy()), here);
     }
 }

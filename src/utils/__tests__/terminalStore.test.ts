@@ -14,7 +14,7 @@ describe('terminalStore', () => {
     expect(terminalStore.get().tabs).toHaveLength(1);
     expect(terminalStore.get().tabs[0].cwd).toBe('C:\\work');
     terminalStore.toggle();
-    expect(terminalStore.get().visible).toBe(false);
+    expect(terminalStore.get()).toMatchObject({ visible: true, screenHidden: true });
     terminalStore.toggle();
     expect(terminalStore.get().tabs).toHaveLength(1);
   });
@@ -95,7 +95,9 @@ describe('terminalStore', () => {
     terminalStore.open('C:\\work');
     terminalStore.setViewerHidden(true);
     expect(terminalStore.get().viewerHidden).toBe(true);
-    terminalStore.hide();
+    terminalStore.toggle();
+    // The list stays
+    expect(terminalStore.get()).toMatchObject({ visible: true, screenHidden: true });
     expect(terminalStore.get().viewerHidden).toBe(false);
 
     terminalStore.toggle();

@@ -56,7 +56,7 @@ fn check_origin(origin: &str) -> Result<(), Error> {
     if local || origin.strip_prefix("https://").is_some_and(name) { Ok(()) } else { Err("The address of the accounts is not valid".into()) }
 }
 
-fn client() -> Result<reqwest::Client, Error> {
+pub(crate) fn client() -> Result<reqwest::Client, Error> {
     relay::install_tls();
     Ok(reqwest::Client::builder().timeout(TIMEOUT).redirect(reqwest::redirect::Policy::none()).build()?)
 }

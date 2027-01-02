@@ -5,7 +5,7 @@ import { IconButton, Tooltip, type IconButtonProps } from '@mui/material';
 const TipButton: React.FC<IconButtonProps & { label: string }> = ({ label, ...props }) => {
   const button = <IconButton size="small" aria-label={label} {...props} />;
   // A disabled button tells nothing about the mouse
-  return <Tooltip title={label}>{props.disabled === undefined ? button : <span>{button}</span>}</Tooltip>;
+  return <Tooltip title={label}>{props.disabled ? <span>{button}</span> : button}</Tooltip>;
 };
 
 export default TipButton;

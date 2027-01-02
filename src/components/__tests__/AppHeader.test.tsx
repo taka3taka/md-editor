@@ -203,22 +203,28 @@ describe('AppHeader', () => {
       expect(screen.queryByLabelText('terminal.showViewer')).toBeNull();
     });
 
-    it('folds every panel with the same arrows, which turn around once it is gone', () => {
-      const arrow = (label: string) => screen.getByLabelText(label).querySelector('svg')!.getAttribute('data-testid')!.replace(/KeyboardDoubleArrow|Icon/g, '');
+    it('shows where each panel is, and whether it is shown', () => {
+      const icon = (label: string) => { const button = screen.getByLabelText(label); return `${button.dataset.side} ${button.getAttribute('aria-expanded')}`; };
       const { rerender } = render(<AppHeader {...props} folderTreePanelOpen />);
-      expect(arrow('folderTree.toggleExplorer')).toBe('Left');
+      expect(icon('folderTree.toggleExplorer')).toBe('left true');
       rerender(<AppHeader {...props} folderTreePanelOpen={false} />);
-      expect(arrow('folderTree.toggleExplorer')).toBe('Right');
+      expect(icon('folderTree.toggleExplorer')).toBe('left false');
       act(() => { terminalStore.open(); terminalStore.setPosition('right'); });
-      expect(arrow('terminal.hideViewer')).toBe('Left');
+      expect(icon('terminal.hideViewer')).toBe('left true');
       act(() => terminalStore.setViewerHidden(true));
-      expect(arrow('terminal.showViewer')).toBe('Right');
-      act(() => terminalStore.hide());
-      expect(arrow('terminal.toggle')).toBe('Left');
+      expect(icon('terminal.showViewer')).toBe('left false');
+      // Only the list is left, which has the button for the terminal
+      act(() => terminalStore.toggle());
+      expect(screen.queryByLabelText('terminal.hideViewer')).toBeNull();
+      expect(screen.queryByLabelText('terminal.toggle')).toBeNull();
+      act(() => terminalStore.toggleList());
+      expect([icon('terminal.toggle'), icon('terminal.showList')]).toEqual(['right false', 'right false']);
+      fireEvent.click(screen.getByLabelText('terminal.showList'));
+      expect(terminalStore.get()).toMatchObject({ visible: true, screenHidden: true, listHidden: false });
       act(() => { terminalStore.toggle(); terminalStore.swap(); });
-      expect([arrow('terminal.hideViewer'), arrow('folderTree.toggleExplorer')]).toEqual(['Right', 'Left']);
+      expect([icon('terminal.hideViewer'), icon('folderTree.toggleExplorer')]).toEqual(['right true', 'right false']);
       act(() => terminalStore.setPosition('bottom'));
-      expect(arrow('terminal.hideViewer')).toBe('Up');
+      expect(icon('terminal.hideViewer')).toBe('up true');
       act(() => terminalStore.swap());
     });
 

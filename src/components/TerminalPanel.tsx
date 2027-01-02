@@ -16,10 +16,11 @@ import Spinner from './Spinner';
 import { PANEL_ROW_SX } from '../constants/layout';
 import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
+import { useLinked } from '../api/linksApi';
 import { openProjectNote, useProjectNotes } from '../api/projectNotesApi';
 import { AGENTS } from '../utils/agents';
 import { botStore, useBotState } from '../utils/botStore';
-import { SPLITS, isOnLeft, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
+import { SPLITS, isOnLeft, isScreenShown, reachesHeader, splitLayout, terminalStore, useTerminalState, type TerminalTab } from '../utils/terminalStore';
 import { GROUPINGS, folderName, groupTabs, type TerminalGroup, type TerminalGrouping, BOTS_ID, formatUpdated, latestFirst, minuteOf } from '../utils/terminalGroups';
 
 /** Size along the resizable side: height at the bottom, width on the right. */
@@ -185,9 +186,17 @@ const trackDrag = (event: React.MouseEvent, onMove: (ev: MouseEvent) => void, on
 };
 
 /** The terminal list, made wider or narrower by dragging the edge towards the terminals. What is `below` stays in view. */
-const TerminalList: React.FC<{ children: React.ReactNode; toolbar: React.ReactNode; below?: React.ReactNode; onLeft: boolean }> = ({ children, toolbar, below, onLeft }) => {
+const TerminalList: React.FC<{
+  children: React.ReactNode;
+  toolbar: React.ReactNode;
+  below?: React.ReactNode;
+  onLeft: boolean;
+  width: number;
+  setWidth: (width: number) => void;
+  /** Without the terminals: as wide as it is, or as the window. */
+  alone: 'narrow' | 'wide' | null;
+}> = ({ children, toolbar, below, onLeft, width, setWidth, alone }) => {
   const colors = useColors();
-  const [width, setWidth] = useState(() => Number(localStorage.getItem(LIST.key)) || LIST.initial);
   const listRef = useRef<HTMLDivElement>(null);
 
   const startResize = (event: React.MouseEvent) => {
@@ -196,18 +205,19 @@ const TerminalList: React.FC<{ children: React.ReactNode; toolbar: React.ReactNo
     const from = listRef.current?.offsetWidth || width;
     let next = from;
     trackDrag(event, (ev) => {
-      const max = Math.max(LIST.min, (listRef.current?.parentElement?.clientWidth ?? 0) - TERMINAL_RESERVE);
+      const room = alone ? window.innerWidth / 2 : (listRef.current?.parentElement?.clientWidth ?? 0) - TERMINAL_RESERVE;
+      const max = Math.max(LIST.min, room);
       next = Math.min(max, Math.max(LIST.min, from + (ev.clientX - start) * (onLeft ? 1 : -1)));
       setWidth(next);
     }, () => localStorage.setItem(LIST.key, String(next)));
   };
 
   return (
-    <Box ref={listRef} sx={{ width, maxWidth: `max(${LIST.min}px, calc(100% - ${TERMINAL_RESERVE}px))`, flexShrink: 0, display: 'flex', flexDirection: onLeft ? 'row-reverse' : 'row' }}>
+    <Box ref={listRef} sx={{ width: alone === 'wide' ? '100%' : width, maxWidth: alone ? undefined : `max(${LIST.min}px, calc(100% - ${TERMINAL_RESERVE}px))`, flexShrink: 0, display: 'flex', flexDirection: onLeft ? 'row-reverse' : 'row' }}>
       <Box
         data-testid="terminal-list-resize-handle"
         onMouseDown={startResize}
-        sx={{ width: 4, flexShrink: 0, cursor: 'col-resize', bgcolor: colors.line, '&:hover': { bgcolor: 'primary.main' } }}
+        sx={{ width: 4, display: alone === 'wide' ? 'none' : 'block', flexShrink: 0, cursor: 'col-resize', bgcolor: colors.line, '&:hover': { bgcolor: 'primary.main' } }}
       />
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
         {toolbar}
@@ -251,6 +261,8 @@ const TerminalPanel: React.FC<{
   const { bots = [] } = useBotState();
   const botTabs = latestFirst(tabs).filter(({ tab }) => tab.agent?.bot);
   const notes = useProjectNotes(tabs);
+  const notesLinked = useLinked('notes');
+  const noteLabel = t(notesLinked ? 'terminal.note' : 'links.neededForNotes');
   const closedBots = bots.filter(({ id }) => !botTabs.some(({ tab }) => tab.agent?.bot === id));
   const [sizes, setSizes] = useState(() => ({ bottom: storedSize('bottom'), right: storedSize('right') }));
   const size = sizes[position];
@@ -261,6 +273,8 @@ const TerminalPanel: React.FC<{
   const addedDir = active?.agent?.addDirs.split('\n').map((dir) => dir.trim()).find(Boolean);
   const panelRef = useRef<HTMLDivElement>(null);
   const shown = visible && !hidden;
+  const screenShown = isScreenShown(state) && !hidden;
+  const [listWidth, setListWidth] = useState(() => Number(localStorage.getItem(LIST.key)) || LIST.initial);
   const [shellName, setShellName] = useState('');
 
   useEffect(() => {
@@ -357,7 +371,8 @@ const TerminalPanel: React.FC<{
           className="terminal-action"
           size="small"
           color="inherit"
-          label={t('terminal.note')}
+          label={noteLabel}
+          disabled={!notesLinked}
           onClick={(e) => { e.stopPropagation(); void openProjectNote(notes[tab.key]); }}
           onKeyDown={(e) => e.stopPropagation()}
           sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
@@ -398,7 +413,12 @@ const TerminalPanel: React.FC<{
   // Where the list would be
   const listBack = listHidden && <PanelToggle label={t('terminal.showList')} open={false} side={onLeft ? 'left' : 'right'} onClick={() => terminalStore.toggleList()} />;
   const inHeader = Boolean(headerSlot) && shown && reachesHeader(state);
-  const heading = (
+  const screenSide = onLeft ? 'left' : right ? 'right' : 'down';
+  const heading = !screenShown ? (
+    <Box data-testid="terminal-heading" sx={{ display: 'flex', alignItems: 'center', justifyContent: onLeft ? 'flex-start' : 'flex-end', px: 1, boxSizing: 'border-box', ...(inHeader ? { width: onLeft ? `calc(${listWidth}px - var(--header-start, 0px))` : listWidth, [onLeft ? 'borderRight' : 'borderLeft']: '1px solid', borderColor: 'divider' } : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }) }}>
+      <PanelToggle label={t('terminal.toggle')} open={false} side={screenSide} half onClick={() => terminalStore.toggle()} />
+    </Box>
+  ) : (
     <Box
       data-testid="terminal-heading"
       sx={{
@@ -418,11 +438,9 @@ const TerminalPanel: React.FC<{
         {active?.cwd ? <HeadingDir label={t('terminal.startDir')} icon={FolderOutlined} dir={active.cwd} /> : t('terminal.title')}
         {addedDir && <HeadingDir label={t('terminal.addedDir')} icon={CreateNewFolderOutlined} dir={addedDir} />}
         {active && notes[active.key] && (
-          <Tooltip title={t('terminal.note')}>
-            <IconButton size="small" color="inherit" sx={{ p: 0.25, my: -0.25 }} aria-label={t('terminal.note')} onClick={() => void openProjectNote(notes[active.key])}>
-              <StickyNote2Outlined sx={{ fontSize: 18 }} />
-            </IconButton>
-          </Tooltip>
+          <TipButton label={noteLabel} disabled={!notesLinked} color="inherit" sx={{ p: 0.25, my: -0.25 }} onClick={() => void openProjectNote(notes[active.key])}>
+            <StickyNote2Outlined sx={{ fontSize: 16 }} />
+          </TipButton>
         )}
       </Box>
       <Tooltip title={t('terminal.split')}>
@@ -455,7 +473,7 @@ const TerminalPanel: React.FC<{
         </IconButton>
       </Tooltip>
       {!onLeft && listBack}
-      <PanelToggle label={t('terminal.hide')} open side={onLeft ? 'left' : right ? 'right' : 'down'} onClick={() => terminalStore.hide()} />
+      <PanelToggle label={t('terminal.hide')} open side={screenSide} half onClick={() => terminalStore.toggle()} />
     </Box>
   );
 
@@ -507,7 +525,7 @@ const TerminalPanel: React.FC<{
         order: onLeft ? -1 : 0,
         ...(viewerHidden
           ? { flex: 1, minWidth: 0, minHeight: 0 }
-          : { ...(right ? { width: size } : { height: size }), flexShrink: 0 }),
+          : { ...(!right ? { height: size } : screenShown ? { width: size } : {}), flexShrink: 0 }),
         bgcolor: colors.screen.background,
         color: '#d4d4d4',
       }}
@@ -517,7 +535,8 @@ const TerminalPanel: React.FC<{
         onMouseDown={startResize}
         sx={{
           ...(right ? { width: 4, cursor: 'col-resize' } : { height: 4, cursor: 'row-resize' }),
-          display: viewerHidden ? 'none' : 'block',
+          // The list alone has an edge of its own
+          display: viewerHidden || (right && !screenShown) ? 'none' : 'block',
           flexShrink: 0,
           bgcolor: 'divider',
           '&:hover': { bgcolor: 'primary.main' },
@@ -530,7 +549,7 @@ const TerminalPanel: React.FC<{
         {/* One cell per terminal. Splitting only restyles the cells, so the shells keep running. */}
         <Box
           sx={{
-            flex: 1, minWidth: 0, position: 'relative', overflow: 'hidden', display: 'grid',
+            flex: 1, minWidth: 0, position: 'relative', overflow: 'hidden', display: screenShown ? 'grid' : 'none',
             gridTemplateColumns: `repeat(${layout.columns}, minmax(0, 1fr))`,
             gridTemplateRows: `repeat(${layout.rows}, minmax(0, 1fr))`,
             gap: '1px', bgcolor: colors.gap,
@@ -563,8 +582,8 @@ const TerminalPanel: React.FC<{
                     agent={tab.agent}
                     updated={tab.updated}
                     onUpdated={(time) => terminalStore.setUpdated(tab.key, time)}
-                    visible={shown && inGrid}
-                    focused={shown && isActive}
+                    visible={screenShown && inGrid}
+                    focused={screenShown && isActive}
                     onExit={() => terminalStore.close(tab.key)}
                     onSession={(id) => terminalStore.setSession(tab.key, id)}
                     onActivity={(change) => terminalStore.setActivity(tab.key, change)}
@@ -577,6 +596,9 @@ const TerminalPanel: React.FC<{
         {!listHidden && <TerminalList
           toolbar={listToolbar}
           onLeft={onLeft}
+          width={listWidth}
+          setWidth={setListWidth}
+          alone={screenShown ? null : right ? 'narrow' : 'wide'}
           below={botTabs.length + closedBots.length > 0 && (
             <GroupSection
               group={{ id: BOTS_ID, label: '', title: '', bots: true, items: botTabs }}

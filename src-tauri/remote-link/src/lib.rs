@@ -18,6 +18,8 @@ pub mod activity;
 #[cfg(feature = "host")]
 mod boundary;
 #[cfg(feature = "host")]
+pub mod fetch;
+#[cfg(feature = "host")]
 pub mod host;
 #[cfg(feature = "host")]
 pub mod tap;

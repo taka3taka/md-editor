@@ -273,7 +273,7 @@ fn load_safe(service: &str) -> Result<Safe, remote_link::Error> {
 }
 
 /// How the Mac is called in the system settings.
-fn computer_name() -> String {
+pub fn computer_name() -> String {
     let output = std::process::Command::new("/usr/sbin/scutil").args(["--get", "ComputerName"]).output();
     let name = output.map(|output| String::from_utf8_lossy(&output.stdout).trim().to_string()).unwrap_or_default();
     if name.is_empty() { "Mac".into() } else { name }

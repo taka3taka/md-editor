@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Box, Button, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, IconButton, Link, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
-import { AutoFixHigh, ExpandLess, ExpandMore, InsertDriveFileOutlined, Language } from '@mui/icons-material';
+import { Alert, Box, Button, Collapse, Dialog, DialogActions, DialogContent, DialogTitle, Link, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import { AppsOutlined, AutoFixHigh, ExpandLess, ExpandMore, InsertDriveFileOutlined, Language } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { onBotsChanged } from '../api/botApi';
 import { listMade, loadCreateSettings, openMade, type CreateSettings, type Made } from '../api/createApi';
 import { hasBots } from '../utils/botStore';
+import LibraryDialog from './LibraryDialog';
+import TipButton from './TipButton';
 import { MAKE_KINDS, startMaking, type MakeKind } from '../utils/createRequest';
 
 const SEEN_KEY = 'mdviewer.madeSeen';
@@ -107,19 +109,18 @@ export const CreateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => 
   );
 };
 
-/** Asks an agent to make a site or a file, in a new terminal. */
+/** Asks an agent to make a site or a file, in a new terminal, and lists those there are. */
 const CreateButton: React.FC<{ size?: 'small' | 'medium' }> = ({ size = 'medium' }) => {
   const { t } = useTranslation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState<'create' | 'library' | null>(null);
+  const iconSx = { fontSize: size === 'small' ? 18 : 24 };
   if (!hasBots()) return null;
   return (
     <>
-      <Tooltip title={t('create.title')}>
-        <IconButton size={size} color="inherit" aria-label={t('create.title')} onClick={() => setOpen(true)}>
-          <AutoFixHigh sx={{ fontSize: size === 'small' ? 18 : 24 }} />
-        </IconButton>
-      </Tooltip>
-      {open && <CreateDialog onClose={() => setOpen(false)} />}
+      <TipButton size={size} color="inherit" label={t('create.title')} onClick={() => setOpen('create')}><AutoFixHigh sx={iconSx} /></TipButton>
+      <TipButton size={size} color="inherit" label={t('library.title')} onClick={() => setOpen('library')}><AppsOutlined sx={iconSx} /></TipButton>
+      {open === 'create' && <CreateDialog onClose={() => setOpen(null)} />}
+      {open === 'library' && <LibraryDialog onClose={() => setOpen(null)} onCreate={() => setOpen('create')} />}
     </>
   );
 };

@@ -17,6 +17,8 @@ export interface Made {
   path: string;
   /** Seconds since 1970. */
   at: number;
+  /** Where to work on it. Empty when it is not on this computer. */
+  folder: string;
 }
 
 export const loadCreateSettings = () => invoke<CreateSettings>('create_settings');

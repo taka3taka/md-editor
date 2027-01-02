@@ -15,7 +15,7 @@ import TipButton from './TipButton';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import BotMenuButton from './bots/BotMenu';
-import { isOnLeft, terminalStore, useTerminalState } from '../utils/terminalStore';
+import { isOnLeft, isScreenShown, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
@@ -81,6 +81,8 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const { visible: terminalVisible, position, viewerHidden } = terminal;
   const terminalOnLeft = isOnLeft(terminal);
   // The file view folds away from the terminal
+  const screenShown = isScreenShown(terminal);
+  const screenSide = position === 'bottom' ? 'down' : terminal.swapped ? 'left' : 'right';
   const viewerSide = terminalOnLeft ? 'right' : position === 'right' ? 'left' : 'up';
   const overlayTitleBar = useOverlayTitleBar();
   const startPadding = overlayTitleBar ? WINDOW_BUTTONS_PX : leftWidth || terminalOnLeft ? 0 : 12;
@@ -154,11 +156,11 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               <MoreHoriz />
             </IconButton>
           </Tooltip>
-          {terminalVisible && <PanelToggle label={t('terminal.hideViewer')} open side={viewerSide} onClick={() => terminalStore.setViewerHidden(true)} />}
+          {screenShown && <PanelToggle label={t('terminal.hideViewer')} open side={viewerSide} half onClick={() => terminalStore.setViewerHidden(true)} />}
         </Box>
 
         {/* In the place of the file view that was folded away */}
-        {viewerHidden && <PanelToggle label={t('terminal.showViewer')} open={false} side={viewerSide} onClick={() => terminalStore.setViewerHidden(false)} />}
+        {viewerHidden && <PanelToggle label={t('terminal.showViewer')} open={false} side={viewerSide} half onClick={() => terminalStore.setViewerHidden(false)} />}
 
         {/* Above the terminal, whose panel puts its heading here when it reaches up to the header. */}
         <Box ref={terminalSlotRef} sx={{ order: terminalOnLeft ? -1 : 0, display: 'flex', alignSelf: 'stretch', minWidth: 0, flex: viewerHidden ? 1 : '0 0 auto' }} />
@@ -167,7 +169,12 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, pr: 1 }}>
             <CreateButton /><BotMenuButton /><AgentMenuButton />
             {terminal.tabs.length > 0
-              ? <PanelToggle label={t('terminal.toggle')} open={false} side={position === 'bottom' ? 'down' : terminal.swapped ? 'left' : 'right'} onClick={() => terminalStore.toggle()} />
+              ? (
+                <>
+                  <PanelToggle label={t('terminal.toggle')} open={false} side={screenSide} half onClick={() => terminalStore.toggle()} />
+                  <PanelToggle label={t('terminal.showList')} open={false} side={screenSide === 'left' ? 'left' : 'right'} onClick={() => terminalStore.toggleList()} />
+                </>
+              )
               // There is none to bring back, so it starts one
               : (
                 <Tooltip title={t('terminal.toggle')}>

@@ -116,6 +116,8 @@ export interface TerminalState {
   visible: boolean;
   /** The file view is put away so the terminals get its space. */
   viewerHidden: boolean;
+  /** The terminals are put away, and only their list is shown. */
+  screenHidden: boolean;
   /** The list of the terminals is put away. */
   listHidden: boolean;
   /** Beside the files, the terminals are on the left. */
@@ -168,6 +170,8 @@ export const initialState = (): TerminalState => {
     split: SPLITS.find((count) => count === split) ?? 1,
     visible: tabs.length > 0,
     viewerHidden: tabs.length > 0 && localStorage.getItem(VIEWER_KEY) === 'true',
+    // There is a terminal to begin with
+    screenHidden: false,
     listHidden: localStorage.getItem(LIST_KEY) === 'true',
     tabs,
     activeKey: active?.key ?? null,
@@ -195,9 +199,10 @@ const set = (next: TerminalState) => {
   if (next.split !== state.split) localStorage.setItem(SPLIT_KEY, String(next.split));
   if (next.folded !== state.folded) localStorage.setItem(FOLDED_KEY, JSON.stringify(next.folded));
   // Without the terminal there would be nothing left to look at
-  const viewerHidden = next.visible && next.viewerHidden;
+  const visible = next.visible && !(next.screenHidden && next.listHidden);
+  const viewerHidden = visible && !next.screenHidden && next.viewerHidden;
   if (viewerHidden !== state.viewerHidden) localStorage.setItem(VIEWER_KEY, String(viewerHidden));
-  state = { ...next, viewerHidden };
+  state = { ...next, visible, viewerHidden };
   listeners.forEach((listener) => listener());
 };
 
@@ -209,7 +214,7 @@ const unfoldFor = (tab: TerminalTab) => {
 
 const add = (opened: TerminalTab) => {
   const tab = { ...opened, updated: Date.now() };
-  set({ ...state, visible: true, tabs: [...state.tabs, tab], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
+  set({ ...state, visible: true, screenHidden: false, tabs: [...state.tabs, tab], activeKey: tab.key, agentDialog: null, folded: unfoldFor(tab) });
 };
 
 export const terminalStore = {
@@ -278,7 +283,7 @@ export const terminalStore = {
   /** Bring an open terminal to the front. */
   show(key: number) {
     const tab = state.tabs.find((other) => other.key === key);
-    if (tab) set({ ...state, visible: true, activeKey: key, folded: unfoldFor(tab) });
+    if (tab) set({ ...state, visible: true, screenHidden: false, activeKey: key, folded: unfoldFor(tab) });
   },
   setHistory(history: boolean) {
     set({ ...state, history });
@@ -309,13 +314,10 @@ export const terminalStore = {
     if (same || !state.tabs.some((tab) => tab.key === key)) return;
     set({ ...state, activity: { ...state.activity, [key]: { ...current, ...change } } });
   },
-  /** Show or hide the panel; the first time also starts a terminal. */
+  /** Show or hide the terminals, apart from their list; the first time also starts one. */
   toggle() {
     if (!state.visible && state.tabs.length === 0) this.open();
-    else set({ ...state, visible: !state.visible });
-  },
-  hide() {
-    set({ ...state, visible: false });
+    else set({ ...state, visible: true, screenHidden: isScreenShown(state) });
   },
   setPosition(position: TerminalPosition) {
     localStorage.setItem(POSITION_KEY, position);
@@ -326,8 +328,10 @@ export const terminalStore = {
     set({ ...state, swapped: !state.swapped });
   },
   toggleList() {
-    localStorage.setItem(LIST_KEY, String(!state.listHidden));
-    set({ ...state, listHidden: !state.listHidden });
+    const listHidden = state.visible && !state.listHidden;
+    localStorage.setItem(LIST_KEY, String(listHidden));
+    // Brought back alone when neither was shown
+    set({ ...state, listHidden, ...(!state.visible && { visible: true, screenHidden: true }) });
   },
   setGroupBy(groupBy: TerminalGrouping) {
     localStorage.setItem(GROUP_KEY, groupBy);
@@ -350,10 +354,10 @@ export const terminalStore = {
     const added: TerminalTab[] = [];
     while (state.tabs.length + added.length < split) added.push({ key: nextKey++, cwd: defaultCwd, updated: Date.now() });
     const tabs = [...state.tabs, ...added];
-    set({ ...state, split, visible: true, tabs, activeKey: state.activeKey ?? tabs[0].key });
+    set({ ...state, split, visible: true, screenHidden: false, tabs, activeKey: state.activeKey ?? tabs[0].key });
   },
   select(key: number) {
-    set({ ...state, activeKey: key });
+    set({ ...state, screenHidden: false, activeKey: key });
   },
   close(key: number) {
     const index = state.tabs.findIndex((tab) => tab.key === key);
@@ -365,11 +369,14 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, listHidden: false, swapped: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, screenHidden: false, listHidden: false, swapped: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
   },
 };
 
 export const useTerminalState = () => useSyncExternalStore(terminalStore.subscribe, terminalStore.get);
+
+/** Whether the terminals themselves are shown, not only their list. */
+export const isScreenShown = ({ visible, screenHidden }: TerminalState) => visible && !screenHidden;
 
 /** Whether the terminal panel starts right below the header, which then holds its heading. */
 export const reachesHeader = ({ visible, position, viewerHidden }: TerminalState) =>

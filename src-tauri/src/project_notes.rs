@@ -134,6 +134,9 @@ fn refresh(app: &AppHandle) {
 /// Whether there is a note, as of a moment ago. Does not wait for the disk.
 #[cfg(target_os = "macos")]
 pub fn has(app: &AppHandle, dirs: &[&str]) -> bool {
+    if !crate::links::linked(app, crate::links::Kind::Notes) {
+        return false;
+    }
     let mut known = known();
     if !known.looking && known.looked.is_none_or(|at| at.elapsed() > LOOK_EVERY) {
         known.looking = true;
@@ -146,6 +149,9 @@ pub fn has(app: &AppHandle, dirs: &[&str]) -> bool {
 /// The note as it is now. May wait for the disk.
 #[cfg(target_os = "macos")]
 pub fn of(app: &AppHandle, dirs: &[&str]) -> Option<PathBuf> {
+    if !crate::links::linked(app, crate::links::Kind::Notes) {
+        return None;
+    }
     refresh(app);
     find(&known().notes, dirs).map(Path::to_path_buf)
 }

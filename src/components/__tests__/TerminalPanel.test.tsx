@@ -287,3 +287,19 @@ it('puts away only the list, and keeps it so at the next start', async () => {
   expect(initialState().listHidden).toBe(false);
   act(() => terminalStore.reset());
 });
+
+it('puts away only the terminal, which a click in the list brings back', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  await act(async () => { render(<TerminalPanel />); });
+  fireEvent.click(screen.getByLabelText('terminal.hide'));
+  // It keeps running
+  expect(screen.getByTestId('terminal-cell')).not.toBeVisible();
+  expect(screen.getByRole('tab')).toBeVisible();
+  fireEvent.click(screen.getByRole('tab'));
+  expect(screen.getByTestId('terminal-cell')).toBeVisible();
+  // There is always a terminal to begin with
+  fireEvent.click(screen.getByLabelText('terminal.hide'));
+  expect(initialState().screenHidden).toBe(false);
+  act(() => terminalStore.reset());
+});

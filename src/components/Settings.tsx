@@ -19,6 +19,7 @@ import {
   Computer,
   Edit,
   Palette,
+  Link as LinkIcon,
   PhoneIphone,
   Settings as SettingsIcon,
   Tune,
@@ -39,6 +40,7 @@ import InterfaceTab from './settings/InterfaceTab';
 import VariablesTab from './settings/VariablesTab';
 import AdvancedTab from './settings/AdvancedTab';
 import RemoteTab from './settings/RemoteTab';
+import LinksTab from './settings/LinksTab';
 import { getPlatform } from '../utils/platform';
 import { useSettingsActions, SNACKBAR_AUTO_HIDE_DURATION_MS } from './settings/useSettingsActions';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
@@ -188,6 +190,7 @@ const Settings: React.FC<SettingsProps> = ({
               <Tab icon={<Code />} label={t('settings.globalVariables.title')} iconPosition="start" />
               <Tab icon={<Tune />} label={t('settings.advanced.title')} iconPosition="start" />
               {getPlatform() === 'mac' && <Tab icon={<PhoneIphone />} label={t('settings.remote.title')} iconPosition="start" />}
+              {getPlatform() === 'mac' && <Tab icon={<LinkIcon />} label={t('links.title')} iconPosition="start" />}
             </Tabs>
           </Box>
 
@@ -215,6 +218,7 @@ const Settings: React.FC<SettingsProps> = ({
               />
             )}
             {activeTab === 5 && <RemoteTab />}
+            {activeTab === 6 && <LinksTab />}
             {activeTab === 4 && (
               <AdvancedTab
                 settings={settings}
