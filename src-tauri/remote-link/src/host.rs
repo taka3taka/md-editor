@@ -267,7 +267,7 @@ fn now() -> u64 {
 }
 
 /// Shown in a question to the user, so it must not look like anything else.
-fn clean_name(name: &str) -> String {
+pub fn clean_name(name: &str) -> String {
     let name: String = name.chars().filter(|c| c.is_alphanumeric() || " -_.()'’".contains(*c)).take(40).collect();
     if name.trim().is_empty() { "iPhone".into() } else { name.trim().into() }
 }
@@ -381,7 +381,10 @@ impl Host {
 
     /// The same, for the key the relay knows it by. Nothing when there is no such phone.
     pub fn revoke_relay(&self, relay: &str) -> Result<(), Error> {
-        let phones: Vec<String> = lock(&self.safe).devices.iter().filter(|device| device.relay == relay).map(|device| device.noise.clone()).collect();
+        // Those that could not be saved last time as well, or trying again would do nothing
+        let find = |devices: &[Device]| devices.iter().filter(|device| device.relay == relay).map(|device| device.noise.clone()).collect::<Vec<_>>();
+        let mut phones = find(&lock(&self.safe).devices);
+        phones.extend(find(&lock(&self.unsaved)));
         phones.iter().try_for_each(|key| self.revoke(key))
     }
 

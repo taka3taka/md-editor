@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::Duration;
 
 use remote_link::accounts::{self, Kind as DeviceKind, Login, Me};
-use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
+use remote_link::host::{clean_name, Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 pub use remote_link::proto::Place;
 use remote_link::proto::{Answer, Ask, Kind, Shown};
@@ -448,7 +448,7 @@ async fn tokio_sleep(time: Duration) {
 /// The names of those that are new.
 fn new_devices(before: Option<&[String]>, me: &Me) -> Vec<String> {
     let Some(before) = before else { return Vec::new() };
-    me.devices.iter().filter(|device| !before.contains(&device.key)).map(|device| device.name.clone()).collect()
+    me.devices.iter().filter(|device| !before.contains(&device.key)).map(|device| clean_name(&device.name)).collect()
 }
 
 fn gone_devices(before: Option<&[String]>, now: &[String]) -> Vec<String> {
@@ -465,11 +465,11 @@ fn tell_new_devices(app: &AppHandle, me: &Me) -> Result<(), String> {
     // Stopped or removed in the browser: it must not come back without somebody at this Mac.
     // Noted only after that, so that it is tried again when it fails
     for key in gone_devices(before.as_deref(), &now) {
-        host()?.revoke_relay(&key).map_err(|e| e.to_string())?;
+        revoke_with(|host| host.revoke_relay(&key))?;
     }
     change_settings(app, |settings| settings.account_devices = Some(now))?;
     for name in new_devices(before.as_deref(), me) {
-        let _ = app.notification().builder().title("MD-E").body(format!("アカウントに「{name}」が追加されました。心当たりがなければ、ブラウザの画面で止めてください")).show();
+        let _ = app.notification().builder().title("MD-E").body(format!("アカウントに端末が追加されました。心当たりがなければ、ブラウザの画面で止めてください。名前: {name}")).show();
     }
     Ok(())
 }
@@ -515,10 +515,12 @@ pub async fn remote_login(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 pub async fn remote_logout(app: AppHandle) -> Result<(), String> {
     let keys = host()?.keys();
-    if let Some(origin) = accounts::origin(&load_settings(&app).relay).await.map_err(|e| e.to_string())? {
-        accounts::leave(&origin, &keys).await.map_err(|e| e.to_string())?;
+    let Some((origin, me)) = account(&app).await? else { return Ok(()) };
+    // What was stopped until now. The list is kept, to be compared with at the next login
+    if let Some(me) = me {
+        tell_new_devices(&app, &me)?;
     }
-    change_settings(&app, |settings| settings.account_devices = None).map(drop)
+    accounts::leave(&origin, &keys).await.map_err(|e| e.to_string())
 }
 
 fn host() -> Result<Arc<Host>, String> {
@@ -587,13 +589,17 @@ pub async fn remote_answer(number: String, allow: bool) -> Result<(), String> {
 
 #[tauri::command]
 pub async fn remote_revoke(key: String) -> Result<(), String> {
+    revoke_with(|host| host.revoke(&key))
+}
+
+fn revoke_with(revoke: impl Fn(&Host) -> Result<(), remote_link::Error>) -> Result<(), String> {
     let asked = host()?;
-    let result = asked.revoke(&key);
+    let result = revoke(&asked);
     // It may have been started again meanwhile, with the phone still in its list
     if let Ok(current) = host()
         && !Arc::ptr_eq(&asked, &current)
     {
-        return current.revoke(&key).map_err(|e| e.to_string());
+        return revoke(&current).map_err(|e| e.to_string());
     }
     result.map_err(|e| e.to_string())
 }
