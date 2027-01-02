@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "نسخ الرمز (لجهاز Mac آخر)",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -793,6 +794,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "إظهار MD-E",
+    "create": "إنشاء…",
+    "agents": "طرفيات الذكاء الاصطناعي",
+    "busy": "قيد العمل",
+    "waiting": "بانتظار ردك",
+    "made": "أُنشئ مؤخرًا",
+    "phoneOn": "iPhone: متصل",
+    "phoneReady": "iPhone: غير متصل",
+    "phoneOff": "iPhone: متوقف",
+    "restart": "إعادة التشغيل",
+    "swap": "إعادة التشغيل مع MD-E الجديد",
+    "quit": "إنهاء",
+    "askRestart": "إعادة تشغيل MD-E؟",
+    "askQuit": "إنهاء MD-E؟",
+    "askBusy": "طرفيات قيد العمل: {{count}}. ستتوقف المهام الجارية.",
+    "askAgents": "يعود Claude Code وCodex وGemini إلى المحادثة نفسها في المرة القادمة. وتُغلق الطرفيات الأخرى."
   },
   "create": {
     "title": "إنشاء",

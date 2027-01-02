@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "Sao chép mã (cho máy Mac khác)",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -793,6 +794,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "Hiện MD-E",
+    "create": "Tạo…",
+    "agents": "Terminal AI",
+    "busy": "đang xử lý",
+    "waiting": "đang chờ bạn trả lời",
+    "made": "Đã tạo gần đây",
+    "phoneOn": "iPhone: đã kết nối",
+    "phoneReady": "iPhone: chưa kết nối",
+    "phoneOff": "iPhone: tắt",
+    "restart": "Khởi động lại",
+    "swap": "Khởi động lại với MD-E mới",
+    "quit": "Thoát",
+    "askRestart": "Khởi động lại MD-E?",
+    "askQuit": "Thoát MD-E?",
+    "askBusy": "Có {{count}} terminal đang xử lý. Các tác vụ đang chạy sẽ dừng.",
+    "askAgents": "Claude Code, Codex và Gemini sẽ trở lại cùng cuộc trò chuyện. Các terminal khác sẽ đóng."
   },
   "create": {
     "title": "Tạo",

@@ -248,6 +248,7 @@ pub async fn terminal_write(id: u32, data: String) -> Result<(), String> {
 
 fn write(id: u32, data: &[u8]) -> Result<(), String> {
     remote::input(id);
+    remote::answered(id, data);
     let map = sessions().lock().map_err(|e| e.to_string())?;
     let session = map.get(&id).ok_or("Terminal is closed")?;
     last_used(session).on_input(data, Instant::now(), SystemTime::now());
@@ -265,6 +266,7 @@ pub fn write_for_bot(id: u32, data: &str) -> Result<(), String> {
 pub fn write_if_read(id: u32, data: &[u8]) -> Result<(), String> {
     bot::typed(id, &String::from_utf8_lossy(data));
     remote::input(id);
+    remote::answered(id, data);
     let map = sessions().lock().map_err(|e| e.to_string())?;
     let session = map.get(&id).ok_or("Terminal is closed")?;
     let keyboard = &session.keyboard;

@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "코드 복사(다른 Mac용)",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -793,6 +794,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "MD-E 표시",
+    "create": "만들기…",
+    "agents": "AI 터미널",
+    "busy": "작업 중",
+    "waiting": "답변을 기다리는 중",
+    "made": "최근에 만든 것",
+    "phoneOn": "iPhone: 연결됨",
+    "phoneReady": "iPhone: 연결 안 됨",
+    "phoneOff": "iPhone: 꺼짐",
+    "restart": "재시작",
+    "swap": "새 MD-E로 교체하고 재시작",
+    "quit": "종료",
+    "askRestart": "MD-E를 재시작할까요?",
+    "askQuit": "MD-E를 종료할까요?",
+    "askBusy": "작업 중인 터미널이 {{count}}개 있습니다. 실행 중인 작업이 중단됩니다.",
+    "askAgents": "Claude Code, Codex, Gemini는 다음에 열 때 같은 대화로 돌아옵니다. 다른 터미널은 닫힙니다."
   },
   "create": {
     "title": "만들기",

@@ -56,3 +56,4 @@ pub async fn remote_unfit() {}
 pub async fn remote_allow_typing() -> Result<(), String> {
     Err(UNSUPPORTED.into())
 }
+pub fn answered(_id: u32, _data: &[u8]) {}

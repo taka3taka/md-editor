@@ -27,6 +27,7 @@ import BotHome from './bots/BotHome';
 import BotDialog from './bots/BotDialog';
 import BotProposal from './bots/BotProposal';
 import { MadeNotice } from './CreateButton';
+import TrayBridge from './TrayBridge';
 import { botStore, useBotState } from '../utils/botStore';
 import TitleBarSpace from './TitleBarSpace';
 import { isOnLeft, terminalStore, useTerminalState } from '../utils/terminalStore';
@@ -549,6 +550,7 @@ const AppContent: React.FC<AppContentProps> = ({
       <BotDialog />
       <BotProposal />
       <MadeNotice />
+      <TrayBridge />
       <FileTextSearchDialog
         open={textSearchOpen}
         onClose={() => setTextSearchOpen(false)}

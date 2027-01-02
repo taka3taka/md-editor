@@ -15,6 +15,7 @@ import {
   Typography,
 } from '@mui/material';
 import { useTranslation } from 'react-i18next';
+import { writeText } from '@tauri-apps/plugin-clipboard-manager';
 import {
   allowRemoteTyping,
   answerRemotePhone,
@@ -24,6 +25,7 @@ import {
   onRemoteChanged,
   revokeRemotePhone,
   startRemotePairing,
+  type PairingCode,
   type RemoteDevice,
   type RemoteStatus,
 } from '../../api/remoteApi';
@@ -51,7 +53,7 @@ const RemoteTab: React.FC = () => {
   const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<RemoteStatus | null>(null);
   const [relay, setRelay] = useState<string | null>(null);
-  const [code, setCode] = useState<string[] | null>(null);
+  const [code, setCode] = useState<PairingCode | null>(null);
   const [removing, setRemoving] = useState<RemoteDevice | null>(null);
   const [allowing, setAllowing] = useState<RemoteDevice | null>(null);
   const [error, setError] = useState('');
@@ -191,9 +193,11 @@ const RemoteTab: React.FC = () => {
             <DialogTitle>{t('settings.remote.add')}</DialogTitle>
             <DialogContent>
               <Typography variant="body2" sx={{ mb: 2 }}>{t('settings.remote.scan')}</Typography>
-              <Box sx={{ textAlign: 'center' }}>{pairing && <QrCode rows={pairing} label={t('settings.remote.add')} />}</Box>
+              <Box sx={{ textAlign: 'center' }}>{pairing && <QrCode rows={pairing.rows} label={t('settings.remote.add')} />}</Box>
             </DialogContent>
             <DialogActions>
+              {/* For MD-R on another Mac */}
+              <Button sx={{ mr: 'auto' }} onClick={() => { if (pairing) void writeText(pairing.text).catch((e) => setError(String(e))); }}>{t('settings.remote.copyCode')}</Button>
               <Button onClick={() => void run(cancelRemotePairing)}>{t('buttons.cancel')}</Button>
             </DialogActions>
           </>

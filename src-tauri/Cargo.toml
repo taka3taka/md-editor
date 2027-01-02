@@ -64,6 +64,8 @@ tauri-plugin-process = "2"
 [target.'cfg(target_os = "macos")'.dependencies]
 # Terminals on a phone. The secrets are kept in the keychain.
 remote-link = { path = "remote-link", features = ["host"] }
+# The icon in the menu bar
+tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
 qrcode = { version = "0.14", default-features = false }
 security-framework = "3"
 objc2 = "0.6"

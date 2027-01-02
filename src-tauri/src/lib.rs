@@ -47,6 +47,10 @@ mod gemini;
 mod remote;
 #[cfg(target_os = "macos")]
 mod remote_files;
+#[cfg(target_os = "macos")]
+mod restart;
+#[cfg_attr(not(target_os = "macos"), path = "tray_unsupported.rs")]
+mod tray;
 mod history;
 mod session_search;
 mod last_used;
@@ -106,7 +110,11 @@ pub fn run() {
     workaround_webkit_dmabuf();
 
     tauri::Builder::default()
-        .plugin(tauri_plugin_window_state::Builder::default().build())
+        .plugin({
+            use tauri_plugin_window_state::{Builder, StateFlags};
+            // It may be hidden when the app ends, and is to be seen at the next start
+            Builder::default().with_state_flags(StateFlags::all() & !StateFlags::VISIBLE).build()
+        })
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
             let files = files_in_args(&args);
             // A file shown by a script must not take the keyboard from the terminal
@@ -175,6 +183,8 @@ pub fn run() {
             bot::made_open,
             create::create_settings,
             create::create_folder,
+            tray::tray_tell,
+            tray::tray_leave,
             terminal::terminal_open,
             terminal::terminal_shell_name,
             terminal::agent_sessions,
@@ -200,6 +210,8 @@ pub fn run() {
         ])
         .setup(|app| {
             remote::start(app.handle());
+            #[cfg(target_os = "macos")]
+            restart::start(app.handle());
             bot::start(app.handle());
 
             // Get command line arguments
@@ -366,13 +378,16 @@ pub fn run() {
 
             Ok(())
         })
-        .on_window_event(|_window, event| {
+        .on_window_event(|window, event| {
+            #[cfg(not(target_os = "macos"))]
+            let _ = (window, event);
             #[cfg(target_os = "macos")]
             {
                 use tauri::WindowEvent;
                 match event {
-                    WindowEvent::CloseRequested { .. } => {
-                        println!("Window close requested");
+                    WindowEvent::CloseRequested { api, .. } => {
+                        api.prevent_close();
+                        tray::hide_window(window);
                     }
                     _ => {}
                 }
@@ -387,8 +402,12 @@ pub fn run() {
                 }
                 #[cfg(target_os = "macos")]
                 RunEvent::Opened { urls } => {
+                    tray::show_window(app_handle);
                     handle_run_event_opened(&app_handle, urls);
                 }
+                // Its icon in the dock was clicked
+                #[cfg(target_os = "macos")]
+                RunEvent::Reopen { .. } => tray::show_window(app_handle),
                 RunEvent::Exit => bot::quit(),
                 _ => {}
             }

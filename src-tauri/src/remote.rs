@@ -4,7 +4,7 @@
 //! `remote-link` does the work. Here are the settings, the keychain, and the
 //! commands for the page with the settings.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
@@ -13,7 +13,7 @@ use std::time::Duration;
 use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 pub use remote_link::proto::Place;
-use remote_link::proto::{Answer, Ask, Shown};
+use remote_link::proto::{Answer, Ask, Kind, Shown};
 use remote_link::tap::{Label, Terminals};
 use security_framework::passwords::{get_generic_password, set_generic_password};
 use serde::{Deserialize, Serialize};
@@ -22,13 +22,15 @@ use tauri::{AppHandle, Emitter, Manager};
 use tauri_plugin_store::StoreExt;
 
 use crate::agent::{AgentKind, AgentLaunch};
-use crate::{remote_files, terminal};
+use crate::{remote_files, restart, terminal};
 
 const CHANGED: &str = "remote-changed";
 /// With the number of a terminal, and the size a phone gave it or nothing.
 const FIT: &str = "remote-fit";
 /// With the number of the terminal a phone has typed into.
 const TYPED: &str = "remote-typed";
+/// With what a phone wants to have made.
+const MAKE: &str = "remote-make";
 const ACCOUNT: &str = "keys-and-phones";
 /// errSecItemNotFound
 const NOT_FOUND: i32 = -25300;
@@ -67,6 +69,47 @@ const QUESTION: Duration = Duration::from_secs(10);
 fn asks() -> MutexGuard<'static, HashMap<u32, PathBuf>> {
     static ASKS: OnceLock<Mutex<HashMap<u32, PathBuf>>> = OnceLock::new();
     ASKS.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// Terminals whose agent has asked something: what a phone was not told yet, and what was not
+/// answered yet, as far as one can tell.
+#[derive(Default)]
+struct Asked {
+    untold: HashSet<u32>,
+    waiting: HashSet<u32>,
+}
+
+/// Takes the questions that are new.
+fn asked() -> MutexGuard<'static, Asked> {
+    static ASKED: OnceLock<Mutex<Asked>> = OnceLock::new();
+    let mut asked = ASKED.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+    for (id, file) in asks().iter() {
+        // An old one was left while nobody looked, and is probably answered
+        let is_new = std::fs::metadata(file).and_then(|file| file.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < QUESTION));
+        if std::fs::remove_file(file).is_ok() && is_new {
+            asked.untold.insert(*id);
+            asked.waiting.insert(*id);
+        }
+    }
+    asked
+}
+
+/// The terminals whose agent waits for an answer.
+pub fn waiting() -> Vec<u32> {
+    asked().waiting.iter().copied().collect()
+}
+
+/// Something was typed. Terminals also report by themselves, such as where the mouse is.
+pub fn answered(id: u32, data: &[u8]) {
+    if data == b"\x1b" || data.contains(&b'\r') || (data.len() == 1 && data[0].is_ascii_alphanumeric()) {
+        asked().waiting.remove(&id);
+    }
+}
+
+/// Nothing while it is off, and otherwise whether a phone is connected.
+pub fn phone() -> Option<bool> {
+    let status = host().ok()?.status().ok()?;
+    Some(status.devices.iter().any(|device| device.online))
 }
 
 /// Before the agent starts, with where it will leave a file when it asks something.
@@ -125,9 +168,14 @@ pub fn renamed(id: u32, name: String, project: String, place: Place) {
 }
 
 pub fn closed(id: u32) {
-    if let Some(file) = asks().remove(&id) {
+    let file = asks().remove(&id);
+    if let Some(file) = file {
         let _ = std::fs::remove_file(file);
     }
+    let mut asked = asked();
+    asked.untold.remove(&id);
+    asked.waiting.remove(&id);
+    drop(asked);
     terminals().close(id);
 }
 
@@ -277,11 +325,19 @@ impl Editor for ThisEditor {
     }
 
     fn asked(&self, id: u32) -> bool {
-        let asks = asks();
-        let Some(file) = asks.get(&id) else { return false };
-        // An old one was left while there was no connection, and is probably answered
-        let is_new = std::fs::metadata(file).and_then(|file| file.modified()).is_ok_and(|at| at.elapsed().is_ok_and(|age| age < QUESTION));
-        std::fs::remove_file(file).is_ok() && is_new
+        self::asked().untold.remove(&id)
+    }
+
+    fn restarts(&self) -> Option<bool> {
+        restart::state()
+    }
+
+    fn restart(&self) -> bool {
+        restart::begin(&self.0)
+    }
+
+    fn make(&self, kind: Kind, text: &str) -> bool {
+        crate::file_association::is_frontend_ready() && self.0.emit(MAKE, (kind, text)).is_ok()
     }
 
     fn fit(&self, id: u32, size: Option<(u16, u16)>) {
@@ -399,13 +455,21 @@ pub async fn remote_configure(app: AppHandle, enabled: bool, relay: String) -> R
     result.map_err(|e| e.to_string())?
 }
 
-/// The rows of a QR code, `1` for dark.
+#[derive(Serialize)]
+pub struct PairingCode {
+    /// Of a QR code, `1` for dark.
+    rows: Vec<String>,
+    /// What it says, for a device without a camera.
+    text: String,
+}
+
 #[tauri::command]
-pub async fn remote_pair() -> Result<Vec<String>, String> {
+pub async fn remote_pair() -> Result<PairingCode, String> {
     let text = host()?.start_pairing().map_err(|e| e.to_string())?;
-    let code = qrcode::QrCode::new(text).map_err(|e| e.to_string())?;
+    let code = qrcode::QrCode::new(&text).map_err(|e| e.to_string())?;
     let dark = |color| if color == qrcode::Color::Dark { '1' } else { '0' };
-    Ok(code.to_colors().chunks(code.width()).map(|row| row.iter().copied().map(dark).collect()).collect())
+    let rows = code.to_colors().chunks(code.width()).map(|row| row.iter().copied().map(dark).collect()).collect();
+    Ok(PairingCode { rows, text })
 }
 
 #[tauri::command]

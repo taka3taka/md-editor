@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "Salin kode (untuk Mac lain)",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -793,6 +794,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "Tampilkan MD-E",
+    "create": "Buat…",
+    "agents": "Terminal AI",
+    "busy": "bekerja",
+    "waiting": "menunggu jawaban Anda",
+    "made": "Baru dibuat",
+    "phoneOn": "iPhone: terhubung",
+    "phoneReady": "iPhone: tidak terhubung",
+    "phoneOff": "iPhone: nonaktif",
+    "restart": "Mulai ulang",
+    "swap": "Mulai ulang dengan MD-E baru",
+    "quit": "Keluar",
+    "askRestart": "Mulai ulang MD-E?",
+    "askQuit": "Keluar dari MD-E?",
+    "askBusy": "Terminal yang bekerja: {{count}}. Proses yang berjalan akan berhenti.",
+    "askAgents": "Claude Code, Codex, dan Gemini kembali ke percakapan yang sama. Terminal lain akan ditutup."
   },
   "create": {
     "title": "Buat",

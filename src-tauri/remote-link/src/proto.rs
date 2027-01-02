@@ -52,6 +52,19 @@ impl Place {
     }
 }
 
+/// What is to be made.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Kind {
+    /// The agent chooses.
+    Auto,
+    Site,
+    File,
+}
+
+/// In bytes. It is told to the agent as one argument.
+pub const MAX_WISH: usize = 20_000;
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(tag = "type", rename_all = "camelCase")]
 pub enum FromPhone {
@@ -88,6 +101,11 @@ pub enum FromPhone {
         root: Option<String>,
         ask: Ask,
     },
+    /// Close the editor and open it again. `run` is the one of the list, so that an editor
+    /// that was started again meanwhile stays. Only for a Mac that `restarts`.
+    Restart { run: String },
+    /// Have an agent make something, in a new terminal. Only for a Mac that `makes`.
+    Make { run: String, kind: Kind, text: String },
     /// Sent every second. `received` counts the bytes of `Screen` and `Output`
     /// so far; the Mac waits when too much of what it sent has not arrived.
     /// `filed` is the same for `File`.
@@ -127,7 +145,20 @@ pub enum FromMac {
         /// Files that the editor was asked to show, the latest first.
         #[serde(default)]
         shown: Vec<Shown>,
+        /// It understands `Restart`.
+        #[serde(default)]
+        restarts: bool,
+        /// A newer editor is there, which takes its place then.
+        #[serde(default)]
+        newer: bool,
+        /// It understands `Make`.
+        #[serde(default)]
+        makes: bool,
     },
+    /// The answer to `Restart`. When it has begun, the connection ends soon.
+    Restarting { begun: bool },
+    /// The answer to `Make`. The terminal comes with a later list.
+    Making { begun: bool },
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
     Gone { id: u32 },
@@ -333,7 +364,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true, files: true, shown: vec![Shown { root: "b".into(), path: "図.png".into(), at: 5 }] }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true, files: true, shown: vec![Shown { root: "b".into(), path: "図.png".into(), at: 5 }], restarts: true, newer: false, makes: true }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {

@@ -236,6 +236,7 @@ const TerminalView: React.FC<TerminalViewProps> = ({ cwd, agent, updated, visibl
         }
         id = opened;
         setOpenId(opened);
+        onActivityRef.current?.({ id: opened });
         if (pending) send(pending);
         void invoke('terminal_resize', { id, cols: term.cols, rows: term.rows }).catch(() => {});
       })

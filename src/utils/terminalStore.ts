@@ -99,6 +99,8 @@ export const SPLITS = [1, 2, 4, 6, 8] as const;
 export type TerminalSplit = (typeof SPLITS)[number];
 
 export interface TerminalActivity {
+  /** By which the app knows it while it runs. */
+  id?: number;
   busy?: boolean;
   /** A phone has typed into it since the last key here. */
   phone?: boolean;

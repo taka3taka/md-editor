@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "复制代码（用于另一台 Mac）",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -833,6 +834,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "显示 MD-E",
+    "create": "创建…",
+    "agents": "AI 终端",
+    "busy": "处理中",
+    "waiting": "等待您的回复",
+    "made": "最近创建",
+    "phoneOn": "iPhone：已连接",
+    "phoneReady": "iPhone：未连接",
+    "phoneOff": "iPhone：关闭",
+    "restart": "重新启动",
+    "swap": "换成新的 MD-E 并重新启动",
+    "quit": "退出",
+    "askRestart": "要重新启动 MD-E 吗？",
+    "askQuit": "要退出 MD-E 吗？",
+    "askBusy": "有 {{count}} 个终端正在处理，运行中的任务将停止。",
+    "askAgents": "Claude Code、Codex 和 Gemini 下次打开时会回到同一对话。其他终端将关闭。"
   },
   "create": {
     "title": "创建",

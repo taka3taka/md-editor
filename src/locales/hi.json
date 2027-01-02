@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "कोड कॉपी करें (दूसरे Mac के लिए)",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -793,6 +794,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "MD-E दिखाएँ",
+    "create": "बनाएँ…",
+    "agents": "AI टर्मिनल",
+    "busy": "काम जारी",
+    "waiting": "आपके उत्तर की प्रतीक्षा",
+    "made": "हाल में बनाया गया",
+    "phoneOn": "iPhone: कनेक्टेड",
+    "phoneReady": "iPhone: कनेक्ट नहीं",
+    "phoneOff": "iPhone: बंद",
+    "restart": "पुनः आरंभ करें",
+    "swap": "नए MD-E के साथ पुनः आरंभ करें",
+    "quit": "बाहर निकलें",
+    "askRestart": "MD-E पुनः आरंभ करें?",
+    "askQuit": "MD-E से बाहर निकलें?",
+    "askBusy": "{{count}} टर्मिनल काम कर रहे हैं। चल रहे कार्य रुक जाएँगे।",
+    "askAgents": "Claude Code, Codex और Gemini अगली बार उसी बातचीत में लौटेंगे। बाकी टर्मिनल बंद हो जाएँगे।"
   },
   "create": {
     "title": "बनाएँ",

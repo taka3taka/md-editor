@@ -257,7 +257,11 @@ fn notice() {
         if now.0 != version {
             let shown = made_last;
             for one in made().iter().rev().filter(|one| one.id > shown) {
-                show_made(one);
+                // Elsewhere it could be anything, so the user decides
+                let place = APP.get().and_then(crate::create::place);
+                if place.is_some_and(|place| Path::new(&one.path).canonicalize().is_ok_and(|path| path.starts_with(place))) {
+                    show_made(one);
+                }
                 notify("MD-E", &format!("「{}」ができました", one.title));
                 made_last = one.id;
             }
@@ -667,6 +671,13 @@ pub fn start(app: &AppHandle) {
 #[tauri::command]
 pub async fn made_list(app: AppHandle) -> Result<Vec<made::Made>, String> {
     made::latest(&*bots(&app)?).map_err(|e| e.to_string())
+}
+
+/// The same for the menu bar, which makes nothing for those who have no bots.
+#[cfg(target_os = "macos")]
+pub fn made_lately() -> Vec<(i64, String)> {
+    let Some(bots) = BOTS.get() else { return Vec::new() };
+    made::latest(&lock(bots)).unwrap_or_default().into_iter().map(|one| (one.id, one.title)).collect()
 }
 
 /// Open the site in the browser, or the file here. What the window does not show is pointed out in its folder.

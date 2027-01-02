@@ -1,5 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
+import type { MakeKind } from '../utils/createRequest';
 
 /** Showing the terminals on a phone. The Rust side does all of it. */
 export interface RemoteDevice {
@@ -34,8 +35,10 @@ export interface RemoteStatus {
 /** `null` where this is not supported. */
 export const getRemoteStatus = () => invoke<RemoteStatus | null>('remote_status');
 export const configureRemote = (enabled: boolean, relay: string) => invoke<void>('remote_configure', { enabled, relay });
-/** The rows of a QR code, `1` for dark. An earlier code stops working. */
-export const startRemotePairing = () => invoke<string[]>('remote_pair');
+/** `rows` are those of a QR code, `1` for dark, and `text` is what it says. */
+export interface PairingCode { rows: string[]; text: string }
+/** An earlier code stops working. */
+export const startRemotePairing = () => invoke<PairingCode>('remote_pair');
 export const cancelRemotePairing = () => invoke<void>('remote_cancel_pairing');
 export const answerRemotePhone = (number: string, allow: boolean) => invoke<void>('remote_answer', { number, allow });
 export const revokeRemotePhone = (key: string) => invoke<void>('remote_revoke', { key });
@@ -43,6 +46,9 @@ export const allowRemoteTyping = (key: string, allow: boolean) => invoke<void>('
 export const onRemoteChanged = (handler: () => void) => listen('remote-changed', handler);
 /** Tells the id of a terminal that a phone has typed into. */
 export const onRemoteTyped = (handler: (id: number) => void) => listen<number>('remote-typed', ({ payload }) => handler(payload));
+/** Tells what a phone wants to have made. */
+export const onRemoteMake = (handler: (kind: MakeKind, request: string) => void) =>
+  listen<[MakeKind, string]>('remote-make', ({ payload }) => handler(...payload));
 /** Tells that a phone gave a terminal its size, or left. */
 export const onRemoteFit = (handler: (id: number, size: [cols: number, rows: number] | null) => void) =>
   listen<[number, [number, number] | null]>('remote-fit', ({ payload }) => handler(...payload));

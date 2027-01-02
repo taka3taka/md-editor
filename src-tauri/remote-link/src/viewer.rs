@@ -12,7 +12,7 @@ use crate::code::Code;
 use crate::input::{Input, Key, Outcome};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, Role, Sealed};
-use crate::proto::{Answer, Ask, FromMac, FromPhone, MAX_ANSWER, MAX_PICTURE, MAX_SAVED, MacMessage, PICTURE_PART, Shown, TEXT_PART, Terminal, Why, pack_answer, picture_part, text_part};
+use crate::proto::{Answer, Ask, FromMac, FromPhone, Kind, MAX_WISH, MAX_ANSWER, MAX_PICTURE, MAX_SAVED, MacMessage, PICTURE_PART, Shown, TEXT_PART, Terminal, Why, pack_answer, picture_part, text_part};
 use crate::relay::{self, Enter, FromRelay, Refusal, Socket};
 use crate::Error;
 
@@ -61,6 +61,10 @@ pub enum Command {
     /// Something about the files on the Mac, with the text to be saved. The answer is as of
     /// `pack_answer`. The first of `root` is found out with `Ask::Folder`.
     File { root: Option<String>, ask: Ask, text: Vec<u8>, done: oneshot::Sender<Vec<u8>> },
+    /// Close the editor on the Mac and open it again. Not done later when there is no connection.
+    Restart,
+    /// Have an agent make something. Not done later either.
+    Make(Kind, String),
     /// The app was put away. What was typed is not done later.
     Away,
     /// The app is on screen again.
@@ -356,6 +360,13 @@ pub enum Event {
     Editor(String),
     /// The terminals, whether this phone may type, and the files that were shown on the Mac.
     List(Vec<Terminal>, bool, Vec<Shown>),
+    /// Before each list: whether the editor can be started again from here, whether a newer one
+    /// takes its place then, and whether it can be asked to make something.
+    Able { restarts: bool, newer: bool, makes: bool },
+    /// Whether the editor is being started again, as it was asked to.
+    Restarting(bool),
+    /// The same for what is to be made.
+    Making(bool),
     /// `seen` counts the content so far, for `Input::Key`.
     Screen { id: u32, cols: u16, rows: u16, seen: u64, data: Vec<u8> },
     Output { id: u32, seen: u64, data: Vec<u8> },
@@ -451,6 +462,8 @@ pub async fn run(to: &Registration, keys: &Keys, commands: &mut UnboundedReceive
                 Ok(Some(Command::Unwatch)) => watching = None,
                 Ok(Some(Command::Fit(size))) => fit = size,
                 Ok(Some(Command::Scroll(..))) => {}
+                Ok(Some(Command::Restart)) => on(Event::Restarting(false)),
+                Ok(Some(Command::Make(..))) => on(Event::Making(false)),
                 Ok(Some(Command::Notify(token))) => notify = Some(token),
                 Ok(Some(Command::Type(id, input, done))) => typing.add(id, input, done),
                 Ok(Some(Command::Picture(id, picture, done))) => typing.add_picture(id, picture, done),
@@ -495,7 +508,7 @@ async fn session(
     let mut received = 0;
     let mut filed = 0;
     let mut live = false;
-    let (mut scrolls, mut erases, mut pictures, mut files) = (false, false, false, false);
+    let (mut scrolls, mut erases, mut pictures, mut files, mut restarts, mut makes) = (false, false, false, false, false, false);
     // When the parts of a picture were sent that the Mac has not answered yet
     let mut parts = VecDeque::new();
     let mut clock = None;
@@ -546,6 +559,12 @@ async fn session(
                 Some(Command::Scroll(id, notches)) => {
                     if live && scrolls && *watching == Some(id) { say(&mut socket, &mut sealed, &FromPhone::Scroll { id, notches }).await? }
                 }
+                Some(Command::Restart) => {
+                    if live && restarts { say(&mut socket, &mut sealed, &FromPhone::Restart { run: editor.clone() }).await? } else { on(Event::Restarting(false)) }
+                }
+                Some(Command::Make(kind, text)) => {
+                    if live && makes && text.len() <= MAX_WISH { say(&mut socket, &mut sealed, &FromPhone::Make { run: editor.clone(), kind, text }).await? } else { on(Event::Making(false)) }
+                }
                 Some(Command::Notify(token)) => {
                     *notify = Some(token.clone());
                     if live { say(&mut socket, &mut sealed, &FromPhone::Notify { token }).await? }
@@ -568,8 +587,8 @@ async fn session(
                 let message = sealed.open(&message?)?;
                 deadline = Instant::now() + DEAD;
                 match MacMessage::decode(&message)? {
-                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase, pictures: can_see, files: can_file, shown }) => {
-                        (scrolls, erases, pictures, files) = (can_scroll, can_erase, can_see, can_file);
+                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase, pictures: can_see, files: can_file, shown, restarts: can_restart, newer, makes: can_make }) => {
+                        (scrolls, erases, pictures, files, restarts, makes) = (can_scroll, can_erase, can_see, can_file, can_restart, can_make);
                         // The numbers of an editor that was started again mean other terminals
                         if *editor != run {
                             if !editor.is_empty() && let Some(id) = watching.take() { on(Event::Gone(id)) }
@@ -588,9 +607,12 @@ async fn session(
                                 }
                             }
                         }
+                        on(Event::Able { restarts, newer, makes });
                         on(Event::List(terminals, may_type, shown));
                     }
                     MacMessage::Control(FromMac::Typed { n, outcome }) => typing.answered(n, outcome),
+                    MacMessage::Control(FromMac::Restarting { begun }) => on(Event::Restarting(begun)),
+                    MacMessage::Control(FromMac::Making { begun }) => on(Event::Making(begun)),
                     MacMessage::Control(FromMac::Gone { id }) => {
                         if *watching == Some(id) { *watching = None }
                         on(Event::Gone(id));

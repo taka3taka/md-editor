@@ -492,6 +492,7 @@
       "online": "接続中",
       "added": "{{date}} に登録",
       "add": "iPhone を登録",
+      "copyCode": "コードをコピー（別の Mac 用）",
       "scan": "iPhone アプリでこのコードを読み取ってください。使えるのは 1 回だけで、2 分で無効になります。他の人には見せないでください。",
       "askTitle": "「{{name}}」にターミナルとファイルを見せますか？",
       "askDescription": "iPhone に同じ番号が出ているときだけ許可してください。フォルダのパネルで開いているフォルダの中のファイルも見られるようになります。",
@@ -977,6 +978,24 @@
     "copied": "コピーしました",
     "resume": "続きから再開",
     "noFolder": "開始フォルダが見つからないため、再開できません"
+  },
+  "tray": {
+    "show": "MD-E を表示",
+    "create": "作る…",
+    "agents": "動いている AI",
+    "busy": "処理中",
+    "waiting": "返事を待っています",
+    "made": "最近作ったもの",
+    "phoneOn": "iPhone: 接続中",
+    "phoneReady": "iPhone: 接続なし",
+    "phoneOff": "iPhone: オフ",
+    "restart": "再起動",
+    "swap": "新しい MD-E に入れ替えて再起動",
+    "quit": "終了",
+    "askRestart": "MD-E を再起動しますか？",
+    "askQuit": "MD-E を終了しますか？",
+    "askBusy": "処理中のターミナルが {{count}} 件あります。実行中の処理は止まります。",
+    "askAgents": "Claude Code、Codex、Gemini は、次に開いたときに同じ会話で戻ります。ほかのターミナルは閉じます。"
   },
   "create": {
     "title": "作る",

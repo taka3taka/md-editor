@@ -55,6 +55,11 @@ fn make(folder: &Path, name: &str) -> Result<PathBuf, String> {
     Err("Too many folders with this name".into())
 }
 
+/// Where things are made, when that is there.
+pub fn place(app: &AppHandle) -> Option<PathBuf> {
+    Path::new(settings(app).ok()?.1.folder.trim()).canonicalize().ok()
+}
+
 #[tauri::command]
 pub async fn create_settings(app: AppHandle) -> Result<CreateSettings, String> {
     Ok(settings(&app)?.1)

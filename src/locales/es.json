@@ -492,6 +492,7 @@
       "online": "Connected",
       "added": "Added {{date}}",
       "add": "Add an iPhone",
+      "copyCode": "Copiar el código (para otro Mac)",
       "scan": "Scan this with the iPhone app. The code works once, for 2 minutes. Do not show it to anyone else.",
       "askTitle": "Let \"{{name}}\" see the terminals and files?",
       "askDescription": "Only allow this when your iPhone shows the same number. It will also see the files in the folder that is open in the folder panel.",
@@ -793,6 +794,24 @@
     "label": "File path",
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
+  },
+  "tray": {
+    "show": "Mostrar MD-E",
+    "create": "Crear…",
+    "agents": "Terminales de IA",
+    "busy": "trabajando",
+    "waiting": "espera su respuesta",
+    "made": "Creado recientemente",
+    "phoneOn": "iPhone: conectado",
+    "phoneReady": "iPhone: sin conexión",
+    "phoneOff": "iPhone: desactivado",
+    "restart": "Reiniciar",
+    "swap": "Reiniciar con el nuevo MD-E",
+    "quit": "Salir",
+    "askRestart": "¿Reiniciar MD-E?",
+    "askQuit": "¿Salir de MD-E?",
+    "askBusy": "Terminales en actividad: {{count}}. Lo que ejecutan se detendrá.",
+    "askAgents": "Claude Code, Codex y Gemini volverán a la misma conversación. Los demás terminales se cerrarán."
   },
   "create": {
     "title": "Crear",

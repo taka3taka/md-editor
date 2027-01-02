@@ -3,15 +3,14 @@ import { Alert, Box, Button, Collapse, Dialog, DialogActions, DialogContent, Dia
 import { AutoFixHigh, ExpandLess, ExpandMore, InsertDriveFileOutlined, Language } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { onBotsChanged } from '../api/botApi';
-import { createFolder, listMade, loadCreateSettings, openMade, type CreateSettings, type Made } from '../api/createApi';
+import { listMade, loadCreateSettings, openMade, type CreateSettings, type Made } from '../api/createApi';
 import { hasBots } from '../utils/botStore';
-import { folderNameOf, MAKE_KINDS, promptOf, titleOf, type MakeKind } from '../utils/createRequest';
-import { loadAgentOptions, terminalStore } from '../utils/terminalStore';
+import { MAKE_KINDS, startMaking, type MakeKind } from '../utils/createRequest';
 
 const SEEN_KEY = 'mdviewer.madeSeen';
 const SHOWN = 5;
 
-const CreateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
+export const CreateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
   const { t, i18n } = useTranslation();
   const [request, setRequest] = useState('');
   const [kind, setKind] = useState<MakeKind>('auto');
@@ -32,10 +31,7 @@ const CreateDialog: React.FC<{ onClose: () => void }> = ({ onClose }) => {
     if (!settings || !request.trim() || starting) return;
     setStarting(true);
     try {
-      const cwd = await createFolder(settings, folderNameOf(request));
-      // As the last Claude Code was started, apart from what belongs to that one
-      const options = { ...loadAgentOptions('claude'), name: titleOf(request), project: '', addDirs: settings.addDirs, addDirsMemory: false, systemPrompt: '', extraArgs: '' };
-      terminalStore.openAgent('claude', cwd, options, undefined, promptOf(kind, request, settings.rules));
+      await startMaking(settings, kind, request);
       onClose();
     } catch (error) {
       fail(error);

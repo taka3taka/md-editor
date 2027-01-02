@@ -25,7 +25,7 @@ beforeEach(() => {
     if (command === 'remote_status') return Promise.resolve(status);
     if (command === 'remote_pair') {
       status = { enabled: true, relay: 'a.b', host: { ...online, pairing: true } };
-      return Promise.resolve(['101', '010', '101']);
+      return Promise.resolve({ rows: ['101', '010', '101'], text: 'the code' });
     }
     return Promise.resolve();
   });
