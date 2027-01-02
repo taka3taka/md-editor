@@ -834,6 +834,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "创建",
+    "what": "要创建的内容",
+    "example": "例如：管理设备借用的应用",
+    "kind": "类型",
+    "auto": "自动",
+    "site": "网站",
+    "file": "文件",
+    "settings": "设置",
+    "folder": "存放文件夹",
+    "addDirs": "其他可用的文件夹（每行一个）",
+    "rules": "AI 需遵守的规则",
+    "made": "最近创建",
+    "start": "开始",
+    "cancel": "取消",
+    "done": "“{{title}}”已完成",
+    "open": "打开",
+    "close": "关闭"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

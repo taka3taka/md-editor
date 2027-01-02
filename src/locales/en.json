@@ -978,6 +978,25 @@
     "resume": "Resume",
     "noFolder": "The start folder is gone, so this cannot be resumed"
   },
+  "create": {
+    "title": "Create",
+    "what": "What to make",
+    "example": "Example: an app to manage equipment loans",
+    "kind": "Kind",
+    "auto": "Automatic",
+    "site": "Site",
+    "file": "File",
+    "settings": "Settings",
+    "folder": "Folder to put it in",
+    "addDirs": "Other folders it may use (one per line)",
+    "rules": "Rules for the AI",
+    "made": "Made recently",
+    "start": "Start",
+    "cancel": "Cancel",
+    "done": "\"{{title}}\" is ready",
+    "open": "Open",
+    "close": "Close"
+  },
   "bots": {
     "title": "Bots",
     "new": "New bot",

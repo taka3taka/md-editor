@@ -27,7 +27,7 @@ export const exportTerminals = (tabs: TerminalTab[]): string => {
     terminals: tabs.flatMap((tab) => {
       // A bot is only on this computer
       if (!tab.agent || tab.agent.bot) return [];
-      const { kind, sessionId, uid: _uid, ...options } = agentOptionsOf(tab) as AgentOptions & NonNullable<TerminalTab['agent']>;
+      const { kind, sessionId, uid: _uid, firstPrompt: _firstPrompt, ...options } = agentOptionsOf(tab) as AgentOptions & NonNullable<TerminalTab['agent']>;
       return [{ kind, cwd: tab.cwd ?? '', sessionId, options }];
     }),
     projects: loadProjects(),

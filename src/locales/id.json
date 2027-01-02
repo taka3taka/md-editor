@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "Buat",
+    "what": "Yang ingin dibuat",
+    "example": "Contoh: aplikasi untuk mengelola peminjaman alat",
+    "kind": "Jenis",
+    "auto": "Otomatis",
+    "site": "Situs",
+    "file": "File",
+    "settings": "Pengaturan",
+    "folder": "Folder penyimpanan",
+    "addDirs": "Folder lain yang boleh dipakai (satu per baris)",
+    "rules": "Aturan untuk AI",
+    "made": "Baru dibuat",
+    "start": "Mulai",
+    "cancel": "Batal",
+    "done": "\"{{title}}\" sudah siap",
+    "open": "Buka",
+    "close": "Tutup"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

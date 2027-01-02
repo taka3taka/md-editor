@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "建立",
+    "what": "要建立的內容",
+    "example": "例如：管理設備借用的應用程式",
+    "kind": "類型",
+    "auto": "自動",
+    "site": "網站",
+    "file": "檔案",
+    "settings": "設定",
+    "folder": "存放資料夾",
+    "addDirs": "其他可用的資料夾（每行一個）",
+    "rules": "AI 需遵守的規則",
+    "made": "最近建立",
+    "start": "開始",
+    "cancel": "取消",
+    "done": "「{{title}}」已完成",
+    "open": "開啟",
+    "close": "關閉"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

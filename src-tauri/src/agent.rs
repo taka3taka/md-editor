@@ -51,6 +51,8 @@ pub struct AgentLaunch {
     /// Said to the agent as it starts.
     #[serde(skip)]
     pub prompt: String,
+    /// The same, but only as long as the conversation is empty. Only for Claude Code.
+    pub first_prompt: String,
 }
 
 /// A conversation an agent saved earlier.

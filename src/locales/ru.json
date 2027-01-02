@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "Создать",
+    "what": "Что создать",
+    "example": "Например: приложение для учёта выдачи оборудования",
+    "kind": "Тип",
+    "auto": "Автоматически",
+    "site": "Сайт",
+    "file": "Файл",
+    "settings": "Настройки",
+    "folder": "Папка для результата",
+    "addDirs": "Другие разрешённые папки (по одной в строке)",
+    "rules": "Правила для ИИ",
+    "made": "Недавно созданное",
+    "start": "Начать",
+    "cancel": "Отмена",
+    "done": "«{{title}}» готово",
+    "open": "Открыть",
+    "close": "Закрыть"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

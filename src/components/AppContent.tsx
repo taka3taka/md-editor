@@ -26,6 +26,7 @@ import { useBots } from './bots/BotMenu';
 import BotHome from './bots/BotHome';
 import BotDialog from './bots/BotDialog';
 import BotProposal from './bots/BotProposal';
+import { MadeNotice } from './CreateButton';
 import { botStore, useBotState } from '../utils/botStore';
 import TitleBarSpace from './TitleBarSpace';
 import { isOnLeft, terminalStore, useTerminalState } from '../utils/terminalStore';
@@ -547,6 +548,7 @@ const AppContent: React.FC<AppContentProps> = ({
     <Box sx={{ display: 'flex', flex: 1, overflow: 'hidden', position: 'relative' }}>
       <BotDialog />
       <BotProposal />
+      <MadeNotice />
       <FileTextSearchDialog
         open={textSearchOpen}
         onClose={() => setTextSearchOpen(false)}

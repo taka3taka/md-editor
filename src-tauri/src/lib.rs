@@ -33,6 +33,7 @@ mod variable_processor;
 mod file_operations;
 mod file_association;
 mod commands;
+mod create;
 mod file_search;
 pub mod pdf_compress;
 mod pdf_export;
@@ -170,6 +171,10 @@ pub fn run() {
             bot::bot_decline_proposal,
             bot::bot_add_command,
             bot::bot_remove_command,
+            bot::made_list,
+            bot::made_open,
+            create::create_settings,
+            create::create_folder,
             terminal::terminal_open,
             terminal::terminal_shell_name,
             terminal::agent_sessions,

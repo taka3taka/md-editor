@@ -9,6 +9,7 @@ import { FolderTreeDisplayMode } from '../types/folderTree';
 import { formatKeyboardShortcut } from '../utils/platform';
 import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
+import CreateButton from './CreateButton';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
 import { requestSearch } from '../utils/editorSearch';
 import { getFileKind } from '../utils/fileTypes';
@@ -309,7 +310,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               </IconButton>
             </Tooltip>
             {/* The panel has these buttons too */}
-            {!terminalVisible && <><BotMenuButton /><AgentMenuButton /></>}
+            {!terminalVisible && <><CreateButton /><BotMenuButton /><AgentMenuButton /></>}
           </Box>
         )}
       </Toolbar>

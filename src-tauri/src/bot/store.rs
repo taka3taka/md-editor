@@ -9,7 +9,7 @@ use super::Bot;
 pub struct Store(Connection);
 
 /// Each entry brings the database from its number to the next.
-const STEPS: [&str; 3] = ["
+const STEPS: [&str; 4] = ["
     CREATE TABLE bots (
         id TEXT PRIMARY KEY,
         record TEXT NOT NULL,
@@ -148,6 +148,15 @@ const STEPS: [&str; 3] = ["
         bot_id TEXT,
         at INTEGER NOT NULL DEFAULT (unixepoch()),
         answered_at INTEGER
+    );
+", "
+    -- What agents made for the user
+    CREATE TABLE made (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        title TEXT NOT NULL,
+        url TEXT NOT NULL,
+        path TEXT NOT NULL,
+        at INTEGER NOT NULL DEFAULT (unixepoch())
     );
 "];
 

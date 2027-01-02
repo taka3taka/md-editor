@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "إنشاء",
+    "what": "ما المطلوب إنشاؤه",
+    "example": "مثال: تطبيق لإدارة إعارة المعدات",
+    "kind": "النوع",
+    "auto": "تلقائي",
+    "site": "موقع",
+    "file": "ملف",
+    "settings": "الإعدادات",
+    "folder": "مجلد الحفظ",
+    "addDirs": "مجلدات أخرى مسموح بها (واحد في كل سطر)",
+    "rules": "قواعد للذكاء الاصطناعي",
+    "made": "أُنشئ مؤخرًا",
+    "start": "ابدأ",
+    "cancel": "إلغاء",
+    "done": "\"{{title}}\" جاهز",
+    "open": "فتح",
+    "close": "إغلاق"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

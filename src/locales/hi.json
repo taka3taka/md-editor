@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "बनाएँ",
+    "what": "क्या बनाना है",
+    "example": "उदाहरण: उपकरण उधार प्रबंधन ऐप",
+    "kind": "प्रकार",
+    "auto": "स्वचालित",
+    "site": "साइट",
+    "file": "फ़ाइल",
+    "settings": "सेटिंग्स",
+    "folder": "रखने का फ़ोल्डर",
+    "addDirs": "अन्य अनुमत फ़ोल्डर (हर पंक्ति में एक)",
+    "rules": "AI के लिए नियम",
+    "made": "हाल में बनाया गया",
+    "start": "शुरू करें",
+    "cancel": "रद्द करें",
+    "done": "\"{{title}}\" तैयार है",
+    "open": "खोलें",
+    "close": "बंद करें"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

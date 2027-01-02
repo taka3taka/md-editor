@@ -63,7 +63,7 @@ fn sql(error: rusqlite::Error) -> String {
 }
 
 /// Whether the user sees all of it, and in its order.
-fn is_visible(text: &str) -> bool {
+pub fn is_visible(text: &str) -> bool {
     !text.chars().any(|c| (c.is_control() && c != '\n' && c != '\t') || matches!(c, '\u{ad}' | '\u{61c}' | '\u{180e}' | '\u{200b}'..='\u{200f}' | '\u{2028}'..='\u{202e}' | '\u{2060}'..='\u{206f}' | '\u{feff}' | '\u{e0000}'..='\u{e0fff}'))
 }
 

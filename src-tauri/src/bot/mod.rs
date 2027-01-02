@@ -13,6 +13,7 @@ mod folder;
 mod guard;
 mod home;
 mod items;
+mod made;
 mod mailbox;
 mod mcp;
 mod memory;
@@ -247,11 +248,19 @@ fn notice() {
         let version: i64 = bots.store.db().pragma_query_value(None, "data_version", |row| row.get(0)).unwrap_or_default();
         (version, proposals::newest(&bots))
     };
+    let made = || made::latest(&lock(bots)).unwrap_or_default();
     let (mut version, mut newest) = look();
+    let mut made_last = made().first().map_or(0, |one| one.id);
     loop {
         std::thread::sleep(std::time::Duration::from_secs(2));
         let now = look();
         if now.0 != version {
+            let shown = made_last;
+            for one in made().iter().rev().filter(|one| one.id > shown) {
+                show_made(one);
+                notify("MD-E", &format!("「{}」ができました", one.title));
+                made_last = one.id;
+            }
             changed();
         }
         if now.1 > newest {
@@ -259,6 +268,16 @@ fn notice() {
         }
         (version, newest) = now;
     }
+}
+
+/// Show the file in the window, and tell the phone. Returns false when it is nothing the window shows.
+fn show_made(made: &made::Made) -> bool {
+    let path = Path::new(&made.path);
+    let shows = path.is_file() && path.extension().is_some_and(crate::commands::is_openable_extension);
+    if let Some(app) = APP.get().filter(|_| shows) {
+        crate::file_association::handle_open_file_event(app, crate::types::OpenFileEvent { file_path: made.path.clone(), show: true });
+    }
+    shows
 }
 
 /// Opened when it is first needed, so that nothing is made for those who have no bots.
@@ -642,6 +661,23 @@ pub fn start(app: &AppHandle) {
         // Opening them is all, which begins to watch the clock
         drop(bots(app));
     }
+}
+
+/// What agents made, the newest first.
+#[tauri::command]
+pub async fn made_list(app: AppHandle) -> Result<Vec<made::Made>, String> {
+    made::latest(&*bots(&app)?).map_err(|e| e.to_string())
+}
+
+/// Open the site in the browser, or the file here. What the window does not show is pointed out in its folder.
+#[tauri::command]
+pub async fn made_open(app: AppHandle, id: i64) -> Result<(), String> {
+    use tauri_plugin_opener::OpenerExt;
+    let made = made::get(&*bots(&app)?, id).map_err(|e| e.to_string())?;
+    if !made.url.is_empty() {
+        return app.opener().open_url(made.url, None::<&str>).map_err(|e| e.to_string());
+    }
+    if show_made(&made) { Ok(()) } else { app.opener().reveal_item_in_dir(made.path).map_err(|e| e.to_string()) }
 }
 
 /// All that the page of a bot shows.

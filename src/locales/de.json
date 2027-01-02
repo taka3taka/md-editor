@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "Erstellen",
+    "what": "Was erstellt werden soll",
+    "example": "Beispiel: eine App zur Verwaltung von Geräteausleihen",
+    "kind": "Art",
+    "auto": "Automatisch",
+    "site": "Website",
+    "file": "Datei",
+    "settings": "Einstellungen",
+    "folder": "Zielordner",
+    "addDirs": "Weitere erlaubte Ordner (einer pro Zeile)",
+    "rules": "Regeln für die KI",
+    "made": "Zuletzt erstellt",
+    "start": "Starten",
+    "cancel": "Abbrechen",
+    "done": "„{{title}}“ ist fertig",
+    "open": "Öffnen",
+    "close": "Schließen"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

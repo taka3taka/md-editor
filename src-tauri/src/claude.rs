@@ -30,7 +30,8 @@ const ADD_DIRS_MEMORY: &str = "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD";
 
 fn build_args(launch: &AgentLaunch, session_id: &str, resume: bool, settings: Option<String>) -> Vec<String> {
     // First, as `--add-dir` would take it for another folder
-    let mut args: Vec<String> = Some(launch.prompt.clone()).filter(|prompt| !prompt.is_empty()).into_iter().collect();
+    let prompt = if resume || !launch.prompt.is_empty() { &launch.prompt } else { &launch.first_prompt };
+    let mut args: Vec<String> = Some(prompt.clone()).filter(|prompt| !prompt.is_empty()).into_iter().collect();
     if launch.remote_control {
         // The flag takes an optional name, so another flag must follow it directly.
         args.push("--remote-control".to_string());
@@ -368,6 +369,10 @@ mod tests {
             ]
         );
         assert_eq!(build_args(&AgentLaunch::default(), ID, true, None), ["--resume", ID]);
+        // What to make is told once
+        let make = AgentLaunch { first_prompt: "make it".into(), ..Default::default() };
+        assert_eq!(build_args(&make, ID, false, None), ["make it", "--session-id", ID]);
+        assert_eq!(build_args(&make, ID, true, None), ["--resume", ID]);
     }
 
     #[test]

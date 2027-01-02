@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "Tạo",
+    "what": "Nội dung cần tạo",
+    "example": "Ví dụ: ứng dụng quản lý mượn thiết bị",
+    "kind": "Loại",
+    "auto": "Tự động",
+    "site": "Trang web",
+    "file": "Tệp",
+    "settings": "Cài đặt",
+    "folder": "Thư mục lưu",
+    "addDirs": "Các thư mục khác được dùng (mỗi dòng một thư mục)",
+    "rules": "Quy tắc cho AI",
+    "made": "Đã tạo gần đây",
+    "start": "Bắt đầu",
+    "cancel": "Hủy",
+    "done": "\"{{title}}\" đã xong",
+    "open": "Mở",
+    "close": "Đóng"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

@@ -9,6 +9,7 @@ import { DEFAULT_TERMINAL } from '../utils/terminalTheme';
 import AgentLaunchDialog from './AgentLaunchDialog';
 import AgentMenuButton, { AgentIcon } from './AgentMenu';
 import BotMenuButton from './bots/BotMenu';
+import CreateButton from './CreateButton';
 import Spinner from './Spinner';
 import TerminalCloseDialog from './TerminalCloseDialog';
 import TerminalImportDialog from './TerminalImportDialog';
@@ -378,6 +379,7 @@ const TerminalPanel: React.FC<{
         {active?.cwd ? <HeadingDir label={t('terminal.startDir')} icon={FolderOutlined} dir={active.cwd} /> : t('terminal.title')}
         {addedDir && <HeadingDir label={t('terminal.addedDir')} icon={CreateNewFolderOutlined} dir={addedDir} />}
       </Box>
+      <CreateButton size="small" />
       <BotMenuButton size="small" />
       <AgentMenuButton size="small" />
       <Tooltip title={t('terminal.split')}>

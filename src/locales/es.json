@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "Crear",
+    "what": "Qué crear",
+    "example": "Ejemplo: una aplicación para gestionar préstamos de equipos",
+    "kind": "Tipo",
+    "auto": "Automático",
+    "site": "Sitio",
+    "file": "Archivo",
+    "settings": "Ajustes",
+    "folder": "Carpeta de destino",
+    "addDirs": "Otras carpetas permitidas (una por línea)",
+    "rules": "Reglas para la IA",
+    "made": "Creado recientemente",
+    "start": "Empezar",
+    "cancel": "Cancelar",
+    "done": "«{{title}}» está listo",
+    "open": "Abrir",
+    "close": "Cerrar"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",

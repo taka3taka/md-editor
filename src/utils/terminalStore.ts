@@ -29,6 +29,8 @@ export interface AgentSession extends AgentOptions {
   uid: string;
   /** Empty until the agent tells it, for the ones that choose the id themselves. */
   sessionId: string;
+  /** Said to it as long as the conversation is empty. */
+  firstPrompt?: string;
   /** The bot whose conversation it is. What the bot is set to counts, not the options here. */
   bot?: string;
 }
@@ -250,9 +252,9 @@ export const terminalStore = {
     set({ ...state, agentDialog: null });
   },
   /** Start an agent, in the saved conversation `sessionId` when one is given. Only Claude Code lets the app choose the id. */
-  openAgent(kind: AgentKind, cwd: string | undefined, options: AgentOptions, sessionId: string = kind === 'claude' ? crypto.randomUUID() : '') {
+  openAgent(kind: AgentKind, cwd: string | undefined, options: AgentOptions, sessionId: string = kind === 'claude' ? crypto.randomUUID() : '', firstPrompt?: string) {
     rememberProject(options.project);
-    add({ key: nextKey++, cwd, agent: { ...options, kind, uid: crypto.randomUUID(), sessionId } });
+    add({ key: nextKey++, cwd, agent: { ...options, kind, uid: crypto.randomUUID(), sessionId, ...(firstPrompt && { firstPrompt }) } });
   },
   /** Open the conversation of a bot, in place of the terminal `key` when one is given. */
   openBot({ id, name, agent: kind, dir, chatSessionId }: { id: string; name: string; agent: AgentKind; dir: string; chatSessionId: string }, key?: number) {

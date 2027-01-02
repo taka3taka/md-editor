@@ -794,6 +794,25 @@
     "placeholder": "Enter the path of a file or folder",
     "missing": "Not found"
   },
+  "create": {
+    "title": "만들기",
+    "what": "만들 것",
+    "example": "예: 비품 대여를 관리하는 앱",
+    "kind": "종류",
+    "auto": "자동",
+    "site": "사이트",
+    "file": "파일",
+    "settings": "설정",
+    "folder": "저장할 폴더",
+    "addDirs": "사용할 수 있는 다른 폴더(한 줄에 하나)",
+    "rules": "AI가 지킬 규칙",
+    "made": "최근에 만든 것",
+    "start": "시작",
+    "cancel": "취소",
+    "done": "“{{title}}” 완성",
+    "open": "열기",
+    "close": "닫기"
+  },
   "terminal": {
     "transfer": "Terminal list",
     "export": "Save the list to a file",
