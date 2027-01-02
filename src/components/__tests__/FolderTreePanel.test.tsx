@@ -152,7 +152,7 @@ describe('FolderTreePanel', () => {
   // T-FTP-12: refresh button calls onRefresh
   it('T-FTP-12: calls onRefresh when refresh button is clicked', () => {
     renderPanel();
-    const refreshButton = screen.getByTitle('folderTree.refresh');
+    const refreshButton = screen.getByLabelText('folderTree.refresh');
     fireEvent.click(refreshButton);
     expect(onRefresh).toHaveBeenCalledTimes(1);
   });
@@ -242,7 +242,7 @@ describe('FolderTreePanel', () => {
   it('creates a file at the top when nothing is selected, and opens it', async () => {
     const onCreate = vi.fn().mockResolvedValue('/project/memo.md');
     renderPanel({ rootPath: '/project', onCreate });
-    fireEvent.click(screen.getByTitle('folderTree.newFile'));
+    fireEvent.click(screen.getByLabelText('folderTree.newFile'));
     fireEvent.keyDown(typeName('memo'), { key: 'Enter' });
     await waitFor(() => expect(onFileClick).toHaveBeenCalledWith('/project/memo.md'));
     expect(onCreate).toHaveBeenCalledWith('/project', 'memo.md', false);
@@ -254,7 +254,7 @@ describe('FolderTreePanel', () => {
     renderPanel({ rootPath: '/project', onCreate });
     fireEvent.click(screen.getByText('index.ts'));
     onFileClick.mockClear();
-    fireEvent.click(screen.getByTitle('folderTree.newFolder'));
+    fireEvent.click(screen.getByLabelText('folderTree.newFolder'));
     fireEvent.keyDown(typeName('lib'), { key: 'Enter' });
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(onCreate).toHaveBeenCalledWith('/project/src', 'lib', true);
@@ -264,7 +264,7 @@ describe('FolderTreePanel', () => {
   it('keeps the name field open with a message when the name is taken or not allowed', async () => {
     const onCreate = vi.fn().mockRejectedValue('already exists');
     renderPanel({ rootPath: '/project', onCreate });
-    fireEvent.click(screen.getByTitle('folderTree.newFile'));
+    fireEvent.click(screen.getByLabelText('folderTree.newFile'));
     fireEvent.keyDown(typeName('README.md'), { key: 'Enter' });
     expect(await screen.findByText('folderTree.createErrorExists')).toBeInTheDocument();
     fireEvent.keyDown(typeName('a/b'), { key: 'Enter' });
@@ -275,7 +275,7 @@ describe('FolderTreePanel', () => {
   it('ignores the Enter that confirms Japanese input, and Escape cancels', () => {
     const onCreate = vi.fn();
     renderPanel({ rootPath: '/project', onCreate });
-    fireEvent.click(screen.getByTitle('folderTree.newFile'));
+    fireEvent.click(screen.getByLabelText('folderTree.newFile'));
     const input = typeName('議事録');
     fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
     expect(onCreate).not.toHaveBeenCalled();
@@ -286,10 +286,10 @@ describe('FolderTreePanel', () => {
   it('offers to close the folders while one is open, and to open them otherwise', () => {
     const onToggleAll = vi.fn();
     const { rerender } = render(<FolderTreePanel {...defaultProps()} onToggleAll={onToggleAll} />);
-    fireEvent.click(screen.getByTitle('folderTree.collapseAll'));
+    fireEvent.click(screen.getByLabelText('folderTree.collapseAll'));
     expect(onToggleAll).toHaveBeenCalledTimes(1);
     rerender(<FolderTreePanel {...defaultProps()} tree={sampleTree.map((n) => ({ ...n, isExpanded: false }))} onToggleAll={onToggleAll} />);
-    expect(screen.getByTitle('folderTree.expandAll')).toBeInTheDocument();
+    expect(screen.getByLabelText('folderTree.expandAll')).toBeInTheDocument();
   });
 
   it('asks to remove the selection, without the items inside a selected folder', () => {
@@ -305,7 +305,7 @@ describe('FolderTreePanel', () => {
   describe('filter', () => {
     const filter = (words: string, props = {}) => {
       renderPanel({ rootPath: '/project', onCreate: vi.fn(), ...props });
-      fireEvent.click(screen.getByTitle('folderTree.filter'));
+      fireEvent.click(screen.getByLabelText('folderTree.filter'));
       fireEvent.change(screen.getByRole('textbox'), { target: { value: words } });
     };
 
@@ -339,7 +339,7 @@ describe('FolderTreePanel', () => {
 
     it('ends when a file is created', () => {
       filter('index');
-      fireEvent.click(screen.getByTitle('folderTree.newFile'));
+      fireEvent.click(screen.getByLabelText('folderTree.newFile'));
       expect(screen.getByText('README.md')).toBeInTheDocument();
       expect(screen.getByRole('textbox')).toHaveAccessibleName('folderTree.newFile');
     });

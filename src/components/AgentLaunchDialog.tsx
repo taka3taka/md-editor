@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, Autocomplete, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, IconButton, MenuItem, Stack, TextField } from '@mui/material';
+import { Alert, Autocomplete, Button, Checkbox, Dialog, DialogActions, DialogContent, DialogTitle, FormControlLabel, FormHelperText, MenuItem, Stack, TextField } from '@mui/material';
 import { Close } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { invoke } from '@tauri-apps/api/core';
 import {
   agentOptionsOf, deleteProject, loadAgentOptions, loadProjects, needsRestart, saveAgentOptions, terminalStore, useTerminalState,
@@ -160,14 +161,12 @@ const AgentLaunchDialog: React.FC = () => {
               renderOption={({ key, ...props }, project) => (
                 <li key={key} {...props}>
                   <span style={{ flex: 1 }}>{project}</span>
-                  <IconButton
+                  <TipButton label={t('claude.deleteProject')}
                     size="small"
-                    aria-label={t('claude.deleteProject')}
-                    title={t('claude.deleteProject')}
                     onClick={(e) => { e.stopPropagation(); deleteProject(project); setProjects(loadProjects()); }}
                   >
                     <Close sx={{ fontSize: 14 }} />
-                  </IconButton>
+                  </TipButton>
                 </li>
               )}
               renderInput={(params) => <TextField {...params} size="small" label={t('claude.project')} helperText={t('claude.projectHelp')} />}

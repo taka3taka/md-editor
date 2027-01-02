@@ -730,7 +730,16 @@
   },
   "search": {
     "open": "検索",
-    "searchAllTabs": "すべてのタブを検索"
+    "searchAllTabs": "すべてのタブを検索",
+    "previous": "前の一致 (Shift+Enter)",
+    "next": "次の一致 (Enter)",
+    "matchCase": "大文字と小文字を区別",
+    "wholeWord": "単語単位",
+    "regex": "正規表現",
+    "close": "閉じる (Escape)",
+    "replace": "置換",
+    "replaceAll": "すべて置換",
+    "toggleReplace": "置換の欄を開閉"
   },
   "tabs": {
     "copyFilePath": "ファイルパスをコピー",

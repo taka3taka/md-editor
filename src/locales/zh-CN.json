@@ -730,7 +730,16 @@
   },
   "search": {
     "open": "搜索",
-    "searchAllTabs": "搜索所有标签页"
+    "searchAllTabs": "搜索所有标签页",
+    "previous": "Previous match (Shift+Enter)",
+    "next": "Next match (Enter)",
+    "matchCase": "Case Sensitive",
+    "wholeWord": "Whole Word",
+    "regex": "Regex",
+    "close": "Close (Escape)",
+    "replace": "Replace",
+    "replaceAll": "Replace All",
+    "toggleReplace": "Show or hide the replacement"
   },
   "tabs": {
     "copyFilePath": "复制文件路径",

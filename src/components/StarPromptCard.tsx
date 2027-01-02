@@ -1,7 +1,8 @@
 import React from 'react';
-import { Box, Button, IconButton, Link, Paper, Typography } from '@mui/material';
+import { Box, Button, Link, Paper, Typography } from '@mui/material';
 import { Close, OpenInNew, Star } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 
 interface StarPromptCardProps {
   open: boolean;
@@ -57,9 +58,9 @@ const StarPromptCard: React.FC<StarPromptCardProps> = ({ open, showNever, onStar
         <Typography id="star-prompt-title" variant="subtitle2" component="h3" sx={{ flex: 1, fontWeight: 600 }}>
           {t('starPrompt.title')}
         </Typography>
-        <IconButton size="small" onClick={onLater} aria-label={t('starPrompt.close')} sx={{ m: -0.5 }}>
+        <TipButton label={t('starPrompt.close')} size="small" onClick={onLater} sx={{ m: -0.5 }}>
           <Close sx={{ fontSize: 16 }} />
-        </IconButton>
+        </TipButton>
       </Box>
 
       <Typography variant="body2" color="text.secondary" sx={{ mt: 1, mb: 1.5, lineHeight: 1.65 }}>

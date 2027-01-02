@@ -54,7 +54,7 @@ const FileToolbar: React.FC<{
         sx={{ '& .MuiToggleButton-root': { py: '2px', px: '8px' }, '& .MuiSvgIcon-root': { fontSize: 18 } }}
       >
         {VIEW_MODES.map(({ mode, label, Icon }) => (
-          <ToggleButton key={mode} value={mode} aria-label={t(label)} title={t(label)}><Icon /></ToggleButton>
+          <Tooltip key={mode} title={t(label)}><ToggleButton value={mode} aria-label={t(label)}><Icon /></ToggleButton></Tooltip>
         ))}
       </ToggleButtonGroup>
       <Divider orientation="vertical" flexItem sx={{ mx: 0.5, my: 0.75 }} />

@@ -11,6 +11,7 @@ import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
 import CreateButton from './CreateButton';
 import PanelToggle from './PanelToggle';
+import TipButton from './TipButton';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import BotMenuButton from './bots/BotMenu';
@@ -127,11 +128,12 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           <Box sx={{ flex: 1, pr: overlayTitleBar ? 1 : 0, whiteSpace: 'nowrap', cursor: 'default', userSelect: 'none', typography: 'body2', fontSize: '0.8125rem', fontWeight: 600 }}>
             {overlayTitleBar && t('app.title')}
           </Box>
-          <Tooltip title={t('folderTree.openFolder')}>
-            <IconButton color="inherit" aria-label={t('folderTree.openFolder')} onClick={onOpenFolder}>
+          {/* The panel has it too, next to the one that closes the folder */}
+          {leftWidth === 0 && (
+            <TipButton label={t('folderTree.openFolder')} color="inherit" onClick={onOpenFolder}>
               <FolderOpenOutlined />
-            </IconButton>
-          </Tooltip>
+            </TipButton>
+          )}
           {folderTreeDisplayMode !== 'off' && (
             <PanelToggle label={t('folderTree.toggleExplorer')} open={folderTreePanelOpen} side={terminalOnLeft ? 'right' : 'left'} onClick={onFolderTreeToggle} />
           )}

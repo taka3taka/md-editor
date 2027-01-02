@@ -259,23 +259,25 @@ const StatusBar: React.FC<StatusBarProps> = ({
           </Tooltip>
         )}
 
-        <IconButton
-          size="small"
-          onClick={handleThemeMenuOpen}
-          sx={{
-            color: 'inherit',
-            fontSize: '11px',
-            padding: '2px 8px',
-            minWidth: 'auto',
-            '&:hover': {
-              backgroundColor: palette.action.hover,
-            }
-          }}
-        >
-          <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
-            {currentThemeLabel}
-          </Typography>
-        </IconButton>
+        <Tooltip title={t('settings.appearance.theme')} placement="top">
+          <IconButton
+            size="small"
+            onClick={handleThemeMenuOpen}
+            sx={{
+              color: 'inherit',
+              fontSize: '11px',
+              padding: '2px 8px',
+              minWidth: 'auto',
+              '&:hover': {
+                backgroundColor: palette.action.hover,
+              }
+            }}
+          >
+            <Typography variant="caption" sx={{ fontFamily: 'monospace' }}>
+              {currentThemeLabel}
+            </Typography>
+          </IconButton>
+        </Tooltip>
 
         <Menu
           anchorEl={themeMenuAnchor}

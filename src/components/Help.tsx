@@ -10,7 +10,6 @@ import {
   ListItemButton,
   ListItemText,
   Divider,
-  IconButton,
   Paper,
   Card,
   CardContent,
@@ -18,6 +17,7 @@ import {
 } from '@mui/material';
 import { Close, Help, Code, Star, OpenInNew, Book, Keyboard, School, Extension, NewReleases, AutoAwesome, BugReport, TrendingUp } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { formatKeyboardShortcut, getPlatform } from '../utils/platform';
 import { whatsNewContent, WhatsNewChange } from '../whatsNew';
 import { openUrl } from '@tauri-apps/plugin-opener';
@@ -987,8 +987,7 @@ const HelpDialog: React.FC<HelpProps> = ({ open, onClose }) => {
       <DialogTitle sx={{ m: 0, p: 2, display: 'flex', alignItems: 'center' }}>
         <Help sx={{ mr: 1 }} />
         {t('help.title')}
-        <IconButton
-          aria-label="close"
+        <TipButton size="medium" label={t('buttons.close')}
           onClick={onClose}
           sx={{
             color: (theme) => theme.palette.grey[500],
@@ -998,7 +997,7 @@ const HelpDialog: React.FC<HelpProps> = ({ open, onClose }) => {
           }}
         >
           <Close />
-        </IconButton>
+        </TipButton>
       </DialogTitle>
       <DialogContent sx={{ p: 0, display: 'flex' }}>
         <Box sx={{ width: 280, borderRight: 1, borderColor: 'divider', display: 'flex', flexDirection: 'column' }}>

@@ -12,7 +12,6 @@ import {
   ListItem,
   ListItemIcon,
   ListItemText,
-  IconButton,
 } from '@mui/material';
 import {
   Close,
@@ -22,6 +21,7 @@ import {
   TrendingUp,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { whatsNewContent, WhatsNewChange } from '../whatsNew';
 
 interface WhatsNewDialogProps {
@@ -84,9 +84,9 @@ const WhatsNewDialog: React.FC<WhatsNewDialogProps> = ({ open, onClose }) => {
             variant="outlined"
           />
         </Box>
-        <IconButton onClick={onClose} size="small">
+        <TipButton label={t('buttons.close')} onClick={onClose} size="small">
           <Close />
-        </IconButton>
+        </TipButton>
       </DialogTitle>
 
       <DialogContent dividers>

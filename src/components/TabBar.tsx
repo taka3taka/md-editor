@@ -480,7 +480,7 @@ const TabBar: React.FC<TabBarProps> = ({
   if (layout === 'vertical') {
     const newAtBottom = newButtonPosition === 'bottom';
     const newTabButton = (
-      <Tooltip title="New Tab">
+      <Tooltip title={t('buttons.newFile')}>
         <IconButton
           onClick={onNewTab}
           sx={{
@@ -678,7 +678,7 @@ const TabBar: React.FC<TabBarProps> = ({
             </Tabs>
           </SortableContext>
         </DndContext>
-        <Tooltip title="New Tab">
+        <Tooltip title={t('buttons.newFile')}>
           <IconButton
             size="small"
             onClick={onNewTab}

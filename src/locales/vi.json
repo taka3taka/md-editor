@@ -707,7 +707,16 @@
   },
   "search": {
     "open": "Tìm kiếm",
-    "searchAllTabs": "Tìm kiếm tất cả các tab"
+    "searchAllTabs": "Tìm kiếm tất cả các tab",
+    "previous": "Previous match (Shift+Enter)",
+    "next": "Next match (Enter)",
+    "matchCase": "Case Sensitive",
+    "wholeWord": "Whole Word",
+    "regex": "Regex",
+    "close": "Close (Escape)",
+    "replace": "Replace",
+    "replaceAll": "Replace All",
+    "toggleReplace": "Show or hide the replacement"
   },
   "tabs": {
     "copyFilePath": "Sao chép đường dẫn tệp",

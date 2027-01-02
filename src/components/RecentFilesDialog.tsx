@@ -274,7 +274,7 @@ const RecentFilesDialog: React.FC<RecentFilesDialogProps> = ({
                     }
                   />
                   <ListItemSecondaryAction>
-                    <Tooltip title="Open file">
+                    <Tooltip title={t('buttons.openFile')}>
                       <IconButton
                         edge="end"
                         onClick={(e) => {

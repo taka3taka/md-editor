@@ -1,7 +1,8 @@
 import React from 'react';
-import { Box, Typography, IconButton, List, ListItemButton, ListItemText } from '@mui/material';
+import { Box, Typography, List, ListItemButton, ListItemText } from '@mui/material';
 import { Close } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { HeadingItem } from '../types/outline';
 
 interface OutlinePanelProps {
@@ -48,9 +49,9 @@ const OutlinePanel: React.FC<OutlinePanelProps> = ({
           {t('outline.title')}
         </Typography>
         {onClose && (
-          <IconButton size="small" onClick={onClose}>
+          <TipButton label={t('buttons.close')} size="small" onClick={onClose}>
             <Close fontSize="small" />
-          </IconButton>
+          </TipButton>
         )}
       </Box>
 

@@ -9,6 +9,7 @@ import {
   ChevronRight,
 } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { Tab } from '../types/tab';
 import SearchMatchRow from './search/SearchMatchRow';
 import {
@@ -483,8 +484,8 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
       {/* Search row */}
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, px: 1, py: 0.5 }}>
         {!searchAllTabs ? (
-          <IconButton
-            size="small"
+          <TipButton
+            label={t('search.toggleReplace')}
             onClick={() => setShowReplace(!showReplace)}
             sx={{ width: 24, height: 24, p: 0 }}
           >
@@ -493,7 +494,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
             ) : (
               <ChevronRight sx={{ fontSize: 18, color: 'var(--color-text-secondary)' }} />
             )}
-          </IconButton>
+          </TipButton>
         ) : (
           <Box sx={{ width: 24 }} />
         )}
@@ -533,7 +534,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
           {matchCountLabel}
         </Typography>
 
-        <Tooltip title="Previous match (Shift+Enter)">
+        <Tooltip title={t('search.previous')}>
           <span>
             <IconButton
               size="small"
@@ -546,7 +547,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
           </span>
         </Tooltip>
 
-        <Tooltip title="Next match (Enter)">
+        <Tooltip title={t('search.next')}>
           <span>
             <IconButton
               size="small"
@@ -559,7 +560,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
           </span>
         </Tooltip>
 
-        <Tooltip title="Case Sensitive">
+        <Tooltip title={t('search.matchCase')}>
           <button
             onClick={() => setCaseSensitive(!caseSensitive)}
             style={optionButtonStyle(caseSensitive)}
@@ -568,7 +569,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
           </button>
         </Tooltip>
 
-        <Tooltip title="Whole Word">
+        <Tooltip title={t('search.wholeWord')}>
           <button
             onClick={() => setWholeWord(!wholeWord)}
             style={optionButtonStyle(wholeWord)}
@@ -577,7 +578,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
           </button>
         </Tooltip>
 
-        <Tooltip title="Regex">
+        <Tooltip title={t('search.regex')}>
           <button
             onClick={() => setRegex(!regex)}
             style={optionButtonStyle(regex)}
@@ -586,7 +587,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
           </button>
         </Tooltip>
 
-        <Tooltip title="Close (Escape)">
+        <Tooltip title={t('search.close')}>
           <IconButton size="small" onClick={onClose} sx={{ width: 24, height: 24, p: 0 }}>
             <Close sx={{ fontSize: 16 }} />
           </IconButton>
@@ -641,7 +642,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
             }}
           />
 
-          <Tooltip title="Replace">
+          <Tooltip title={t('search.replace')}>
             <span>
               <button
                 onClick={handleReplace}
@@ -663,7 +664,7 @@ const SearchReplacePanel: React.FC<SearchReplacePanelProps> = ({
             </span>
           </Tooltip>
 
-          <Tooltip title="Replace All">
+          <Tooltip title={t('search.replaceAll')}>
             <span>
               <button
                 onClick={handleReplaceAll}

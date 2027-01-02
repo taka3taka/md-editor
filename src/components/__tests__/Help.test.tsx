@@ -95,7 +95,7 @@ describe('HelpDialog', () => {
   // T-HD-08: close button calls onClose
   it('T-HD-08: calls onClose when close button is clicked', () => {
     render(<HelpDialog open={true} onClose={asMock<() => void>(onClose)} />);
-    const closeButton = screen.getByLabelText('close');
+    const closeButton = screen.getByLabelText('buttons.close');
     fireEvent.click(closeButton);
     expect(onClose).toHaveBeenCalledTimes(1);
   });

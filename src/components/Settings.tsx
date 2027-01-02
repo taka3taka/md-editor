@@ -7,7 +7,6 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
-  IconButton,
   Slide,
   Snackbar,
   Tab,
@@ -26,6 +25,7 @@ import {
 } from '@mui/icons-material';
 import { TransitionProps } from '@mui/material/transitions';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { AppSettings } from '../types/settings';
 import {
   SettingsFocusTarget,
@@ -163,9 +163,9 @@ const Settings: React.FC<SettingsProps> = ({
               {t('settings.title')}
             </Typography>
           </Box>
-          <IconButton onClick={onClose} size="small">
+          <TipButton label={t('buttons.close')} onClick={onClose} size="small">
             <Close sx={{ fontSize: 18 }} />
-          </IconButton>
+          </TipButton>
         </Box>
 
         {/* Content */}

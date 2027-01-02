@@ -224,15 +224,15 @@ const TableEditModal: React.FC<TableEditModalProps> = ({ table, onApply, onClose
                   value={draft.alignments[ci] === 'none' ? 'left' : draft.alignments[ci]}
                   onChange={(_e, val) => val && setAlignment(ci, val as Align)}
                 >
-                  <ToggleButton value="left" sx={alignToggleSx} aria-label={t('tableEditor.alignLeft')}>
+                  <Tooltip title={t('tableEditor.alignLeft')}><ToggleButton value="left" sx={alignToggleSx} aria-label={t('tableEditor.alignLeft')}>
                     <FormatAlignLeft fontSize="small" />
-                  </ToggleButton>
-                  <ToggleButton value="center" sx={alignToggleSx} aria-label={t('tableEditor.alignCenter')}>
+                  </ToggleButton></Tooltip>
+                  <Tooltip title={t('tableEditor.alignCenter')}><ToggleButton value="center" sx={alignToggleSx} aria-label={t('tableEditor.alignCenter')}>
                     <FormatAlignCenter fontSize="small" />
-                  </ToggleButton>
-                  <ToggleButton value="right" sx={alignToggleSx} aria-label={t('tableEditor.alignRight')}>
+                  </ToggleButton></Tooltip>
+                  <Tooltip title={t('tableEditor.alignRight')}><ToggleButton value="right" sx={alignToggleSx} aria-label={t('tableEditor.alignRight')}>
                     <FormatAlignRight fontSize="small" />
-                  </ToggleButton>
+                  </ToggleButton></Tooltip>
                 </ToggleButtonGroup>
                 <Tooltip title={t('tableEditor.columnActions')}>
                   <IconButton

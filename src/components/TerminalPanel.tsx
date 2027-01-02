@@ -11,6 +11,7 @@ import AgentMenuButton, { AgentIcon } from './AgentMenu';
 import BotMenuButton from './bots/BotMenu';
 import CreateButton from './CreateButton';
 import PanelToggle from './PanelToggle';
+import TipButton from './TipButton';
 import Spinner from './Spinner';
 import { PANEL_ROW_SX } from '../constants/layout';
 import TerminalCloseDialog from './TerminalCloseDialog';
@@ -119,10 +120,12 @@ const FoldButtons: React.FC<{ ids: string[]; folded: string[] }> = ({ ids, folde
 
 /** A folder in the heading of the panel. Short of room it loses its beginning, as the end tells it apart. */
 const HeadingDir: React.FC<{ label: string; icon: typeof FolderOutlined; dir: string }> = ({ label, icon: Icon, dir }) => (
-  <Box title={`${label}: ${dir}`} sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, whiteSpace: 'nowrap' }}>
-    <Icon titleAccess={label} sx={{ fontSize: 15, opacity: 0.7 }} />
-    <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl' }}><bdi dir="ltr">{dir}</bdi></Box>
-  </Box>
+  <Tooltip title={`${label}: ${dir}`}>
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0, whiteSpace: 'nowrap' }}>
+      <Icon titleAccess={label} sx={{ fontSize: 15, opacity: 0.7 }} />
+      <Box component="span" sx={{ minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', direction: 'rtl' }}><bdi dir="ltr">{dir}</bdi></Box>
+    </Box>
+  </Tooltip>
 );
 
 /** A heading in the terminal list that folds the terminals below it. */
@@ -350,45 +353,42 @@ const TerminalPanel: React.FC<{
       </Box>
       {phone && <PhoneIphone titleAccess={t('terminal.phone')} sx={{ fontSize: 14, color: 'primary.main' }} />}
       {notes[tab.key] && (
-        <IconButton
+        <TipButton
           className="terminal-action"
           size="small"
           color="inherit"
-          aria-label={t('terminal.note')}
-          title={t('terminal.note')}
+          label={t('terminal.note')}
           onClick={(e) => { e.stopPropagation(); void openProjectNote(notes[tab.key]); }}
           onKeyDown={(e) => e.stopPropagation()}
           sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
         >
           <StickyNote2Outlined sx={{ fontSize: 14 }} />
-        </IconButton>
+        </TipButton>
       )}
       {tab.agent && (
-        <IconButton
+        <TipButton
           className="terminal-action"
           size="small"
           color="inherit"
-          aria-label={t('claude.edit')}
-          title={t('claude.edit')}
+          label={t('claude.edit')}
           onClick={(e) => { e.stopPropagation(); if (tab.agent?.bot) botStore.ask(tab.agent.bot); else terminalStore.editAgent(tab.key); }}
           onKeyDown={(e) => e.stopPropagation()}
           sx={{ p: 0.25, opacity: 0.6, '&:hover': { opacity: 1 } }}
         >
           <EditOutlined sx={{ fontSize: 14 }} />
-        </IconButton>
+        </TipButton>
       )}
-      <IconButton
+      <TipButton
         className="terminal-action"
         size="small"
         color="inherit"
-        aria-label={t('terminal.close')}
-        title={t('terminal.close')}
+        label={t('terminal.close')}
         onClick={(e) => { e.stopPropagation(); setClosing(tab.key); }}
         onKeyDown={(e) => e.stopPropagation()}
         sx={{ p: 0.25, ml: 0.5, opacity: 0.6, '&:hover': { opacity: 1, color: 'error.main' } }}
       >
         <DeleteOutline sx={{ fontSize: 14 }} />
-      </IconButton>
+      </TipButton>
       {/* Told apart by number when split */}
       <Box component="span" sx={{ fontSize: '0.6875rem', opacity: 0.5, minWidth: 12, textAlign: 'right', pr: 0.5 }}>{index + 1}</Box>
     </Box>

@@ -2,7 +2,6 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Box,
   Typography,
-  IconButton,
   List,
   ListItemButton,
   ListItemIcon,
@@ -19,6 +18,7 @@ import {
   Refresh,
   Folder,
   FolderOpen,
+  FolderOpenOutlined,
   FolderOff,
   InsertDriveFile,
   ExpandMore,
@@ -52,6 +52,7 @@ import { terminalStore } from '../utils/terminalStore';
 import { AGENTS, AGENT_KINDS } from '../utils/agents';
 import { AgentIcon } from './AgentMenu';
 import PanelToggle from './PanelToggle';
+import TipButton from './TipButton';
 import { dirnameOf } from '../utils/imagePathResolver';
 import { PANEL_ROW_SX } from '../constants/layout';
 import { baseName, movablePaths, topmostPaths, filterTree, nameHasWords } from '../utils/folderTreeUtils';
@@ -495,34 +496,37 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
       {rootFolderName && !collapsed && (
         <Box role="toolbar" aria-label={t('folderTree.explorer')} sx={{ ...PANEL_ROW_SX, flexWrap: 'wrap', gap: '2px', borderBottom: 1, borderColor: 'divider' }}>
           {onSearchText && (
-            <IconButton size="small" onClick={onSearchText} title={t('textSearch.title')}>
+            <TipButton label={t('textSearch.title')} onClick={onSearchText}>
               <Search />
-            </IconButton>
+            </TipButton>
           )}
-          <IconButton size="small" onClick={onRefresh} title={t('folderTree.refresh')}>
+          <TipButton label={t('folderTree.refresh')} onClick={onRefresh}>
             <Refresh />
-          </IconButton>
-          <IconButton size="small" onClick={() => setWords(words === null ? '' : null)} title={t('folderTree.filter')} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
+          </TipButton>
+          <TipButton label={t('folderTree.filter')} onClick={() => setWords(words === null ? '' : null)} aria-pressed={words !== null} color={words === null ? 'default' : 'primary'}>
             <FilterList />
-          </IconButton>
+          </TipButton>
           {onCreate && (
             <>
-              <IconButton size="small" onClick={() => startDraft(true)} title={t('folderTree.newFolder')}>
+              <TipButton label={t('folderTree.newFolder')} onClick={() => startDraft(true)}>
                 <CreateNewFolderOutlined />
-              </IconButton>
-              <IconButton size="small" onClick={() => startDraft(false)} title={t('folderTree.newFile')}>
+              </TipButton>
+              <TipButton label={t('folderTree.newFile')} onClick={() => startDraft(false)}>
                 <NoteAddOutlined />
-              </IconButton>
+              </TipButton>
             </>
           )}
           {onToggleAll && !query && (
-            <IconButton size="small" onClick={onToggleAll} title={t(anyExpanded ? 'folderTree.collapseAll' : 'folderTree.expandAll')}>
+            <TipButton label={t(anyExpanded ? 'folderTree.collapseAll' : 'folderTree.expandAll')} onClick={onToggleAll}>
               <ToggleAllIcon open={anyExpanded} />
-            </IconButton>
+            </TipButton>
           )}
-          <IconButton size="small" onClick={onCloseFolder} title={t('folderTree.closeFolder')}>
+          <TipButton label={t('folderTree.openFolder')} onClick={onOpenFolder}>
+            <FolderOpenOutlined />
+          </TipButton>
+          <TipButton label={t('folderTree.closeFolder')} onClick={onCloseFolder}>
             <FolderOff />
-          </IconButton>
+          </TipButton>
         </Box>
       )}
 

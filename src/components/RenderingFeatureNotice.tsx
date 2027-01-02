@@ -1,7 +1,8 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Button, Box, IconButton, Stack } from '@mui/material';
+import { Alert, Button, Box, Stack } from '@mui/material';
 import { Close } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
+import TipButton from './TipButton';
 import { RenderingSettings } from '../types/settings';
 import { SettingsFocusTarget } from '../types/settingsFocus';
 import { contentHasKatex, contentHasMermaid } from '../utils/markdownRenderers';
@@ -99,14 +100,13 @@ const RenderingFeatureNotice: React.FC<RenderingFeatureNoticeProps> = ({
                 {t('preview.featureNotice.openSettings')}
               </Button>
             )}
-            <IconButton
+            <TipButton label={t('preview.featureNotice.dismiss')}
               size="small"
-              aria-label={t('preview.featureNotice.dismiss')}
               onClick={handleClose}
               sx={{ color: 'inherit' }}
             >
               <Close fontSize="small" />
-            </IconButton>
+            </TipButton>
           </Stack>
         }
         sx={{ alignItems: 'center' }}
