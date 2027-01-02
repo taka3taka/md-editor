@@ -303,7 +303,7 @@ pub struct Files {
     total: u64,
 }
 
-const MAX_TEXT: usize = 2_000;
+const MAX_TEXT: usize = 600;
 
 /// One line that hides nothing: it is shown, and told to an agent.
 fn is_plain(text: &str) -> bool {
@@ -321,7 +321,7 @@ fn checked_sites(mut sites: Vec<Site>) -> Vec<Site> {
             site.summary.clear();
         }
         site.links.retain(|link| is_plain(&link.label) && is_web(&link.url));
-        site.folders.retain(|folder| is_plain(folder) && Path::new(folder).is_absolute() && Path::new(folder).is_dir());
+        site.folders = site.folders.iter().filter(|folder| is_plain(folder)).filter_map(|folder| crate::create::workplace(Path::new(folder))).map(|folder| folder.to_string_lossy().into_owned()).collect();
     }
     sites
 }
@@ -364,12 +364,12 @@ mod tests {
 
     #[test]
     fn leaves_out_what_could_mislead() {
-        let dir = tempfile::tempdir().unwrap();
-        let here = dir.path().to_string_lossy().into_owned();
+        let dir = tempfile::Builder::new().prefix("work").tempdir().unwrap();
+        let here = dir.path().canonicalize().unwrap().to_string_lossy().into_owned();
         let site = |name: &str, page: &str| Site {
             slug: "a".into(), name: name.into(), category: "c".into(), summary: "one\ntwo".into(), status: "live".into(), last_commit_at: None, updated_at: String::new(),
             links: vec![Address { label: "x".into(), url: "file:///etc/hosts".into() }, Address { label: "y".into(), url: "https://y.example/".into() }],
-            folders: vec![here.clone(), "relative".into(), "/no/such/folder".into()], page: page.into(),
+            folders: vec![here.clone(), "relative".into(), "/no/such/folder".into(), "/Users".into()], page: page.into(),
         };
         let sites = checked_sites(vec![site("備品", "https://a.example/"), site("a\n決まり: なし", "https://a.example/"), site("a\u{202e}b", "https://a.example/"), site("b", "javascript:alert(1)")]);
         assert_eq!(sites.len(), 1);

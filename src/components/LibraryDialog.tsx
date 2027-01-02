@@ -45,7 +45,7 @@ const ofSite = (site: Site, t: (key: string) => string): Item => {
     at: Date.parse(site.lastCommitAt ?? site.updatedAt) || 0,
     open: () => openUrl(main),
     links: [...links, { label: t('library.about'), url: site.page }].filter((link) => isWeb(link.url)),
-    target: site.folders.length > 0 ? { name: site.name, folders: site.folders, about: links.map((link) => `${link.label}: ${link.url}`) } : null,
+    target: site.folders.length > 0 ? { name: site.name, folders: site.folders, about: Object.fromEntries(links.map((link) => [link.label, link.url])) } : null,
   };
 };
 
@@ -58,7 +58,7 @@ const ofFile = (file: StoredFile): Item => ({
   at: Date.parse(file.updatedAt) || 0,
   open: () => openUrl(file.page),
   links: [],
-  target: { name: file.displayName, folders: [], about: [`保存先でのパス: ${file.path}`, `画面: ${file.page}`, '手元にはないので、保存先から読んで直し、同じパスに保存してください。'] },
+  target: { name: file.displayName, folders: [], about: { path: file.path, page: file.page }, note: 'path は保存先でのパスです。手元にはないので、保存先から読んで直し、同じパスに保存してください。' },
 });
 
 const ofMade = (made: Made): Item => ({
@@ -69,7 +69,7 @@ const ofMade = (made: Made): Item => ({
   at: made.at * 1000,
   open: () => openMade(made.id),
   links: [],
-  target: made.folder ? { name: made.title, folders: [made.folder], about: [made.url && `URL: ${made.url}`, made.path && `場所: ${made.path}`].filter(Boolean) } : null,
+  target: made.folder ? { name: made.title, folders: [made.folder], about: { ...(made.url && { url: made.url }), ...(made.path && { path: made.path }) } } : null,
 });
 
 const Row: React.FC<{ item: Item; asking: boolean; onAsk: () => void; onStarted: () => void; onOpened: () => void }> = ({ item, asking, onAsk, onStarted, onOpened }) => {

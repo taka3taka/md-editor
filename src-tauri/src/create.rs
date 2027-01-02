@@ -55,6 +55,19 @@ fn make(folder: &Path, name: &str) -> Result<PathBuf, String> {
     Err("Too many folders with this name".into())
 }
 
+/// Where an agent may be started when something else than the user named the folder: where it
+/// really is, but not one that holds everything of the user, and nothing hidden.
+pub fn workplace(folder: &Path) -> Option<PathBuf> {
+    if !folder.is_absolute() {
+        return None;
+    }
+    let real = folder.canonicalize().ok().filter(|real| real.is_dir())?;
+    let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).and_then(|home| Path::new(&home).canonicalize().ok());
+    let too_wide = real.components().count() < 4 || home.as_deref().is_some_and(|home| home.starts_with(&real) || real.starts_with(home.join("Library")));
+    let hidden = real.components().any(|part| part.as_os_str().as_encoded_bytes().starts_with(b"."));
+    (!too_wide && !hidden).then_some(real)
+}
+
 /// Where things are made, when that is there.
 pub fn place(app: &AppHandle) -> Option<PathBuf> {
     Path::new(settings(app).ok()?.1.folder.trim()).canonicalize().ok()
@@ -92,6 +105,20 @@ mod tests {
         assert_eq!(name("../.."), "new");
         assert_eq!(name(&"あ".repeat(90)).chars().count(), MAX_NAME);
         assert!(make(Path::new("works"), "a").is_err());
+    }
+
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn starts_agents_only_in_a_folder_of_a_project() {
+        let dir = tempfile::Builder::new().prefix("work").tempdir().unwrap();
+        let real = dir.path().canonicalize().unwrap();
+        assert_eq!(workplace(dir.path()), Some(real.clone()));
+        std::fs::create_dir(real.join(".ssh")).unwrap();
+        std::os::unix::fs::symlink(real.join(".ssh"), real.join("keys")).unwrap();
+        let home = PathBuf::from(std::env::var_os("HOME").unwrap());
+        for wrong in [Path::new("/"), Path::new("/Users"), Path::new("relative"), &home, &home.join("Library"), &real.join(".ssh"), &real.join("keys"), &real.join("missing")] {
+            assert_eq!(workplace(wrong), None, "{}", wrong.display());
+        }
     }
 
     #[test]

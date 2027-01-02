@@ -25,7 +25,7 @@ pub struct Made {
     /// Seconds since 1970.
     #[serde(skip_deserializing)]
     pub at: i64,
-    /// Where to work on it: `path`, or the folder it is in. Empty when that is gone.
+    /// Where to work on it: `path`, or the folder it is in. Empty when that is gone, or no place for an agent.
     #[serde(skip_deserializing)]
     pub folder: String,
 }
@@ -63,8 +63,8 @@ fn read(row: &Row) -> Result<Made> {
 
 fn folder_of(path: &str) -> String {
     let path = Path::new(path);
-    let folder = if path.is_dir() { Some(path) } else { path.parent().filter(|folder| path.exists() && folder.is_dir()) };
-    folder.map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default()
+    let folder = if path.is_dir() { Some(path) } else { path.parent().filter(|_| path.exists()) };
+    folder.and_then(crate::create::workplace).map(|folder| folder.to_string_lossy().into_owned()).unwrap_or_default()
 }
 
 /// The newest first.
@@ -83,9 +83,10 @@ mod tests {
 
     #[test]
     fn keeps_what_can_be_opened() {
-        let dir = tempfile::tempdir().unwrap();
+        let dir = tempfile::Builder::new().prefix("work").tempdir().unwrap();
         let bots = Bots { root: dir.path().join("bots"), store: Store::open(&dir.path().join("bots.sqlite")).unwrap() };
         let here = dir.path().to_string_lossy().into_owned();
+        let real = dir.path().canonicalize().unwrap().to_string_lossy().into_owned();
         let made = |title: &str, url: &str, path: &str| report(&bots, &Made { title: title.into(), url: url.into(), path: path.into(), ..Default::default() });
         assert_eq!(made(" 備品 ", "https://a.example/", ""), Ok(1));
         assert_eq!(made("資料", "", &here), Ok(2));
@@ -99,7 +100,7 @@ mod tests {
         let all = latest(&bots).unwrap();
         assert_eq!(all.iter().map(|one| one.title.as_str()).collect::<Vec<_>>(), ["資料", "備品"]);
         assert_eq!(get(&bots, 2).unwrap(), all[0]);
-        assert_eq!((all[0].folder.as_str(), all[1].folder.as_str()), (here.as_str(), ""));
-        assert_eq!(folder_of(&dir.path().join("bots.sqlite").to_string_lossy()), here);
+        assert_eq!((all[0].folder.as_str(), all[1].folder.as_str()), (real.as_str(), ""));
+        assert_eq!(folder_of(&dir.path().join("bots.sqlite").to_string_lossy()), real);
     }
 }
