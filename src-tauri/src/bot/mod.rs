@@ -19,7 +19,6 @@ mod mcp;
 mod memory;
 mod orders;
 mod proposals;
-#[cfg(target_os = "macos")]
 pub use proposals::is_visible;
 mod runs;
 mod store;

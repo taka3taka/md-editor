@@ -63,9 +63,28 @@ pub fn workplace(folder: &Path) -> Option<PathBuf> {
     }
     let real = folder.canonicalize().ok().filter(|real| real.is_dir())?;
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).and_then(|home| Path::new(&home).canonicalize().ok());
-    let too_wide = real.components().count() < 4 || home.as_deref().is_some_and(|home| home.starts_with(&real) || real.starts_with(home.join("Library")));
+    // The system has other names for the same folders in `/System`
+    let too_wide = real.components().count() < 4 || real.starts_with("/System") || home.as_deref().is_some_and(|home| {
+        let library = home.join("Library");
+        home.ancestors().any(|folder| is_same(folder, &real)) || real.ancestors().any(|folder| is_same(folder, &library))
+    });
     let hidden = real.components().any(|part| part.as_os_str().as_encoded_bytes().starts_with(b"."));
-    (!too_wide && !hidden).then_some(real)
+    // Folders are told to agents as lines
+    let plain = real.to_str().is_some_and(|name| !name.contains(['\n', '\t']) && crate::bot::is_visible(name));
+    (!too_wide && !hidden && plain).then_some(real)
+}
+
+/// Whether both are the same folder, however they are written.
+fn is_same(one: &Path, other: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::MetadataExt;
+        matches!((one.metadata(), other.metadata()), (Ok(one), Ok(other)) if (one.dev(), one.ino()) == (other.dev(), other.ino()))
+    }
+    #[cfg(not(unix))]
+    {
+        one == other
+    }
 }
 
 /// Where things are made, when that is there.
@@ -115,8 +134,12 @@ mod tests {
         assert_eq!(workplace(dir.path()), Some(real.clone()));
         std::fs::create_dir(real.join(".ssh")).unwrap();
         std::os::unix::fs::symlink(real.join(".ssh"), real.join("keys")).unwrap();
+        std::fs::create_dir(real.join("two\nlines")).unwrap();
+        std::os::unix::fs::symlink(real.join("two\nlines"), real.join("plain")).unwrap();
         let home = PathBuf::from(std::env::var_os("HOME").unwrap());
-        for wrong in [Path::new("/"), Path::new("/Users"), Path::new("relative"), &home, &home.join("Library"), &real.join(".ssh"), &real.join("keys"), &real.join("missing")] {
+        let alias = Path::new("/System/Volumes/Data").join(home.strip_prefix("/").unwrap());
+        let upper = PathBuf::from(home.to_string_lossy().to_uppercase());
+        for wrong in [Path::new("/"), Path::new("/Users"), Path::new("relative"), &home, &home.join("Library"), &real.join(".ssh"), &real.join("keys"), &real.join("plain"), &alias, &alias.join("Library"), &upper, &upper.join("LIBRARY/Caches"), &real.join("missing")] {
             assert_eq!(workplace(wrong), None, "{}", wrong.display());
         }
     }
