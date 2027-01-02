@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "프로젝트 노트 열기"
+    "note": "프로젝트 노트 열기",
+    "hideList": "터미널 목록 숨기기",
+    "showList": "터미널 목록 표시"
   },
   "claude": {
     "choose": "AI 터미널 열기",

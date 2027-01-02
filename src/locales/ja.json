@@ -912,7 +912,9 @@
     "showViewer": "テキストのパネルを戻す",
     "phone": "iPhone から入力がありました",
     "phoneSize": "iPhone の幅で表示しています。キーを押すと戻ります",
-    "note": "案件のノートを開く"
+    "note": "案件のノートを開く",
+    "hideList": "プロジェクトパネルを隠す",
+    "showList": "プロジェクトパネルを戻す"
   },
   "claude": {
     "choose": "AIのターミナルを開く",

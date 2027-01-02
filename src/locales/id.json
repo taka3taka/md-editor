@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "Buka catatan proyek"
+    "note": "Buka catatan proyek",
+    "hideList": "Sembunyikan daftar terminal",
+    "showList": "Tampilkan daftar terminal"
   },
   "claude": {
     "choose": "Buka Terminal AI",

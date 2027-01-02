@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "Projektnotiz öffnen"
+    "note": "Projektnotiz öffnen",
+    "hideList": "Terminalliste ausblenden",
+    "showList": "Terminalliste einblenden"
   },
   "claude": {
     "choose": "KI-Terminal öffnen",

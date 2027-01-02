@@ -127,13 +127,7 @@ describe('FolderTreePanel', () => {
   // T-FTP-08: close button calls onClose
   it('T-FTP-08: calls onClose when close button is clicked', () => {
     renderPanel();
-    // Close button is in the header
-    const closeButtons = screen.getAllByRole('button');
-    const closeBtn = closeButtons.find((btn) =>
-      btn.querySelector('[data-testid="CloseIcon"]'),
-    );
-    expect(closeBtn).toBeDefined();
-    fireEvent.click(closeBtn!);
+    fireEvent.click(screen.getByLabelText('folderTree.toggleExplorer'));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 

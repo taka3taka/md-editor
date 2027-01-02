@@ -273,3 +273,17 @@ it('gives the keyboard to the terminal in front, but takes it from no other fiel
   expect(document.activeElement).toBe(field('front'));
   document.body.innerHTML = '';
 });
+
+it('puts away only the list, and keeps it so at the next start', async () => {
+  terminalStore.reset();
+  terminalStore.open('/dev/a');
+  await act(async () => { render(<TerminalPanel />); });
+  fireEvent.click(screen.getByLabelText('terminal.hideList'));
+  expect(screen.queryByRole('tab')).toBeNull();
+  expect(screen.getByTestId('terminal-cell')).toBeInTheDocument();
+  expect(initialState().listHidden).toBe(true);
+  fireEvent.click(screen.getByLabelText('terminal.showList'));
+  expect(screen.getByRole('tab')).toBeInTheDocument();
+  expect(initialState().listHidden).toBe(false);
+  act(() => terminalStore.reset());
+});

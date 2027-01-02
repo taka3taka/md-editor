@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "Ouvrir la note du projet"
+    "note": "Ouvrir la note du projet",
+    "hideList": "Masquer la liste des terminaux",
+    "showList": "Afficher la liste des terminaux"
   },
   "claude": {
     "choose": "Ouvrir un terminal IA",

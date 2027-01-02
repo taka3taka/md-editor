@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "Mở ghi chú dự án"
+    "note": "Mở ghi chú dự án",
+    "hideList": "Ẩn danh sách terminal",
+    "showList": "Hiện danh sách terminal"
   },
   "claude": {
     "choose": "Mở terminal AI",

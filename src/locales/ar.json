@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "فتح ملاحظة المشروع"
+    "note": "فتح ملاحظة المشروع",
+    "hideList": "إخفاء قائمة الطرفيات",
+    "showList": "إظهار قائمة الطرفيات"
   },
   "claude": {
     "choose": "فتح طرفية ذكاء اصطناعي",

@@ -912,7 +912,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "Open the project note"
+    "note": "Open the project note",
+    "hideList": "Hide the terminal list",
+    "showList": "Show the terminal list"
   },
   "claude": {
     "choose": "Open an AI Terminal",

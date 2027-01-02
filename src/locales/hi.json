@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "प्रोजेक्ट नोट खोलें"
+    "note": "प्रोजेक्ट नोट खोलें",
+    "hideList": "टर्मिनल सूची छिपाएँ",
+    "showList": "टर्मिनल सूची दिखाएँ"
   },
   "claude": {
     "choose": "AI टर्मिनल खोलें",

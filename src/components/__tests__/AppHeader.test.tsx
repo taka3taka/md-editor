@@ -203,11 +203,30 @@ describe('AppHeader', () => {
       expect(screen.queryByLabelText('terminal.showViewer')).toBeNull();
     });
 
+    it('folds every panel with the same arrows, which turn around once it is gone', () => {
+      const arrow = (label: string) => screen.getByLabelText(label).querySelector('svg')!.getAttribute('data-testid')!.replace(/KeyboardDoubleArrow|Icon/g, '');
+      const { rerender } = render(<AppHeader {...props} folderTreePanelOpen />);
+      expect(arrow('folderTree.toggleExplorer')).toBe('Left');
+      rerender(<AppHeader {...props} folderTreePanelOpen={false} />);
+      expect(arrow('folderTree.toggleExplorer')).toBe('Right');
+      act(() => { terminalStore.open(); terminalStore.setPosition('right'); });
+      expect(arrow('terminal.hideViewer')).toBe('Left');
+      act(() => terminalStore.setViewerHidden(true));
+      expect(arrow('terminal.showViewer')).toBe('Right');
+      act(() => terminalStore.hide());
+      expect(arrow('terminal.toggle')).toBe('Left');
+      act(() => { terminalStore.toggle(); terminalStore.swap(); });
+      expect([arrow('terminal.hideViewer'), arrow('folderTree.toggleExplorer')]).toEqual(['Right', 'Left']);
+      act(() => terminalStore.setPosition('bottom'));
+      expect(arrow('terminal.hideViewer')).toBe('Up');
+      act(() => terminalStore.swap());
+    });
+
     it('leaves the terminal buttons to the panel once that reaches the header', () => {
       render(<AppHeader {...props} />);
       expect(screen.getByLabelText('claude.choose')).toBeInTheDocument();
       act(() => { terminalStore.open(); terminalStore.setPosition('bottom'); });
-      expect(screen.getByLabelText('terminal.toggle')).toBeInTheDocument();
+      expect(screen.queryByLabelText('terminal.toggle')).toBeNull();
       expect(screen.queryByLabelText('claude.choose')).toBeNull();
       act(() => terminalStore.setPosition('right'));
       expect(screen.queryByLabelText('terminal.toggle')).toBeNull();

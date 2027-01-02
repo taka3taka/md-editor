@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AppBar, Box, Toolbar, Divider, IconButton, Menu, MenuItem } from '@mui/material';
-import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Save, SaveAlt, Add, Schedule, ViewSidebarOutlined, KeyboardDoubleArrowDown, KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight, KeyboardDoubleArrowUp } from '@mui/icons-material';
+import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Save, SaveAlt, Add, Schedule } from '@mui/icons-material';
 
 import { RecentFile } from '../types/recentFiles';
 import { storeApi } from '../api/storeApi';
@@ -10,10 +10,11 @@ import { formatKeyboardShortcut } from '../utils/platform';
 import { TerminalOutlined } from '@mui/icons-material';
 import AgentMenuButton from './AgentMenu';
 import CreateButton from './CreateButton';
+import PanelToggle from './PanelToggle';
 import { useOverlayTitleBar } from '../hooks/useOverlayTitleBar';
 import { HEADER_HEIGHT_PX, WINDOW_BUTTONS_PX } from '../constants/layout';
 import BotMenuButton from './bots/BotMenu';
-import { isOnLeft, reachesHeader, terminalStore, useTerminalState } from '../utils/terminalStore';
+import { isOnLeft, terminalStore, useTerminalState } from '../utils/terminalStore';
 import { Tooltip } from '@mui/material';
 
 interface AppHeaderProps {
@@ -77,12 +78,9 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   const closable = tabs.filter((tab) => !tab.isPinned);
   const terminal = useTerminalState();
   const { visible: terminalVisible, position, viewerHidden } = terminal;
-  const terminalOnTop = reachesHeader(terminal);
   const terminalOnLeft = isOnLeft(terminal);
-  // The file view folds away from the terminal, and comes back the other way
-  const [HideArrow, ShowArrow] = terminalOnLeft
-    ? [KeyboardDoubleArrowRight, KeyboardDoubleArrowLeft]
-    : position === 'right' ? [KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight] : [KeyboardDoubleArrowUp, KeyboardDoubleArrowDown];
+  // The file view folds away from the terminal
+  const viewerSide = terminalOnLeft ? 'right' : position === 'right' ? 'left' : 'up';
   const overlayTitleBar = useOverlayTitleBar();
   const startPadding = overlayTitleBar ? WINDOW_BUTTONS_PX : leftWidth || terminalOnLeft ? 0 : 12;
   // What is above the folder panel starts at the edge of the window only without the terminal
@@ -129,19 +127,14 @@ const AppHeader: React.FC<AppHeaderProps> = ({
           <Box sx={{ flex: 1, pr: overlayTitleBar ? 1 : 0, whiteSpace: 'nowrap', cursor: 'default', userSelect: 'none', typography: 'body2', fontSize: '0.8125rem', fontWeight: 600 }}>
             {overlayTitleBar && t('app.title')}
           </Box>
-          {folderTreeDisplayMode !== 'off' && (
-            <Tooltip title={t('folderTree.toggleExplorer')}>
-              <IconButton color="inherit" aria-label={t('folderTree.toggleExplorer')} onClick={onFolderTreeToggle} sx={{ mr: 0.5, opacity: folderTreePanelOpen ? 1 : 0.5 }}>
-                {/* Drawn with the panel on the right */}
-                <ViewSidebarOutlined sx={{ transform: terminalOnLeft ? 'none' : 'scaleX(-1)' }} />
-              </IconButton>
-            </Tooltip>
-          )}
           <Tooltip title={t('folderTree.openFolder')}>
             <IconButton color="inherit" aria-label={t('folderTree.openFolder')} onClick={onOpenFolder}>
               <FolderOpenOutlined />
             </IconButton>
           </Tooltip>
+          {folderTreeDisplayMode !== 'off' && (
+            <PanelToggle label={t('folderTree.toggleExplorer')} open={folderTreePanelOpen} side={terminalOnLeft ? 'right' : 'left'} onClick={onFolderTreeToggle} />
+          )}
         </Box>
 
         {/* Above the file view, and hidden with it. The heading of the terminal has the button to bring it back. */}
@@ -159,41 +152,26 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               <MoreHoriz />
             </IconButton>
           </Tooltip>
-          {terminalVisible && (
-            <Tooltip title={t('terminal.hideViewer')}>
-              <IconButton color="inherit" aria-label={t('terminal.hideViewer')} onClick={() => terminalStore.setViewerHidden(true)} sx={{ mr: 0.5 }}>
-                {/* Folds away from the terminal */}
-                <HideArrow />
-              </IconButton>
-            </Tooltip>
-          )}
+          {terminalVisible && <PanelToggle label={t('terminal.hideViewer')} open side={viewerSide} onClick={() => terminalStore.setViewerHidden(true)} />}
         </Box>
 
         {/* In the place of the file view that was folded away */}
-        {viewerHidden && (
-          <Tooltip title={t('terminal.showViewer')}>
-            <IconButton color="inherit" aria-label={t('terminal.showViewer')} onClick={() => terminalStore.setViewerHidden(false)} sx={{ mx: 0.5 }}>
-              <ShowArrow />
-            </IconButton>
-          </Tooltip>
-        )}
+        {viewerHidden && <PanelToggle label={t('terminal.showViewer')} open={false} side={viewerSide} onClick={() => terminalStore.setViewerHidden(false)} />}
 
         {/* Above the terminal, whose panel puts its heading here when it reaches up to the header. */}
         <Box ref={terminalSlotRef} sx={{ order: terminalOnLeft ? -1 : 0, display: 'flex', alignSelf: 'stretch', minWidth: 0, flex: viewerHidden ? 1 : '0 0 auto' }} />
-        {!terminalOnTop && (
+        {/* The panel has these buttons itself */}
+        {!terminalVisible && (
           <Box sx={{ display: 'flex', alignItems: 'center', flexShrink: 0, pr: 1 }}>
-            <Tooltip title={t('terminal.toggle')}>
-              <IconButton
-                color="inherit"
-                aria-label={t('terminal.toggle')}
-                onClick={() => terminalStore.toggle()}
-                sx={{ mr: 0.5, opacity: terminalVisible ? 1 : 0.5 }}
-              >
-                <TerminalOutlined />
-              </IconButton>
-            </Tooltip>
-            {/* The panel has these buttons too */}
-            {!terminalVisible && <><CreateButton /><BotMenuButton /><AgentMenuButton /></>}
+            <CreateButton /><BotMenuButton /><AgentMenuButton />
+            {terminal.tabs.length > 0
+              ? <PanelToggle label={t('terminal.toggle')} open={false} side={position === 'bottom' ? 'down' : terminal.swapped ? 'left' : 'right'} onClick={() => terminalStore.toggle()} />
+              // There is none to bring back, so it starts one
+              : (
+                <Tooltip title={t('terminal.toggle')}>
+                  <IconButton color="inherit" aria-label={t('terminal.toggle')} onClick={() => terminalStore.toggle()}><TerminalOutlined /></IconButton>
+                </Tooltip>
+              )}
           </Box>
         )}
       </Toolbar>

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Box, Button, IconButton, Menu, MenuItem, Tooltip, useTheme } from '@mui/material';
-import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowLeft, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, StickyNote2Outlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
+import { Add, CalendarTodayOutlined, KeyboardArrowDown, KeyboardArrowRight, VerticalSplit, HorizontalSplit, Terminal as TerminalIcon, DeleteOutline, GridView, EditOutlined, CreateNewFolderOutlined, FolderOutlined, LabelOutlined, PhoneIphone, SmartToyOutlined, StickyNote2Outlined, SwapHoriz, UnfoldLess, UnfoldMore } from '@mui/icons-material';
 import { useTranslation } from 'react-i18next';
 import { invoke } from '@tauri-apps/api/core';
 import TerminalView from './TerminalView';
@@ -10,6 +10,7 @@ import AgentLaunchDialog from './AgentLaunchDialog';
 import AgentMenuButton, { AgentIcon } from './AgentMenu';
 import BotMenuButton from './bots/BotMenu';
 import CreateButton from './CreateButton';
+import PanelToggle from './PanelToggle';
 import Spinner from './Spinner';
 import { PANEL_ROW_SX } from '../constants/layout';
 import TerminalCloseDialog from './TerminalCloseDialog';
@@ -237,7 +238,7 @@ const TerminalPanel: React.FC<{
   const colors = useColors();
   const { t, i18n } = useTranslation();
   const state = useTerminalState();
-  const { position, split, visible, tabs, activeKey, viewerHidden, groupBy, folded, activity } = state;
+  const { position, split, visible, tabs, activeKey, viewerHidden, listHidden, groupBy, folded, activity } = state;
   // With the file view hidden the panel is wide, so split like the bottom one
   const layout = splitLayout(viewerHidden ? { ...state, position: 'bottom' } : state);
   const [splitMenu, setSplitMenu] = useState<HTMLElement | null>(null);
@@ -394,6 +395,8 @@ const TerminalPanel: React.FC<{
     );
   };
 
+  // Where the list would be
+  const listBack = listHidden && <PanelToggle label={t('terminal.showList')} open={false} side={onLeft ? 'left' : 'right'} onClick={() => terminalStore.toggleList()} />;
   const inHeader = Boolean(headerSlot) && shown && reachesHeader(state);
   const heading = (
     <Box
@@ -410,6 +413,7 @@ const TerminalPanel: React.FC<{
           : { borderBottom: `1px solid ${colors.line}`, minHeight: 28 }),
       }}
     >
+      {onLeft && listBack}
       <Box sx={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', gap: 1.5, fontSize: '0.75rem' }}>
         {active?.cwd ? <HeadingDir label={t('terminal.startDir')} icon={FolderOutlined} dir={active.cwd} /> : t('terminal.title')}
         {addedDir && <HeadingDir label={t('terminal.addedDir')} icon={CreateNewFolderOutlined} dir={addedDir} />}
@@ -450,11 +454,8 @@ const TerminalPanel: React.FC<{
           {right ? <HorizontalSplit fontSize="small" /> : <VerticalSplit fontSize="small" />}
         </IconButton>
       </Tooltip>
-      <Tooltip title={t('terminal.hide')}>
-        <IconButton size="small" color="inherit" onClick={() => terminalStore.hide()}>
-          {onLeft ? <KeyboardArrowLeft fontSize="small" /> : right ? <KeyboardArrowRight fontSize="small" /> : <KeyboardArrowDown fontSize="small" />}
-        </IconButton>
-      </Tooltip>
+      {!onLeft && listBack}
+      <PanelToggle label={t('terminal.hide')} open side={onLeft ? 'left' : right ? 'right' : 'down'} onClick={() => terminalStore.hide()} />
     </Box>
   );
 
@@ -470,6 +471,8 @@ const TerminalPanel: React.FC<{
         <AgentMenuButton size="small" />
         <CreateButton size="small" />
         <BotMenuButton size="small" />
+        <Box sx={{ flex: 1 }} />
+        <PanelToggle label={t('terminal.hideList')} open side={onLeft ? 'left' : 'right'} onClick={() => terminalStore.toggleList()} />
       </Box>
       {/* How the list is arranged */}
       <Box role="toolbar" aria-label={t('terminal.groupBy')} sx={{ ...PANEL_ROW_SX, px: 0.5, borderBottom: `1px solid ${colors.line}` }}>
@@ -571,7 +574,7 @@ const TerminalPanel: React.FC<{
             );
           })}
         </Box>
-        <TerminalList
+        {!listHidden && <TerminalList
           toolbar={listToolbar}
           onLeft={onLeft}
           below={botTabs.length + closedBots.length > 0 && (
@@ -615,7 +618,7 @@ const TerminalPanel: React.FC<{
               {group.items.map(({ tab, index }) => listRow(tab, index))}
             </GroupSection>
           ))}
-        </TerminalList>
+        </TerminalList>}
       </Box>
       </Box>
     </Box>

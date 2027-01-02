@@ -908,7 +908,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "開啟專案筆記"
+    "note": "開啟專案筆記",
+    "hideList": "隱藏終端機清單",
+    "showList": "顯示終端機清單"
   },
   "claude": {
     "choose": "開啟 AI 終端機",

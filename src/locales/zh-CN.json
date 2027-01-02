@@ -948,7 +948,9 @@
     "showViewer": "Show File View",
     "phone": "Typed from a phone",
     "phoneSize": "In the size of a phone. Press a key to go back.",
-    "note": "打开项目笔记"
+    "note": "打开项目笔记",
+    "hideList": "隐藏终端列表",
+    "showList": "显示终端列表"
   },
   "claude": {
     "choose": "打开 AI 终端",

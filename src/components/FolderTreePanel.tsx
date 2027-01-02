@@ -16,7 +16,6 @@ import {
   MenuItem as MuiMenuItem,
 } from '@mui/material';
 import {
-  Close,
   Refresh,
   Folder,
   FolderOpen,
@@ -52,6 +51,7 @@ import { getRevealMenuLabelKey } from '../utils/revealInFileManager';
 import { terminalStore } from '../utils/terminalStore';
 import { AGENTS, AGENT_KINDS } from '../utils/agents';
 import { AgentIcon } from './AgentMenu';
+import PanelToggle from './PanelToggle';
 import { dirnameOf } from '../utils/imagePathResolver';
 import { PANEL_ROW_SX } from '../constants/layout';
 import { baseName, movablePaths, topmostPaths, filterTree, nameHasWords } from '../utils/folderTreeUtils';
@@ -487,9 +487,7 @@ const FolderTreePanel: React.FC<FolderTreePanelProps> = ({
           <bdi dir="ltr">{(rootFolderName && rootPath) || rootFolderName || t('folderTree.explorer')}</bdi>
         </Typography>
         {onClose && (
-          <IconButton size="small" aria-label={t('folderTree.toggleExplorer')} title={t('folderTree.toggleExplorer')} onClick={(e) => { e.stopPropagation(); onClose(); }}>
-            <Close />
-          </IconButton>
+          <Box sx={{ display: 'flex' }} onClick={(e) => e.stopPropagation()}><PanelToggle label={t('folderTree.toggleExplorer')} open side={onRight ? 'right' : 'left'} onClick={onClose} /></Box>
         )}
       </Box>
 

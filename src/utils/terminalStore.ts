@@ -116,6 +116,8 @@ export interface TerminalState {
   visible: boolean;
   /** The file view is put away so the terminals get its space. */
   viewerHidden: boolean;
+  /** The list of the terminals is put away. */
+  listHidden: boolean;
   /** Beside the files, the terminals are on the left. */
   swapped: boolean;
   tabs: TerminalTab[];
@@ -136,6 +138,7 @@ export interface TerminalState {
 const POSITION_KEY = 'mdviewer.terminalPosition';
 const SWAPPED_KEY = 'mdviewer.terminalSwapped';
 const VIEWER_KEY = 'mdviewer.viewerHidden';
+const LIST_KEY = 'mdviewer.terminalListHidden';
 const GROUP_KEY = 'mdviewer.terminalGroupBy';
 /** Every terminal has a start folder, unlike a project. */
 const DEFAULT_GROUPING: TerminalGrouping = 'cwd';
@@ -165,6 +168,7 @@ export const initialState = (): TerminalState => {
     split: SPLITS.find((count) => count === split) ?? 1,
     visible: tabs.length > 0,
     viewerHidden: tabs.length > 0 && localStorage.getItem(VIEWER_KEY) === 'true',
+    listHidden: localStorage.getItem(LIST_KEY) === 'true',
     tabs,
     activeKey: active?.key ?? null,
     groupBy: GROUPINGS.find((by) => by === localStorage.getItem(GROUP_KEY)) ?? DEFAULT_GROUPING,
@@ -321,6 +325,10 @@ export const terminalStore = {
     localStorage.setItem(SWAPPED_KEY, String(!state.swapped));
     set({ ...state, swapped: !state.swapped });
   },
+  toggleList() {
+    localStorage.setItem(LIST_KEY, String(!state.listHidden));
+    set({ ...state, listHidden: !state.listHidden });
+  },
   setGroupBy(groupBy: TerminalGrouping) {
     localStorage.setItem(GROUP_KEY, groupBy);
     set({ ...state, groupBy });
@@ -357,7 +365,7 @@ export const terminalStore = {
     set({ ...state, visible: state.visible && tabs.length > 0, tabs, activeKey });
   },
   reset() {
-    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, swapped: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
+    set({ position: 'bottom', split: 1, visible: false, viewerHidden: false, listHidden: false, swapped: false, tabs: [], activeKey: null, agentDialog: null, groupBy: DEFAULT_GROUPING, folded: [], activity: {}, transfer: null, history: false });
   },
 };
 
