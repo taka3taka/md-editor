@@ -13,7 +13,7 @@ use std::time::Duration;
 use remote_link::host::{Device, Editor, Forbidden, Host, Safe, Status};
 use remote_link::keys::Keys;
 pub use remote_link::proto::Place;
-use remote_link::proto::{Answer, Ask};
+use remote_link::proto::{Answer, Ask, Shown};
 use remote_link::tap::{Label, Terminals};
 use security_framework::passwords::{get_generic_password, set_generic_password};
 use serde::{Deserialize, Serialize};
@@ -90,6 +90,22 @@ pub fn opened(id: u32, cols: u16, rows: u16, agent: Option<&AgentLaunch>, dir: O
         place: Place::default(),
     };
     terminals().open(id, cols, rows, label);
+}
+
+fn shown_files() -> MutexGuard<'static, remote_files::ShownFiles> {
+    static SHOWN: OnceLock<Mutex<remote_files::ShownFiles>> = OnceLock::new();
+    SHOWN.get_or_init(Default::default).lock().unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
+/// A script has put this file on the screen.
+pub fn shown(path: &Path) {
+    shown_files().add(path);
+}
+
+/// The folder in the panel. From the store the window has loaded: opened here first, it
+/// would be saved by itself.
+fn open_folder(app: &AppHandle) -> Option<String> {
+    Some(app.get_store(".app-state.dat")?.get("folderTreeRoot")?.as_str()?.into())
 }
 
 pub fn output(id: u32, data: &[u8]) {
@@ -253,9 +269,11 @@ impl Editor for ThisEditor {
     }
 
     fn file(&self, root: Option<&str>, ask: &Ask, text: &[u8], go_on: &dyn Fn() -> bool) -> (Answer, Vec<u8>) {
-        // The one the window has loaded: opened here first, it would be saved by itself
-        let open = self.0.get_store(".app-state.dat").and_then(|store| store.get("folderTreeRoot"));
-        remote_files::answer(open.as_ref().and_then(|folder| folder.as_str()).map(Path::new), root, ask, text, go_on)
+        remote_files::answer(open_folder(&self.0).as_deref().map(Path::new), root, ask, text, go_on)
+    }
+
+    fn shown(&self) -> Vec<Shown> {
+        shown_files().inside(open_folder(&self.0).as_deref())
     }
 
     fn asked(&self, id: u32) -> bool {

@@ -28,6 +28,8 @@ import { useHtmlExport } from './preview/useHtmlExport';
 
 interface PreviewProps {
   content: string;
+  /** Another one reads the pictures again. */
+  revision?: number;
   darkMode: boolean;
   theme?: string;
   globalVariables?: Record<string, string>;
@@ -58,7 +60,7 @@ const BASE_PREVIEW_FONT_SIZE_PX = 13;
 const BASE_PREVIEW_LINE_HEIGHT = 1.6;
 const EXPORT_ERROR_AUTO_HIDE_MS = 6000;
 
-const MarkdownPreview: React.FC<PreviewProps> = ({ content, darkMode, theme, globalVariables = {}, zoomLevel = 1.0, onContentChange, scrollFraction, onScrollChange, revealHeadingRequest, filePath, renderingSettings = DEFAULT_RENDERING_SETTINGS, previewSettings = DEFAULT_PREVIEW_SETTINGS, direction = 'auto', onDirectionChange, viewMode = 'split', onOpenSettings }) => {
+const MarkdownPreview: React.FC<PreviewProps> = ({ content, revision = 0, darkMode, theme, globalVariables = {}, zoomLevel = 1.0, onContentChange, scrollFraction, onScrollChange, revealHeadingRequest, filePath, renderingSettings = DEFAULT_RENDERING_SETTINGS, previewSettings = DEFAULT_PREVIEW_SETTINGS, direction = 'auto', onDirectionChange, viewMode = 'split', onOpenSettings }) => {
   const muiTheme = useTheme();
   const { palette } = muiTheme;
   const { t } = useTranslation();
@@ -80,6 +82,7 @@ const MarkdownPreview: React.FC<PreviewProps> = ({ content, darkMode, theme, glo
     renderingSettings,
     darkMode,
     theme,
+    revision,
   });
 
   const setScrollContainer = usePreviewScrollSync(scrollContainerRef, scrollFraction, onScrollChange);
@@ -150,7 +153,7 @@ const MarkdownPreview: React.FC<PreviewProps> = ({ content, darkMode, theme, glo
 
   // Delegate to MarpPreview for Marp presentations
   if (isMarp) {
-    return <MarpPreview content={content} darkMode={darkMode} theme={theme} globalVariables={globalVariables} zoomLevel={zoomLevel} scrollFraction={scrollFraction} onScrollChange={onScrollChange} filePath={filePath} viewMode={viewMode} marpThemeFolder={renderingSettings.marpThemeFolder} enablePlantUml={renderingSettings.enablePlantUml} />;
+    return <MarpPreview revision={revision} content={content} darkMode={darkMode} theme={theme} globalVariables={globalVariables} zoomLevel={zoomLevel} scrollFraction={scrollFraction} onScrollChange={onScrollChange} filePath={filePath} viewMode={viewMode} marpThemeFolder={renderingSettings.marpThemeFolder} enablePlantUml={renderingSettings.enablePlantUml} />;
   }
 
   return (

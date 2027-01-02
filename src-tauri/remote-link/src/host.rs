@@ -16,7 +16,7 @@ use crate::code::{Code, Secret};
 use crate::input::{Input, Outcome, Typist};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, MAX_PLAIN, Role, Sealed};
-use crate::proto::{Answer, Ask, FromMac, FromPhone, MAX_PICTURE, MAX_SAVED, MacMessage, Terminal, Why, pack_answer, read_picture_part, read_text_part};
+use crate::proto::{Answer, Ask, FromMac, FromPhone, MAX_PICTURE, MAX_SAVED, MacMessage, Shown, Terminal, Why, pack_answer, read_picture_part, read_text_part};
 use crate::relay::{self, Alert, FromRelay, ID_BYTES, Refusal, ToRelay};
 use crate::tap::{Next, Terminals, Watch};
 
@@ -147,6 +147,9 @@ pub trait Editor: Send + Sync {
     /// be saved. Returns the content of the file as well. May take a while, and is to stop
     /// as soon as `go_on` says no: the phone has moved on, or may not save any more.
     fn file(&self, root: Option<&str>, ask: &Ask, text: &[u8], go_on: &dyn Fn() -> bool) -> (Answer, Vec<u8>);
+    /// What was shown lately of the folder that is open, the latest first. Asked for again and
+    /// again, so it must not wait for the disk.
+    fn shown(&self) -> Vec<Shown>;
     /// An agent has asked something since the last time.
     fn asked(&self, id: u32) -> bool;
     /// Gives a terminal the size of a phone, or its own again.
@@ -560,8 +563,8 @@ struct Peer {
     turn: Option<u64>,
     watch: Option<Watch>,
     fit: Option<Fit>,
-    /// The terminals it was told about, and whether it may type.
-    list: Option<(Vec<Terminal>, bool)>,
+    /// The terminals it was told about, whether it may type, and what was shown.
+    list: Option<(Vec<Terminal>, bool, Vec<Shown>)>,
     /// The input it waits for.
     typing: Option<u64>,
     /// What has arrived of the picture for the input with this number.
@@ -933,12 +936,12 @@ impl Session<'_> {
         terminals.iter_mut().for_each(|terminal| terminal.updated = self.host.editor.updated(terminal.id) / 60_000 * 60_000);
         let Some(mut peer) = self.peers.remove(&id) else { return Ok(()) };
         let may_type = self.host.may_type(peer.relay.as_ref());
-        let list = Some((terminals, may_type));
+        let list = Some((terminals, may_type, self.host.editor.shown()));
         if let Stage::Live(sealed) = &mut peer.stage
             && peer.list != list
         {
-            let terminals = list.as_ref().map(|list| list.0.clone()).unwrap_or_default();
-            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true, pictures: true, files: true })?;
+            let (terminals, _, shown) = list.clone().unwrap_or_default();
+            self.say(id, sealed, FromMac::List { run: self.host.run.clone(), terminals, may_type, scrolls: true, erases: true, pictures: true, files: true, shown })?;
             peer.list = list;
         }
         self.peers.insert(id, peer);

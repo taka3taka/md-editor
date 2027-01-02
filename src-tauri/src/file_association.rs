@@ -86,6 +86,9 @@ pub fn handle_open_file_event(app_handle: &tauri::AppHandle, event: OpenFileEven
         println!("Not a file this app opens: {}", event.file_path);
         return;
     }
+    if event.show {
+        crate::remote::shown(path);
+    }
     if is_frontend_ready() {
         match app_handle.emit("open-file", event.clone()) {
             Ok(_) => return,

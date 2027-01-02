@@ -58,6 +58,8 @@ interface AppContentProps {
   theme: string;
   globalVariables: Record<string, string>;
   currentZoom: number;
+  /** Counts how often the user had the file read again. */
+  fileRevision?: number;
   onZoomChange?: (zoom: number) => void;
   zoomControl?: ZoomControlProps;
   isInitialized: boolean;
@@ -165,6 +167,7 @@ const AppContent: React.FC<AppContentProps> = ({
   theme,
   globalVariables,
   currentZoom,
+  fileRevision = 0,
   onZoomChange,
   zoomControl,
   isInitialized,
@@ -790,9 +793,10 @@ const AppContent: React.FC<AppContentProps> = ({
                   </Box>
                   <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden', borderLeft: 1, borderColor: 'divider', boxSizing: 'border-box' }}>
                     {fileKind === 'html' ? (
-                      <HtmlPreview key={activeTab.id} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
+                      <HtmlPreview key={`${activeTab.id}-${fileRevision}`} revision={fileRevision} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
                     ) : (
                     <Preview
+                      revision={fileRevision}
                       content={activeTab.content}
                       darkMode={isDarkTheme(theme as ThemeName)}
                       theme={theme}
@@ -861,14 +865,14 @@ const AppContent: React.FC<AppContentProps> = ({
               )}
               {effectiveViewMode === 'preview' && fileKind === 'html' && (
                 <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
-                  <HtmlPreview key={activeTab.id} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
+                  <HtmlPreview key={`${activeTab.id}-${fileRevision}`} revision={fileRevision} content={activeTab.content} filePath={activeTab.filePath} zoomLevel={currentZoom} />
                 </Box>
               )}
               {fileKind === 'image' && activeTab.filePath && (
                 <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                   <ImageView
                     filePath={activeTab.filePath}
-                    version={activeTab.fileHashInfo && `${activeTab.fileHashInfo.hash}-${activeTab.fileHashInfo.modified_time}`}
+                    version={`${activeTab.fileHashInfo?.hash}-${activeTab.fileHashInfo?.modified_time}-${fileRevision}`}
                     zoomLevel={currentZoom}
                   />
                 </Box>
@@ -876,6 +880,7 @@ const AppContent: React.FC<AppContentProps> = ({
               {effectiveViewMode === 'preview' && fileKind !== 'html' && fileKind !== 'image' && (
                 <Box sx={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
                   <Preview
+                    revision={fileRevision}
                     content={activeTab.content}
                     darkMode={isDarkTheme(theme as ThemeName)}
                     theme={theme}

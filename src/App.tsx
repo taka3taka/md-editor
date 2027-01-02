@@ -111,6 +111,8 @@ function AppDesktop() {
     setSnackbar,
     handleOpenFile,
     showFile,
+    handleRefreshFile,
+    fileRevision,
     handleSaveFile,
     handleSaveFileAs,
     handleSaveWithVariables,
@@ -292,6 +294,7 @@ function AppDesktop() {
             outlineActive={outlineActive}
             addressOpen={addressOpen}
             onAddressToggle={toggleAddress}
+            onRefreshFile={handleRefreshFile}
             folderTreePanelOpen={folderTreePanelOpen}
             folderTreeDisplayMode={appSettings.interface.folderTreeDisplayMode}
             rinActive={rinActive}
@@ -336,6 +339,7 @@ function AppDesktop() {
           globalVariables={globalVariables}
           currentZoom={currentZoom}
           onZoomChange={setZoom}
+          fileRevision={fileRevision}
           zoomControl={{ percentage: zoomPercentage, canZoomIn, canZoomOut, onZoomIn: zoomIn, onZoomOut: zoomOut, onReset: resetZoom }}
           isInitialized={isInitialized}
           isSettingsLoaded={isSettingsLoaded}

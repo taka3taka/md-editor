@@ -3,9 +3,9 @@
 
 use std::path::{Component, Path, PathBuf};
 use std::sync::Mutex;
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use remote_link::proto::{Answer, Ask, Entry, MAX_SAVED, Why};
+use remote_link::proto::{Answer, Ask, Entry, MAX_SAVED, Shown, Why};
 use sha2::{Digest, Sha256};
 
 use crate::commands::{decode_text, directory_entries, is_env_file, is_image_extension, is_text_extension, read_bytes, save_text};
@@ -45,6 +45,51 @@ fn inside(root: &Path, path: &str) -> Result<PathBuf, Why> {
     match real.strip_prefix(root) {
         Ok(below) if !is_hidden(below) && !has_secrets(below) => Ok(real),
         _ => Err(Why::Unsuitable),
+    }
+}
+
+/// So many of the shown files are told to a phone, in one message with the terminals.
+const MAX_SHOWN: usize = 5;
+const LONGEST_SHOWN: usize = 1000;
+
+/// The files that scripts have put on the screen, the latest last. Not kept for the next start.
+#[derive(Default)]
+pub struct ShownFiles {
+    /// Where they really are.
+    files: Vec<(PathBuf, u64)>,
+    /// The folder that was open last, and where it really is, so that the disk is not asked each time.
+    folder: Option<(String, PathBuf)>,
+}
+
+impl ShownFiles {
+    pub fn add(&mut self, path: &Path) {
+        let Ok(real) = path.canonicalize() else { return };
+        self.files.retain(|(other, _)| *other != real);
+        let now = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_millis() as u64;
+        // Later than the one before, whatever happens to the clock: a phone tells new ones by this
+        let at = now.max(self.files.last().map_or(0, |(_, at)| at + 1));
+        self.files.push((real, at));
+        let extra = self.files.len().saturating_sub(50);
+        self.files.drain(..extra);
+    }
+
+    /// Those in the folder that is open, where a phone may look. The latest first.
+    pub fn inside(&mut self, open: Option<&str>) -> Vec<Shown> {
+        let Some(open) = open else { return Vec::new() };
+        if self.files.is_empty() {
+            return Vec::new();
+        }
+        if self.folder.as_ref().is_none_or(|(name, _)| name != open) {
+            let Ok(real) = Path::new(open).canonicalize() else { return Vec::new() };
+            self.folder = Some((open.into(), real));
+        }
+        let Some((_, root)) = &self.folder else { return Vec::new() };
+        let below = self.files.iter().rev().filter_map(|(file, at)| {
+            let path = file.strip_prefix(root).ok()?;
+            let may = !is_hidden(path) && !has_secrets(path) && path.as_os_str().len() <= LONGEST_SHOWN;
+            Some(Shown { root: mark(root), path: path.to_str().filter(|_| may)?.into(), at: *at })
+        });
+        below.take(MAX_SHOWN).collect()
     }
 }
 
@@ -127,6 +172,35 @@ pub fn answer(open: Option<&Path>, asked: Option<&str>, ask: &Ask, text: &[u8], 
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn tells_what_was_shown_only_where_a_phone_may_look() {
+        let place = tempfile::tempdir().unwrap();
+        let root = place.path().join("work");
+        fs::create_dir_all(root.join(".cache")).unwrap();
+        for name in ["work/a.md", "work/図.png", "work/.env", "work/.cache/b.md", "outside.md"] {
+            fs::write(place.path().join(name), "x").unwrap();
+        }
+        let mut shown = ShownFiles::default();
+        let open = root.to_str().unwrap();
+        assert_eq!(shown.inside(Some(open)), []);
+        for name in ["work/a.md", "work/図.png", "work/.env", "work/.cache/b.md", "outside.md", "work/missing.md"] {
+            shown.add(&place.path().join(name));
+        }
+        let paths = |shown: &[Shown]| shown.iter().map(|file| file.path.clone()).collect::<Vec<_>>();
+        let first = shown.inside(Some(open));
+        assert_eq!(paths(&first), ["図.png", "a.md"]);
+        // The phone can open it with what it was told
+        assert!(matches!(answer(Some(&root), Some(&first[1].root), &Ask::Read { path: "a.md".into() }, b"", &|| true).0, Answer::Text { .. }));
+        // Again, so it is the latest, and there only once
+        shown.add(&root.join("a.md"));
+        let again = shown.inside(Some(open));
+        assert_eq!(paths(&again), ["a.md", "図.png"]);
+        assert!(again[0].at > first[0].at);
+        // Another folder is open, or none
+        assert_eq!(paths(&shown.inside(place.path().to_str())), ["work/a.md", "outside.md", "work/図.png"]);
+        assert_eq!(shown.inside(None), []);
+    }
 
     fn names(answer: Answer) -> Vec<String> {
         let Answer::Entries { entries, .. } = answer else { panic!("{answer:?}") };

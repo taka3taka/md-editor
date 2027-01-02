@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { AppBar, Box, Toolbar, Divider, IconButton, Menu, MenuItem, ToggleButton, ToggleButtonGroup } from '@mui/material';
-import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Search, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight, KeyboardDoubleArrowUp, LinkOutlined } from '@mui/icons-material';
+import { Close, FolderOpen, FolderOpenOutlined, MoreHoriz, Search, Save, SaveAlt, Add, Schedule, VerticalSplitOutlined, EditOutlined, VisibilityOutlined, ViewSidebarOutlined, TocOutlined, KeyboardDoubleArrowLeft, KeyboardDoubleArrowRight, KeyboardDoubleArrowUp, LinkOutlined, Refresh } from '@mui/icons-material';
 
 import { RecentFile } from '../types/recentFiles';
 import { storeApi } from '../api/storeApi';
@@ -51,6 +51,8 @@ interface AppHeaderProps {
   onOutlineToggle: () => void;
   onFolderTreeToggle: () => void;
   onAddressToggle?: () => void;
+  /** Reads the file on screen again. */
+  onRefreshFile?: () => Promise<void>;
 
   // Translation
   t: (key: string, options?: Record<string, string | number>) => string;
@@ -64,6 +66,20 @@ const VIEW_MODES = [
   { mode: 'editor', label: 'buttons.editorOnly', Icon: EditOutlined },
   { mode: 'preview', label: 'buttons.previewOnly', Icon: VisibilityOutlined },
 ] as const;
+
+/** Turns once, so that it can be seen to have worked when the file is the same. */
+const RefreshButton: React.FC<{ disabled: boolean; onClick?: () => Promise<void>; label: string }> = ({ disabled, onClick, label }) => {
+  const [turns, setTurns] = useState(0);
+  return (
+    <Tooltip title={label}>
+      <span>
+        <IconButton color="inherit" aria-label={label} disabled={disabled} onClick={() => { setTurns((count) => count + 1); void onClick?.(); }}>
+          <Refresh sx={{ transform: `rotate(${turns * 360}deg)`, transition: 'transform 0.5s', '@media (prefers-reduced-motion: reduce)': { transition: 'none' } }} />
+        </IconButton>
+      </span>
+    </Tooltip>
+  );
+};
 
 /** The view modes behind one button. */
 const ViewModeButton: React.FC<{ viewMode: AppHeaderProps['viewMode']; onChange: AppHeaderProps['onViewModeChange']; t: AppHeaderProps['t'] }> = ({ viewMode, onChange, t }) => {
@@ -111,6 +127,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
   onOutlineToggle,
   onFolderTreeToggle,
   onAddressToggle,
+  onRefreshFile,
   t,
 }) => {
   const [recentFiles, setRecentFiles] = useState<RecentFile[]>([]);
@@ -240,6 +257,7 @@ const AppHeader: React.FC<AppHeaderProps> = ({
               <Box sx={{ display: 'none', [NARROW]: { display: 'block' } }}>
                 <ViewModeButton viewMode={viewMode} onChange={onViewModeChange} t={t} />
               </Box>
+              <RefreshButton label={t('folderTree.refresh')} disabled={!activeTab?.filePath || activeTab.isNew} onClick={onRefreshFile} />
               <Tooltip title={t('address.toggle')}>
                 <IconButton color="inherit" aria-label={t('address.toggle')} aria-pressed={addressOpen} onClick={onAddressToggle} sx={{ opacity: addressOpen ? 1 : 0.5 }}>
                   <LinkOutlined />

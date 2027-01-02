@@ -17,23 +17,27 @@ const localPath = (baseDir: string, ref: string): string | null => {
   return /^[a-z]:/i.test(path) ? path : resolveRelativePath(baseDir, path);
 };
 
-const assetUrl = (baseDir: string, ref: string): string => {
+/** With a `revision`, not the copy that the web view has kept. */
+export const localFileUrl = (path: string, revision: number): string =>
+  convertFileSrc(path) + (revision ? `?v=${revision}` : '');
+
+const assetUrl = (baseDir: string, ref: string, revision: number): string => {
   const path = localPath(baseDir, ref);
-  return path ? convertFileSrc(path) : ref;
+  return path ? localFileUrl(path, revision) : ref;
 };
 
-const rewriteCssUrls = (css: string, baseDir: string): string =>
+const rewriteCssUrls = (css: string, baseDir: string, revision: number): string =>
   css.replace(/url\(\s*(["']?)([^"')]+)\1\s*\)/gi, (match, _quote, ref) => {
     const path = localPath(baseDir, ref);
-    return path ? `url("${convertFileSrc(path)}")` : match;
+    return path ? `url("${localFileUrl(path, revision)}")` : match;
   });
 
-const rewriteSrcset = (srcset: string, baseDir: string): string =>
+const rewriteSrcset = (srcset: string, baseDir: string, revision: number): string =>
   srcset
     .split(',')
     .map((candidate) => {
       const [ref, ...descriptor] = candidate.trim().split(/\s+/);
-      return [assetUrl(baseDir, ref), ...descriptor].join(' ');
+      return [assetUrl(baseDir, ref, revision), ...descriptor].join(' ');
     })
     .join(', ');
 
@@ -41,27 +45,28 @@ export async function inlineHtmlAssets(
   html: string,
   filePath: string,
   readText: (path: string) => Promise<string>,
+  revision = 0,
 ): Promise<string> {
   const baseDir = dirnameOf(filePath);
   // DOMParser builds an inert document: nothing loads or runs while editing it.
   const doc = new DOMParser().parseFromString(html, 'text/html');
 
-  const rewrite = (selector: string, attribute: string, convert: (value: string, dir: string) => string) => {
+  const rewrite = (selector: string, attribute: string, convert: (value: string, dir: string, revision: number) => string) => {
     doc.querySelectorAll(selector).forEach((element) => {
       const value = element.getAttribute(attribute);
       if (value && !(value.startsWith('data:') && attribute === 'srcset')) {
-        element.setAttribute(attribute, convert(value, baseDir));
+        element.setAttribute(attribute, convert(value, baseDir, revision));
       }
     });
   };
-  const asUrl = (value: string, dir: string) => assetUrl(dir, value);
+  const asUrl = (value: string, dir: string) => assetUrl(dir, value, revision);
   rewrite('img[src], source[src], input[type="image"][src], audio[src], video[src]', 'src', asUrl);
   rewrite('video[poster]', 'poster', asUrl);
   rewrite('img[srcset], source[srcset]', 'srcset', rewriteSrcset);
   rewrite('image[href]', 'href', asUrl);
   rewrite('[style]', 'style', rewriteCssUrls);
   doc.querySelectorAll('style').forEach((style) => {
-    style.textContent = rewriteCssUrls(style.textContent ?? '', baseDir);
+    style.textContent = rewriteCssUrls(style.textContent ?? '', baseDir, revision);
   });
 
   for (const link of Array.from(doc.querySelectorAll('link[rel~="stylesheet"][href]'))) {
@@ -71,7 +76,7 @@ export async function inlineHtmlAssets(
       const style = doc.createElement('style');
       const media = link.getAttribute('media');
       if (media) style.setAttribute('media', media);
-      style.textContent = rewriteCssUrls(await readText(path), dirnameOf(path));
+      style.textContent = rewriteCssUrls(await readText(path), dirnameOf(path), revision);
       link.replaceWith(style);
     } catch (error) {
       console.warn('[HtmlPreview] Failed to read stylesheet:', path, error);

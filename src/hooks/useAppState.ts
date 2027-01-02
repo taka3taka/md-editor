@@ -190,6 +190,8 @@ export const useAppState = () => {
   const {
     fileChangeDialog,
     setFileChangeDialog,
+    refreshFile,
+    revision: fileRevision,
   } = useFileChangeDetection({
     tabs,
     activeTab,
@@ -584,6 +586,15 @@ export const useAppState = () => {
     }
   }, [tabs, openFile, reloadTabContent, updateTabFileHash, rinActive, folderTreeReveal, t]);
 
+  const handleRefreshFile = useCallback(async () => {
+    try {
+      await refreshFile();
+    } catch (error) {
+      console.error('Failed to refresh file:', error);
+      setSnackbar({ open: true, message: t(loadFailedKey(error)), severity: 'error' });
+    }
+  }, [refreshFile, t]);
+
   const rotateViewMode = useCallback(() => {
     setViewMode(rotateViewModeUtil(viewMode));
   }, [viewMode]);
@@ -749,6 +760,8 @@ export const useAppState = () => {
     handleCloseSnackbar,
     handleOpenFile,
     showFile,
+    handleRefreshFile,
+    fileRevision,
     handleSaveFile,
     handleSaveFileAs,
     handleSaveWithVariables,

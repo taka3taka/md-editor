@@ -7,6 +7,8 @@ interface HtmlPreviewProps {
   content: string;
   filePath?: string;
   zoomLevel?: number;
+  /** Another one reads the pictures again. */
+  revision?: number;
 }
 
 /**
@@ -14,7 +16,7 @@ interface HtmlPreviewProps {
  * `sandbox`): scripts, forms, popups and same-origin access are all blocked,
  * so an opened file can never reach the app or its file commands.
  */
-const HtmlPreview: React.FC<HtmlPreviewProps> = ({ content, filePath, zoomLevel = 1.0 }) => {
+const HtmlPreview: React.FC<HtmlPreviewProps> = ({ content, filePath, zoomLevel = 1.0, revision = 0 }) => {
   const [resolved, setResolved] = useState('');
   // Stylesheets are read once per document, not on every keystroke. Switching
   // tabs reads them again.
@@ -35,13 +37,13 @@ const HtmlPreview: React.FC<HtmlPreviewProps> = ({ content, filePath, zoomLevel 
       return file;
     };
     let cancelled = false;
-    inlineHtmlAssets(content, filePath, readCss).then((html) => {
+    inlineHtmlAssets(content, filePath, readCss, revision).then((html) => {
       if (!cancelled) setResolved(html);
     });
     return () => {
       cancelled = true;
     };
-  }, [content, filePath]);
+  }, [content, filePath, revision]);
 
   return (
   <Box sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>

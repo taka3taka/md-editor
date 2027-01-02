@@ -25,6 +25,7 @@ interface UseProcessedMarkdownParams {
   renderingSettings: RenderingSettings;
   darkMode: boolean;
   theme?: string;
+  revision?: number;
 }
 
 interface UseProcessedMarkdownResult {
@@ -48,6 +49,7 @@ export function useProcessedMarkdown({
   renderingSettings,
   darkMode,
   theme,
+  revision = 0,
 }: UseProcessedMarkdownParams): UseProcessedMarkdownResult {
   const [processedContent, setProcessedContent] = useState(content || '');
   const [htmlContent, setHtmlContent] = useState<string>('');
@@ -81,7 +83,7 @@ export function useProcessedMarkdown({
     const processContent = async () => {
       if (content) {
         // Skip re-processing if input hasn't changed (prevents animation interruption on auto-save)
-        const inputKey = content + JSON.stringify(globalVariables) + (filePath || '') + JSON.stringify(renderingSettings) + darkMode + (theme || '');
+        const inputKey = content + JSON.stringify(globalVariables) + (filePath || '') + JSON.stringify(renderingSettings) + darkMode + (theme || '') + revision;
         if (inputKey === lastProcessedInputRef.current) return;
 
         const result = await variableApi.processMarkdown(content, globalVariables);
@@ -187,7 +189,7 @@ export function useProcessedMarkdown({
 
     processContent();
     return () => { stale = true; };
-  }, [content, globalVariables, filePath, renderingSettings, darkMode, theme]);
+  }, [content, globalVariables, filePath, renderingSettings, darkMode, theme, revision]);
 
   return { processedContent, htmlContent, katexRestoreRef };
 }

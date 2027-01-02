@@ -371,4 +371,51 @@ describe('useFileChangeDetection', () => {
       vi.useRealTimers();
     }
   });
+
+  describe('refreshFile', () => {
+    const refresh = async (activeTab: Tab) => {
+      const view = renderHook(() => useFileChangeDetection({ ...defaultParams(), activeTab }));
+      await act(() => view.result.current.refreshFile());
+      return view.result;
+    };
+
+    it('takes what is on the disk without asking', async () => {
+      const result = await refresh(tabs[0]);
+      expect(reloadTabContent).toHaveBeenCalledWith('tab1', 'new content');
+      expect(updateTabFileHash).toHaveBeenCalledWith('tab1', expect.objectContaining({ hash: 'abc' }));
+      expect(result.current.fileChangeDialog.open).toBe(false);
+      expect(result.current.revision).toBe(1);
+    });
+
+    it('asks before it gives up what was edited', async () => {
+      const { detectFileChange } = await import('../../utils/fileChangeDetection');
+      const edited = { ...tabs[0], isModified: true };
+      vi.mocked(detectFileChange).mockResolvedValueOnce(true);
+      const changed = await refresh(edited);
+      expect(changed.current.fileChangeDialog.open).toBe(true);
+      const same = await refresh(edited);
+      expect(same.current.fileChangeDialog.open).toBe(false);
+      expect(reloadTabContent).not.toHaveBeenCalled();
+    });
+
+    it('keeps what was typed while the file was read', async () => {
+      const { desktopApi } = await import('../../api/desktopApi');
+      let read = (_: { content: string }) => {};
+      vi.mocked(desktopApi.readFileByPath).mockReturnValueOnce(new Promise((resolve) => { read = resolve as typeof read; }));
+      const { result, rerender } = renderHook((activeTab: Tab) => useFileChangeDetection({ ...defaultParams(), activeTab }), { initialProps: tabs[0] });
+      const done = result.current.refreshFile();
+      rerender({ ...tabs[0], content: '# Old, typed', isModified: true });
+      read({ content: 'new content' });
+      await act(() => done);
+      expect(reloadTabContent).not.toHaveBeenCalled();
+      expect(updateTabFileHash).not.toHaveBeenCalled();
+    });
+
+    it('tells when the file cannot be read', async () => {
+      const { desktopApi } = await import('../../api/desktopApi');
+      vi.mocked(desktopApi.readFileByPath).mockResolvedValueOnce({ content: '', error: 'gone' } as Awaited<ReturnType<typeof desktopApi.readFileByPath>>);
+      const { result } = renderHook(() => useFileChangeDetection(defaultParams()));
+      await expect(result.current.refreshFile()).rejects.toThrow('gone');
+    });
+  });
 });

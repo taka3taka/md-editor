@@ -12,7 +12,7 @@ use crate::code::Code;
 use crate::input::{Input, Key, Outcome};
 use crate::keys::{self, Keys};
 use crate::noise::{Handshake, Role, Sealed};
-use crate::proto::{Answer, Ask, FromMac, FromPhone, MAX_ANSWER, MAX_PICTURE, MAX_SAVED, MacMessage, PICTURE_PART, TEXT_PART, Terminal, Why, pack_answer, picture_part, text_part};
+use crate::proto::{Answer, Ask, FromMac, FromPhone, MAX_ANSWER, MAX_PICTURE, MAX_SAVED, MacMessage, PICTURE_PART, Shown, TEXT_PART, Terminal, Why, pack_answer, picture_part, text_part};
 use crate::relay::{self, Enter, FromRelay, Refusal, Socket};
 use crate::Error;
 
@@ -354,8 +354,8 @@ pub enum Event {
     State(State),
     /// Which start of the editor the numbers of the terminals belong to. Before its first list.
     Editor(String),
-    /// The terminals, and whether this phone may type.
-    List(Vec<Terminal>, bool),
+    /// The terminals, whether this phone may type, and the files that were shown on the Mac.
+    List(Vec<Terminal>, bool, Vec<Shown>),
     /// `seen` counts the content so far, for `Input::Key`.
     Screen { id: u32, cols: u16, rows: u16, seen: u64, data: Vec<u8> },
     Output { id: u32, seen: u64, data: Vec<u8> },
@@ -568,7 +568,7 @@ async fn session(
                 let message = sealed.open(&message?)?;
                 deadline = Instant::now() + DEAD;
                 match MacMessage::decode(&message)? {
-                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase, pictures: can_see, files: can_file }) => {
+                    MacMessage::Control(FromMac::List { run, terminals, may_type, scrolls: can_scroll, erases: can_erase, pictures: can_see, files: can_file, shown }) => {
                         (scrolls, erases, pictures, files) = (can_scroll, can_erase, can_see, can_file);
                         // The numbers of an editor that was started again mean other terminals
                         if *editor != run {
@@ -588,7 +588,7 @@ async fn session(
                                 }
                             }
                         }
-                        on(Event::List(terminals, may_type));
+                        on(Event::List(terminals, may_type, shown));
                     }
                     MacMessage::Control(FromMac::Typed { n, outcome }) => typing.answered(n, outcome),
                     MacMessage::Control(FromMac::Gone { id }) => {

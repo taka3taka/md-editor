@@ -149,6 +149,28 @@ export const useFileChangeDetection = ({
     }
   }, [reloadTabContent, updateTabFileHash, setTabModified, setActiveTab]);
 
+  const [revision, setRevision] = useState(0);
+  // The user asks for what is on the disk now. What was edited here is only given
+  // up after the same question as always. Fails when the file cannot be read.
+  const refreshFile = useCallback(async () => {
+    const tab = latest.current;
+    if (!tab || tab.isNew || !tab.filePath) return;
+    if (tab.isModified) {
+      await checkFileChange(tab);
+    } else {
+      const file = await desktopApi.readFileByPath(tab.filePath);
+      if (file.error) throw new Error(file.error);
+      const hash = await desktopApi.getFileHash(tab.filePath);
+      // Typed into or left meanwhile
+      const now = latest.current;
+      if (now?.id !== tab.id || now.content !== tab.content) return;
+      if (file.content !== tab.content) reloadTabContent(tab.id, file.content);
+      updateTabFileHash(tab.id, hash);
+    }
+    // Pictures and styles in it may be others, too
+    setRevision((count) => count + 1);
+  }, [checkFileChange, reloadTabContent, updateTabFileHash]);
+
   // Periodic file change check (every 5 seconds).
   // Stop polling while the file change dialog is open to prevent re-triggering.
   useEffect(() => {
@@ -166,5 +188,7 @@ export const useFileChangeDetection = ({
   return {
     fileChangeDialog,
     setFileChangeDialog,
+    refreshFile,
+    revision,
   };
 };

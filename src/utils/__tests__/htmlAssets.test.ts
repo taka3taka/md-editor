@@ -40,4 +40,13 @@ describe('inlineHtmlAssets', () => {
     expect(readText).toHaveBeenCalledTimes(1);
     expect(out).toContain('href="gone.css"');
   });
+
+  it('does not take kept pictures after a refresh', async () => {
+    const html = '<img src="a.png"><p style="background:url(b.png)"></p><img src="https://x.test/c.png">';
+    const before = await inlineHtmlAssets(html, page, async () => '');
+    const after = await inlineHtmlAssets(html, page, async () => '', 2);
+    expect(before).not.toContain('?v=');
+    expect(after.match(/\?v=2/g)).toHaveLength(2);
+    expect(after).toContain('https://x.test/c.png"');
+  });
 });

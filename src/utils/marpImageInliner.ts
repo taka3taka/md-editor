@@ -1,5 +1,5 @@
-import { convertFileSrc } from '@tauri-apps/api/core';
 import { dirnameOf, isAbsoluteUrl, resolveRelativePath, decodeImageSrc } from './imagePathResolver';
+import { localFileUrl } from './htmlAssets';
 
 /**
  * Rewrite relative image references in Marp HTML to Tauri asset-protocol URLs
@@ -24,7 +24,7 @@ import { dirnameOf, isAbsoluteUrl, resolveRelativePath, decodeImageSrc } from '.
  *
  * Absolute / remote URLs (http:, data:, blob:, asset:) are left untouched.
  */
-export function rewriteMarpRelativeImages(html: string, filePath: string): string {
+export function rewriteMarpRelativeImages(html: string, filePath: string, revision = 0): string {
   const baseDir = dirnameOf(filePath);
   const replacements = new Map<string, string>();
 
@@ -33,7 +33,7 @@ export function rewriteMarpRelativeImages(html: string, filePath: string): strin
     // Decode percent-encoding (spaces / non-ASCII) so files resolve on disk;
     // the map key stays the raw src for the literal string replacement below.
     const absolutePath = resolveRelativePath(baseDir, decodeImageSrc(src));
-    replacements.set(src, convertFileSrc(absolutePath));
+    replacements.set(src, localFileUrl(absolutePath, revision));
   }
 
   collectMatches(html, /<img\s+[^>]*?src="([^"]+)"[^>]*?>/g, collectSrc);

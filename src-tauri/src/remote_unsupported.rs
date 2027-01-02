@@ -19,6 +19,7 @@ pub fn resized(_id: u32, _cols: u16, _rows: u16) {}
 pub type Place = serde_json::Value;
 pub fn renamed(_id: u32, _name: String, _project: String, _place: Place) {}
 pub fn closed(_id: u32) {}
+pub fn shown(_path: &Path) {}
 
 #[tauri::command]
 pub async fn remote_status() -> Option<()> {

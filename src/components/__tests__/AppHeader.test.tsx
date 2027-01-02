@@ -264,4 +264,13 @@ describe('AppHeader', () => {
       expect(props.onViewModeChange).toHaveBeenCalledWith('preview');
     });
   });
+
+  it('reads the file on screen again, when there is one', () => {
+    const onRefreshFile = vi.fn().mockResolvedValue(undefined);
+    const { rerender } = render(<AppHeader {...props} onRefreshFile={onRefreshFile} />);
+    expect(screen.getByRole('button', { name: 'folderTree.refresh' })).toBeDisabled();
+    rerender(<AppHeader {...props} activeTab={{ ...props.activeTab!, filePath: '/a/test.md' }} onRefreshFile={onRefreshFile} />);
+    fireEvent.click(screen.getByRole('button', { name: 'folderTree.refresh' }));
+    expect(onRefreshFile).toHaveBeenCalledOnce();
+  });
 });

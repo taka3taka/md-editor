@@ -124,6 +124,9 @@ pub enum FromMac {
         /// It understands `File`.
         #[serde(default)]
         files: bool,
+        /// Files that the editor was asked to show, the latest first.
+        #[serde(default)]
+        shown: Vec<Shown>,
     },
     /// What became of the input with this number.
     Typed { n: u64, outcome: Outcome },
@@ -147,6 +150,16 @@ pub enum Ask {
     /// Replace the text of a file, if it is still the one with this `hash`. The new
     /// text, of `size` bytes, was sent before.
     Save { path: String, hash: String, size: usize },
+}
+
+/// A file in the folder that is open, which a script has put on the screen of the Mac.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Shown {
+    /// The folder, as in `Answer::Entries`.
+    pub root: String,
+    pub path: String,
+    /// By the clock of the Mac, in milliseconds since 1970.
+    pub at: u64,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -301,7 +314,7 @@ mod tests {
     #[test]
     fn does_not_expect_an_editor_of_before_to_scroll_or_erase() {
         let old = br#"{"type":"list","run":"a","terminals":[],"may_type":true}"#;
-        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, pictures: false, files: false, may_type: true, .. }));
+        assert!(matches!(serde_json::from_slice(old).unwrap(), FromMac::List { scrolls: false, erases: false, pictures: false, files: false, may_type: true, shown, .. } if shown.is_empty()));
     }
 
     #[test]
@@ -320,7 +333,7 @@ mod tests {
     #[test]
     fn reads_what_it_wrote() {
         for message in [
-            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true, files: true }),
+            MacMessage::Control(FromMac::List { run: "a".into(), terminals: vec![Terminal { id: 3, title: "題名".into(), ..Default::default() }], may_type: true, scrolls: true, erases: true, pictures: true, files: true, shown: vec![Shown { root: "b".into(), path: "図.png".into(), at: 5 }] }),
             MacMessage::Screen { id: 70_000, last: true, cols: 300, rows: 40, data: b"\x1b[H" },
             MacMessage::Output { id: 1, data: b"" },
         ] {
