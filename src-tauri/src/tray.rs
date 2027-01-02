@@ -133,7 +133,7 @@ fn draw(app: &AppHandle, (groups, waiting): &Content) -> tauri::Result<()> {
         // Nothing would leave the number of before
         return tray.set_title(Some(title.unwrap_or_default()));
     }
-    let mut tray = TrayIconBuilder::with_id(ID).icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?).icon_as_template(true).tooltip("MD-E").menu(&menu).show_menu_on_left_click(true).on_menu_event(chosen);
+    let mut tray = TrayIconBuilder::with_id(ID).icon(Image::from_bytes(include_bytes!("../icons/tray.png"))?).icon_as_template(false).tooltip("MD-E").menu(&menu).show_menu_on_left_click(true).on_menu_event(chosen);
     if let Some(title) = title {
         tray = tray.title(title);
     }
